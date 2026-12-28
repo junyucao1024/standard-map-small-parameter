@@ -2,12 +2,12 @@ SmallParameterStandardMap
 
 Copyright (c) 2026 Junyu Cao
 
-This copyright applies only to Junyu Cao's original contributions to this
-Palomar edition, licensed under the Apache License, Version 2.0 (LICENSE).
-Pre-existing material retains its original copyright and licence terms.
+Junyu Cao is the author of the small-parameter entropy transfer results
+and their proofs. This notice covers Cao's original contributions to this
+project, including the Lean formalization, under the Apache License,
+Version 2.0 (LICENSE).
 
-This distribution adapts an earlier Lean development of the standard map
-at small parameters. It includes the following third-party material.
+Third-party material retains its original copyright and licence terms.
 
 OpenAI, Positive Metric Entropy for the Standard Map at Large Parameters
 https://github.com/openai/math/tree/d8a83e95f2784780115951f4e26343f0de305676/lean/OAI/Dynamics/StandardMap

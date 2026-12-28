@@ -2,7 +2,8 @@
 
 For the sine standard map on the unit two-torus, normalized Lebesgue area has
 **strictly positive metric entropy at every sufficiently small positive kick**.
-This is a corollary of the small-parameter transfer theorem and
+This follows from
+[Junyu Cao’s entropy transfer theorem](SmallParameterStandardMap/Top/R29.lean) and
 [OpenAI’s large-parameter theorem](OAI/Dynamics/StandardMap/EntropyEndpoint.lean).
 The proof gives an interval of kicks without specifying its numerical endpoint.
 
@@ -68,9 +69,8 @@ such a set by giving positivity on an entire half-line.
   [Rigidity](SmallParameterStandardMap/Rigidity/) and
   [TwoPeak](SmallParameterStandardMap/TwoPeak/).
 
-The numbered labels in the library refer to the organization of the prior
-Lean development. The four statements in the Challenge can be read independently
-of that numbering.
+The labels R28 and R29 identify steps in the proof. The four statements
+in the Challenge can be read independently of that numbering.
 
 ## Local verification
 
@@ -103,20 +103,37 @@ python3 scripts/check-lean-sources.py
 ruby scripts/validate-formalization.rb
 ```
 
+## Authorship and provenance
+
+[Junyu Cao](https://github.com/junyucao1024) proved the quantitative entropy
+transfer inequality and its consequences for small positive kicks. He
+maintains this Lean formalization of his work. At Cao’s request, OpenAI
+Codex assisted with the Lean port and preparation for Palomar.
+
+## Related work
+
+I. I. Shevchenko, [*On the maximum Lyapunov exponent of the motion in a
+chaotic layer*](https://doi.org/10.1134/1.1787098), *JETP Letters* **79**
+(11), 523–528 (2004), uses a related inverse-square weight. In
+[equation (10), p. 8 of the 2016 arXiv version](https://arxiv.org/pdf/1605.08623#page=8),
+the substitution $y=\lambda/K$ gives the weight $dK/K^2$ in a numerical
+estimate of a Lyapunov exponent for a chaotic layer of the separatrix map.
+In [R29](SmallParameterStandardMap/Top/R29.lean), the weight $dt/t^2$ occurs
+in a lower bound for the rescaled metric entropy of the sine standard map.
+The Lean proof is independent of Shevchenko’s calculation.
+
 ## Sources and licence
 
-[Junyu Cao](https://github.com/junyucao1024) maintains this Lean 4 package
-for Palomar.
-
-This package adapts an earlier Lean formalization of *How large kicks give
-entropy near zero*. It preserves the transfer statements and the corollary
-that uses OpenAI’s proof of
+The transfer inequality does not assume positivity at large parameters.
+For the unconditional corollary, [Solution.lean](Solution.lean) uses
+`OAI.StandardMapEntropy.main_entropy` from OpenAI’s
 [Positive Metric Entropy for the Standard Map at Large Parameters](https://github.com/openai/math/tree/d8a83e95f2784780115951f4e26343f0de305676/preprints/Positive-Metric-Entropy-for-the-Standard-Map-at-Large-Parameters-September-23-2026).
 The [KAM modules](SmallParameterStandardMap/KAM/) specialize parts of
-[KAM-dev](https://github.com/scottnarmstrong/KAM-dev/tree/b6af80d73f92877f6320683c2a85987b5d765b6b).
+[KAM-dev](https://github.com/scottnarmstrong/KAM-dev/tree/b6af80d73f92877f6320683c2a85987b5d765b6b)
+by Scott Armstrong and Zohar Komargodski.
 
 See [formalization.yaml](formalization.yaml) for provenance and scope,
 [NOTICE](NOTICE) for copyright notices and upstream credits, and
 [LICENSE](LICENSE) for the Apache 2.0 licence.
 
-© 2026 Junyu Cao for original contributions to this Palomar edition.
+© 2026 Junyu Cao for original contributions to the small-parameter standard map project.

@@ -16,23 +16,33 @@ classification:
   arxiv: ["math.DS"]
   msc2020: ["37A35", "37E40", "37D25"]
 sources:
-  - title: "How large kicks give entropy near zero"
-    type: "formalization"
-    relationship: "adapts"
+  - title: "Entropy transfer and positive metric entropy for the standard map at small parameters"
+    authors: ["Junyu Cao"]
+    type: "paper"
+    relationship: "formalizes"
     note: >-
-      Prior unpublished Lean 4.34.1 development of the small-parameter
-      transfer, its quantitative form (R29) and the corollary obtained
-      using OpenAI's large-parameter theorem. The corresponding statements
-      and proofs are included here in a reorganized form. No public
-      identifier is available for the earlier development.
+      Descriptive title for Junyu Cao's unpublished proof. This project
+      formalizes Cao's quantitative entropy transfer inequality (R29)
+      and its consequences for small positive parameters.
   - title: "Positive Metric Entropy for the Standard Map at Large Parameters"
     authors: ["OpenAI"]
     type: "paper"
     location: "https://github.com/openai/math/tree/d8a83e95f2784780115951f4e26343f0de305676/preprints/Positive-Metric-Entropy-for-the-Standard-Map-at-Large-Parameters-September-23-2026"
+    relationship: "other"
+    note: >-
+      The unconditional small-parameter corollary applies the transfer
+      theorem to OpenAI's large-parameter result. Its Lean proof supplies
+      the input OAI.StandardMapEntropy.main_entropy. The quantitative
+      transfer inequality itself does not assume large-parameter positivity.
+  - title: "On the maximum Lyapunov exponent of the motion in a chaotic layer"
+    authors: ["I. I. Shevchenko"]
+    type: "paper"
+    location: "https://doi.org/10.1134/1.1787098"
     relationship: "background"
     note: >-
-      OpenAI proved the large-parameter result. The unconditional conclusion
-      uses its Lean proof, identified below.
+      JETP Letters 79 (2004), 523-528. Equation (10) on page 8 of
+      arXiv:1605.08623 uses a similar inverse-square weight in a numerical
+      estimate for a chaotic layer. It is cited for comparison with R29.
 related_formalizations:
   - id: "https://github.com/openai/math/tree/d8a83e95f2784780115951f4e26343f0de305676/lean/OAI/Dynamics/StandardMap"
     relationship: "adapts"
@@ -67,24 +77,23 @@ automation:
         reduce the cost of checking the proof.
   spend_usd: "not tracked"
   notes: >-
-    The agent adapted an existing Lean development and its dependencies.
-    The upstream proof searches and their computational costs were outside
-    this port. No complete model or cost record for those searches is
-    available here.
+    At Junyu Cao's request, the agent ported Cao's Lean formalization
+    and reorganized it for Palomar. The model information above covers
+    the port. Records of earlier proof searches and their costs are incomplete.
 fidelity:
   divergences: >-
-    The reference is the earlier Lean development. The four conclusions
-    are written out explicitly in Challenge.lean. The port changes proof
-    steps, imports, names and file boundaries. No correspondence with a
-    finished informal proof is claimed.
+    Challenge.lean states the four conclusions explicitly. The port
+    preserves those statements while revising proof steps, imports and
+    module boundaries. No step-by-step correspondence with the informal
+    proof is claimed.
 review:
   status: "self-assessed"
   reviewers: []
   notes: >-
     The local checks cover the Lean build, the statements in Challenge
     and Solution, and the axiom dependencies of the four results.
-    No independent mathematical review is claimed. The mathematical
-    novelty of the small-parameter results has not been assessed.
+    No independent mathematical review or determination of priority is
+    claimed.
 alignment:
   namespace: "SmallParameterStandardMap"
   statements:
@@ -109,8 +118,8 @@ alignment:
       status: "proved"
       note: "One pair of constants works for every measurable subset of the positive half-line."
 acknowledgements: >-
-  Junyu Cao maintains this Palomar adaptation. The project attribution
-  covers the preparation of this package. OpenAI proved the large-parameter
-  theorem and supplied its Lean proof. The small-parameter corollary
-  combines that theorem with the transfer in the earlier Lean development.
-  See NOTICE for the contributions of KAM-dev and PalomarTemplate.
+  Junyu Cao proved the small-parameter entropy transfer results and
+  maintains this formalization. OpenAI proved the large-parameter theorem
+  and supplied the Lean proof used in the unconditional corollary.
+  See automation for the agent's role in the port and NOTICE for credits
+  to KAM-dev and PalomarTemplate.
