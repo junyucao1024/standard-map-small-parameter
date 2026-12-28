@@ -105,10 +105,11 @@ ruby scripts/validate-formalization.rb
 
 ## Authorship and provenance
 
-[Junyu Cao](https://github.com/junyucao1024) proved the quantitative entropy
-transfer inequality and its consequences for small positive kicks. He
-maintains this Lean formalization of his work. At Cao’s request, OpenAI
-Codex assisted with the Lean port and preparation for Palomar.
+[Junyu Cao](https://github.com/junyucao1024) is the author of the
+small-parameter entropy transfer results and maintains this formalization.
+Cao reports using OpenAI GPT-6.3 in persistent mode to assist with the
+mathematical research and proof development, the Lean formalization,
+and the subsequent port for Palomar.
 
 ## Related work
 

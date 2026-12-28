@@ -18,12 +18,13 @@ classification:
 sources:
   - title: "Entropy transfer and positive metric entropy for the standard map at small parameters"
     authors: ["Junyu Cao"]
-    type: "paper"
-    relationship: "formalizes"
+    type: "original-proof"
+    relationship: "other"
     note: >-
-      Descriptive title for Junyu Cao's unpublished proof. This project
-      formalizes Cao's quantitative entropy transfer inequality (R29)
-      and its consequences for small positive parameters.
+      Junyu Cao developed the quantitative entropy transfer inequality
+      (R29) and its consequences for small positive kicks as part of this
+      project. His informal proof remained in private working notes for
+      the same project and was never made public.
   - title: "Positive Metric Entropy for the Standard Map at Large Parameters"
     authors: ["OpenAI"]
     type: "paper"
@@ -66,20 +67,21 @@ status:
 automation:
   methods:
     - method: "agent"
-      models: ["GPT-6"]
+      models: ["GPT-6.3"]
       framework: "OpenAI Codex"
       tool_setup: >-
-        Local Lean, Lake, Mathlib and scripts for porting declarations,
-        inspecting dependencies, splitting files and checking the package.
+        Persistent mode. The Lean work used Lean, Lake, Mathlib and local
+        scripts for dependency analysis, porting and verification.
       prompting_notes: >-
-        Adapt the supplied Lean development to the Palomar template,
-        keep the principal conclusions, identify upstream results and
-        reduce the cost of checking the proof.
+        Assist with the mathematical research and proof development,
+        formalize the results in Lean, then port the development for
+        Palomar while preserving the statements and reducing build costs.
   spend_usd: "not tracked"
   notes: >-
-    At Junyu Cao's request, the agent ported Cao's Lean formalization
-    and reorganized it for Palomar. The model information above covers
-    the port. Records of earlier proof searches and their costs are incomplete.
+    Junyu Cao reports using GPT-6.3 in persistent mode throughout the
+    research, Lean formalization and port. The model and workflow
+    information concerns Cao's project. OpenAI's large-parameter theorem
+    and its Lean proof are credited separately under sources.
 fidelity:
   divergences: >-
     Challenge.lean states the four conclusions explicitly. The port
@@ -121,5 +123,5 @@ acknowledgements: >-
   Junyu Cao proved the small-parameter entropy transfer results and
   maintains this formalization. OpenAI proved the large-parameter theorem
   and supplied the Lean proof used in the unconditional corollary.
-  See automation for the agent's role in the port and NOTICE for credits
+  See automation for the scope of AI assistance and NOTICE for credits
   to KAM-dev and PalomarTemplate.
