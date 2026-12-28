@@ -13,15 +13,15 @@ proof shows exactly where OpenAI’s theorem enters.
 
 ## The map and its entropy
 
-On $(\mathbb R/\mathbb Z)^2$, put $y'=y+k\sin(2\pi x)$ and
-$f_k(x,y)=(x+y',y')$, with both coordinates taken modulo one.
-With angles of period $2\pi$, the corresponding kick strength is $2\pi k$.
+On (ℝ/ℤ)², put y′ = y + k sin(2πx) and fₖ(x, y) = (x + y′, y′),
+with both coordinates taken modulo one. With angles of period 2π, the
+corresponding kick strength is 2πk.
 
-Write $H(k)$ for the Kolmogorov–Sinai entropy of $f_k$ with respect to
+Write H(k) for the Kolmogorov–Sinai entropy of fₖ with respect to
 normalized area. For each finite measurable partition, the Lean definition
-takes the infimum over $n\geq 1$ of the Shannon entropy of length-$n$ words
-divided by $n$. It then takes the supremum over partitions. Logs are natural.
-The values of $H$ belong to the extended nonnegative reals.
+takes the infimum over n ≥ 1 of the Shannon entropy of words of length n
+divided by n. It then takes the supremum over partitions. Logs are natural.
+The values of H belong to the extended nonnegative reals.
 
 ## Results
 
@@ -29,23 +29,23 @@ All four declarations are in the `SmallParameterStandardMap` namespace.
 
 | Theorem | Conclusion |
 | --- | --- |
-| `positive_entropy_near_zero` | There exists $\delta>0$ such that $H(k)>0$ for every $0<k<\delta$. |
+| `positive_entropy_near_zero` | There exists δ > 0 such that H(k) > 0 for every 0 < k < δ. |
 | `large_kicks_imply_small_kicks` | Positivity for every sufficiently large kick implies this conclusion. |
-| `positive_measure_implies_small_kicks` | It suffices to have positivity almost everywhere on a measurable subset of $(0,\infty)$ of positive Lebesgue measure. |
+| `positive_measure_implies_small_kicks` | It suffices to have positivity almost everywhere on a measurable subset of (0, ∞) of positive Lebesgue measure. |
 | `entropy_liminf_lower_bound` | A single pair of constants controls the rescaled entropy for every measurable set of positive kicks, as below. |
 
-Let $a(k)=\sqrt{(2\pi k)^3/8}$ and $\omega=2\pi/3$.
-There exist $0<D_+<D_-$ such that every measurable $E\subseteq(0,\infty)$ satisfies
+Let a(k) = √((2πk)³/8) and ω = 2π/3.
+There exist constants 0 < D₊ < D₋ such that every measurable E ⊆ (0, ∞) satisfies
 
-$$
+```math
 \liminf_{k\downarrow 0}
-a(k)\exp\!\left(\frac{\pi^2}{3a(k)}\right)H(k)
-\;\geq\;
-\frac{3\omega^3(D_++D_-)}{2\pi^2}
-\int_E \frac{H(t)}{t^2}\,dt.
-$$
+a(k)\exp\left(\frac{\pi^2}{3a(k)}\right)H(k)
+\geq
+\frac{3\omega^3(D_{+}+D_{-})}{2\pi^2}
+\int_E \frac{H(t)}{t^2}\,\mathrm{d}t.
+```
 
-When $E$ has positive measure and $H$ is positive almost everywhere on $E$,
+When E has positive measure and H is positive almost everywhere on E,
 the integral is strictly positive. The lower limit then forces positivity
 at **every** sufficiently small positive kick. OpenAI’s theorem supplies
 such a set by giving positivity on an entire half-line.
@@ -57,7 +57,7 @@ such a set by giving positivity on an entire half-line.
   gives the two final deductions.
 * [R29](SmallParameterStandardMap/Top/R29.lean) assembles the quantitative
   bound. [LimitingSlice](SmallParameterStandardMap/Top/LimitingSlice.lean)
-  proves measurability of $H$, compares the limiting slices and derives
+  proves measurability of H, compares the limiting slices and derives
   the positivity implications.
 * [Splitting](SmallParameterStandardMap/Splitting/) supplies the two limiting
   strengths. [ReturnGeom](SmallParameterStandardMap/ReturnGeom/) constructs
@@ -116,9 +116,9 @@ I. I. Shevchenko, [*On the maximum Lyapunov exponent of the motion in a
 chaotic layer*](https://doi.org/10.1134/1.1787098), *JETP Letters* **79**
 (11), 523–528 (2004), uses a related inverse-square weight. In
 [equation (10), p. 8 of the 2016 arXiv version](https://arxiv.org/pdf/1605.08623#page=8),
-the substitution $y=\lambda/K$ gives the weight $dK/K^2$ in a numerical
+the substitution y = λ/K gives the weight dK/K² in a numerical
 estimate of a Lyapunov exponent for a chaotic layer of the separatrix map.
-In [R29](SmallParameterStandardMap/Top/R29.lean), the weight $dt/t^2$ occurs
+In [R29](SmallParameterStandardMap/Top/R29.lean), the weight dt/t² occurs
 in a lower bound for the rescaled metric entropy of the sine standard map.
 The Lean proof is independent of Shevchenko’s calculation.
 
