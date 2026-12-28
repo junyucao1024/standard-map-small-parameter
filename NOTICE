@@ -1,0 +1,38 @@
+SmallParameterStandardMap
+
+Copyright (c) 2026 Junyu Cao
+
+This copyright applies only to Junyu Cao's original contributions to this
+Palomar edition, licensed under the Apache License, Version 2.0 (LICENSE).
+Pre-existing material retains its original copyright and licence terms.
+
+This distribution adapts an earlier Lean development of the standard map
+at small parameters. It includes the following third-party material.
+
+OpenAI, Positive Metric Entropy for the Standard Map at Large Parameters
+https://github.com/openai/math/tree/d8a83e95f2784780115951f4e26343f0de305676/lean/OAI/Dynamics/StandardMap
+Apache License, Version 2.0 (vendor-licenses/openai-math/LICENSE)
+
+OAI/Dynamics/StandardMap contains the part of the OpenAI development used
+here. Changes include porting to Lean and Mathlib v4.37.1, introducing
+module boundaries, splitting files, narrowing imports and adapting proofs.
+The entropy definitions in Challenge.lean and
+SmallParameterStandardMap/Statement.lean follow the OpenAI conventions.
+OpenAI's theorem supplies the large-parameter result in the unconditional
+corollary.
+
+KAM-dev
+Copyright (c) 2026 Scott Armstrong, Zohar Komargodski. All rights reserved.
+https://github.com/scottnarmstrong/KAM-dev/tree/b6af80d73f92877f6320683c2a85987b5d765b6b
+Apache License, Version 2.0 (vendor-licenses/KAM-dev/LICENSE)
+
+SmallParameterStandardMap/KAM/Strip.lean and Twist.lean adapt strip
+estimates, iteration and Fourier bounds to one-dimensional strips and
+the return-map construction. The files identify the source modules.
+
+PalomarTemplate
+https://github.com/PalomarRegistry/PalomarTemplate/tree/40509cb5b9a2721d6b662ad4f44dcb59e1b7d3b6
+Apache License, Version 2.0 (LICENSE)
+
+The source and metadata checks in scripts/ come from PalomarTemplate.
+The Lake configuration and documentation project are adapted from it.

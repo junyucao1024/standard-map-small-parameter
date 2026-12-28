@@ -1,0 +1,116 @@
+version: "v0.4"
+project:
+  name: "SmallParameterStandardMap"
+  description: >-
+    For the sine standard map on the unit two-torus, the metric entropy of
+    normalized Lebesgue area is strictly positive for every sufficiently
+    small positive kick. The proof combines a transfer theorem with OpenAI's
+    large-parameter entropy theorem. The transfer only requires positive
+    entropy almost everywhere on a measurable set of positive kicks of
+    positive Lebesgue measure. A quantitative lower bound relates the
+    rescaled entropy near zero to a weighted integral over such parameters.
+  authors: ["Junyu Cao"]
+  responsible_maintainers: ["Junyu Cao"]
+  license: "Apache-2.0"
+classification:
+  arxiv: ["math.DS"]
+  msc2020: ["37A35", "37E40", "37D25"]
+sources:
+  - title: "How large kicks give entropy near zero"
+    type: "formalization"
+    relationship: "adapts"
+    note: >-
+      Prior unpublished Lean 4.34.1 development of the small-parameter
+      transfer, its quantitative form (R29) and the corollary obtained
+      using OpenAI's large-parameter theorem. The corresponding statements
+      and proofs are included here in a reorganized form. No public
+      identifier is available for the earlier development.
+  - title: "Positive Metric Entropy for the Standard Map at Large Parameters"
+    authors: ["OpenAI"]
+    type: "paper"
+    location: "https://github.com/openai/math/tree/d8a83e95f2784780115951f4e26343f0de305676/preprints/Positive-Metric-Entropy-for-the-Standard-Map-at-Large-Parameters-September-23-2026"
+    relationship: "background"
+    note: >-
+      OpenAI proved the large-parameter result. The unconditional conclusion
+      uses its Lean proof, identified below.
+related_formalizations:
+  - id: "https://github.com/openai/math/tree/d8a83e95f2784780115951f4e26343f0de305676/lean/OAI/Dynamics/StandardMap"
+    relationship: "adapts"
+    note: >-
+      The included OAI modules supply the large-parameter entropy theorem
+      and infrastructure for the standard map. See NOTICE for modifications.
+  - id: "https://github.com/scottnarmstrong/KAM-dev/tree/b6af80d73f92877f6320683c2a85987b5d765b6b"
+    relationship: "adapts"
+    note: >-
+      The two modules under SmallParameterStandardMap/KAM specialize strip,
+      Fourier and iteration estimates to the return-map geometry.
+status:
+  scope: >-
+    Every real k with 0 < k < δ is covered for some δ > 0. The angle has
+    period one and the kick is k sin(2πx). The conclusion concerns metric
+    entropy of normalized Lebesgue area. No numerical value of δ is given.
+    There is no claim at zero or for all intermediate parameters.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+automation:
+  methods:
+    - method: "agent"
+      models: ["GPT-6"]
+      framework: "OpenAI Codex"
+      tool_setup: >-
+        Local Lean, Lake, Mathlib and scripts for porting declarations,
+        inspecting dependencies, splitting files and checking the package.
+      prompting_notes: >-
+        Adapt the supplied Lean development to the Palomar template,
+        keep the principal conclusions, identify upstream results and
+        reduce the cost of checking the proof.
+  spend_usd: "not tracked"
+  notes: >-
+    The agent adapted an existing Lean development and its dependencies.
+    The upstream proof searches and their computational costs were outside
+    this port. No complete model or cost record for those searches is
+    available here.
+fidelity:
+  divergences: >-
+    The reference is the earlier Lean development. The four conclusions
+    are written out explicitly in Challenge.lean. The port changes proof
+    steps, imports, names and file boundaries. No correspondence with a
+    finished informal proof is claimed.
+review:
+  status: "self-assessed"
+  reviewers: []
+  notes: >-
+    The local checks cover the Lean build, the statements in Challenge
+    and Solution, and the axiom dependencies of the four results.
+    No independent mathematical review is claimed. The mathematical
+    novelty of the small-parameter results has not been assessed.
+alignment:
+  namespace: "SmallParameterStandardMap"
+  statements:
+    - source: "Small-parameter corollary using OpenAI's large-parameter theorem"
+      lean: "SmallParameterStandardMap.positive_entropy_near_zero"
+      module: "Solution"
+      status: "proved"
+      note: "Uses OAI.StandardMapEntropy.main_entropy to discharge the large-kick premise."
+    - source: "Large-to-small transfer"
+      lean: "SmallParameterStandardMap.large_kicks_imply_small_kicks"
+      module: "Solution"
+      status: "proved"
+      note: "The ray above max(t₀, 1) supplies the positive-measure hypothesis."
+    - source: "R29, positive-length implication"
+      lean: "SmallParameterStandardMap.positive_measure_implies_small_kicks"
+      module: "Solution"
+      status: "proved"
+      note: "Almost-everywhere positivity on the input set yields pointwise positivity near zero."
+    - source: "R29, quantitative entropy inequality"
+      lean: "SmallParameterStandardMap.entropy_liminf_lower_bound"
+      module: "Solution"
+      status: "proved"
+      note: "One pair of constants works for every measurable subset of the positive half-line."
+acknowledgements: >-
+  Junyu Cao maintains this Palomar adaptation. The project attribution
+  covers the preparation of this package. OpenAI proved the large-parameter
+  theorem and supplied its Lean proof. The small-parameter corollary
+  combines that theorem with the transfer in the earlier Lean development.
+  See NOTICE for the contributions of KAM-dev and PalomarTemplate.

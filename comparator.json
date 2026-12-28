@@ -1,0 +1,16 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "SmallParameterStandardMap.positive_entropy_near_zero",
+    "SmallParameterStandardMap.large_kicks_imply_small_kicks",
+    "SmallParameterStandardMap.positive_measure_implies_small_kicks",
+    "SmallParameterStandardMap.entropy_liminf_lower_bound"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

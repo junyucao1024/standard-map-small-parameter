@@ -1,0 +1,122 @@
+# Positive metric entropy for the standard map at small parameters
+
+For the sine standard map on the unit two-torus, normalized Lebesgue area has
+**strictly positive metric entropy at every sufficiently small positive kick**.
+This is a corollary of the small-parameter transfer theorem and
+[OpenAI’s large-parameter theorem](OAI/Dynamics/StandardMap/EntropyEndpoint.lean).
+The proof gives an interval of kicks without specifying its numerical endpoint.
+
+[Challenge.lean](Challenge.lean) gives the definitions and four statements using
+only Mathlib. [Solution.lean](Solution.lean) proves each statement. The first
+proof shows exactly where OpenAI’s theorem enters.
+
+## The map and its entropy
+
+On $(\mathbb R/\mathbb Z)^2$, put $y'=y+k\sin(2\pi x)$ and
+$f_k(x,y)=(x+y',y')$, with both coordinates taken modulo one.
+With angles of period $2\pi$, the corresponding kick strength is $2\pi k$.
+
+Write $H(k)$ for the Kolmogorov–Sinai entropy of $f_k$ with respect to
+normalized area. For each finite measurable partition, the Lean definition
+takes the infimum over $n\geq 1$ of the Shannon entropy of length-$n$ words
+divided by $n$. It then takes the supremum over partitions. Logs are natural.
+The values of $H$ belong to the extended nonnegative reals.
+
+## Results
+
+All four declarations are in the `SmallParameterStandardMap` namespace.
+
+| Theorem | Conclusion |
+| --- | --- |
+| `positive_entropy_near_zero` | There exists $\delta>0$ such that $H(k)>0$ for every $0<k<\delta$. |
+| `large_kicks_imply_small_kicks` | Positivity for every sufficiently large kick implies this conclusion. |
+| `positive_measure_implies_small_kicks` | It suffices to have positivity almost everywhere on a measurable subset of $(0,\infty)$ of positive Lebesgue measure. |
+| `entropy_liminf_lower_bound` | A single pair of constants controls the rescaled entropy for every measurable set of positive kicks, as below. |
+
+Let $a(k)=\sqrt{(2\pi k)^3/8}$ and $\omega=2\pi/3$.
+There exist $0<D_+<D_-$ such that every measurable $E\subseteq(0,\infty)$ satisfies
+
+$$
+\liminf_{k\downarrow 0}
+a(k)\exp\!\left(\frac{\pi^2}{3a(k)}\right)H(k)
+\;\geq\;
+\frac{3\omega^3(D_++D_-)}{2\pi^2}
+\int_E \frac{H(t)}{t^2}\,dt.
+$$
+
+When $E$ has positive measure and $H$ is positive almost everywhere on $E$,
+the integral is strictly positive. The lower limit then forces positivity
+at **every** sufficiently small positive kick. OpenAI’s theorem supplies
+such a set by giving positivity on an entire half-line.
+
+## Reading the proof
+
+* [Statement](SmallParameterStandardMap/Statement.lean) contains the definitions
+  used by the proof library. [Main](SmallParameterStandardMap/Top/Main.lean)
+  gives the two final deductions.
+* [R29](SmallParameterStandardMap/Top/R29.lean) assembles the quantitative
+  bound. [LimitingSlice](SmallParameterStandardMap/Top/LimitingSlice.lean)
+  proves measurability of $H$, compares the limiting slices and derives
+  the positivity implications.
+* [Splitting](SmallParameterStandardMap/Splitting/) supplies the two limiting
+  strengths. [ReturnGeom](SmallParameterStandardMap/ReturnGeom/) constructs
+  the return section. [Tower](SmallParameterStandardMap/Tower/R02.lean)
+  relates the return dynamics to the entropy of the original map.
+* [Convergence](SmallParameterStandardMap/Convergence/R28.lean) proves the
+  limiting mean expansion rate using the estimates in
+  [Excursions](SmallParameterStandardMap/Excursions/),
+  [Rigidity](SmallParameterStandardMap/Rigidity/) and
+  [TwoPeak](SmallParameterStandardMap/TwoPeak/).
+
+The numbered labels in the library refer to the organization of the prior
+Lean development. The four statements in the Challenge can be read independently
+of that numbering.
+
+## Local verification
+
+Use Lean and Mathlib v4.37.1 as pinned by `lean-toolchain` and
+`lake-manifest.json`. With Elan installed, run the following in the project
+root. The cache command can be skipped when the Mathlib cache is already present.
+
+```sh
+lake exe cache get
+lake build
+python3 scripts/check-results.py
+```
+
+The local check uses the default Lean kernel. It checks the four Solution
+proofs against a fresh copy of the Challenge statements and reports their axiom
+dependencies. The permitted axioms are propositional extensionality
+(`propext`), choice (`Classical.choice`) and quotient soundness (`Quot.sound`).
+The four deliberate `sorry` placeholders are confined to `Challenge.lean`.
+The proof library and Solution contain none.
+
+The project uses targeted Mathlib imports and includes only the part of the
+OpenAI development needed here. On machines with limited memory, setting
+`LEAN_NUM_THREADS` to a small positive integer can limit build concurrency.
+
+The following checks cover the repository layout and metadata. Palomar
+performs its own verification at submission.
+
+```sh
+python3 scripts/check-lean-sources.py
+ruby scripts/validate-formalization.rb
+```
+
+## Sources and licence
+
+[Junyu Cao](https://github.com/junyucao1024) maintains this Lean 4 package
+for Palomar.
+
+This package adapts an earlier Lean formalization of *How large kicks give
+entropy near zero*. It preserves the transfer statements and the corollary
+that uses OpenAI’s proof of
+[Positive Metric Entropy for the Standard Map at Large Parameters](https://github.com/openai/math/tree/d8a83e95f2784780115951f4e26343f0de305676/preprints/Positive-Metric-Entropy-for-the-Standard-Map-at-Large-Parameters-September-23-2026).
+The [KAM modules](SmallParameterStandardMap/KAM/) specialize parts of
+[KAM-dev](https://github.com/scottnarmstrong/KAM-dev/tree/b6af80d73f92877f6320683c2a85987b5d765b6b).
+
+See [formalization.yaml](formalization.yaml) for provenance and scope,
+[NOTICE](NOTICE) for copyright notices and upstream credits, and
+[LICENSE](LICENSE) for the Apache 2.0 licence.
+
+© 2026 Junyu Cao for original contributions to this Palomar edition.
