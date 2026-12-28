@@ -25,6 +25,9 @@ sources:
       (R29) and its consequences for small positive kicks as part of this
       project. His informal proof remained in private working notes for
       the same project and was never made public.
+      The earlier unpublished Lean 4.34.1 development was a
+      working version of the same project and was subsequently
+      ported to Lean 4.37.1 for Palomar.
   - title: "Positive Metric Entropy for the Standard Map at Large Parameters"
     authors: ["OpenAI"]
     type: "paper"
