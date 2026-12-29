@@ -337,20 +337,21 @@ theorem singlePeak_armHyp_contradiction {d_plus d_minus h_mult b : ℝ → ℝ} 
     refine ⟨radianTorusLift (X_L ω).point.2, radianTorusLift (X_R ω).point.2, CL, CR, δ, L_mat,
       radianLiftProj_radianTorusLift _, radianLiftProj_radianTorusLift _, hδ_pos,
       fun i j => analyticAt_conj_evalGerm A_R A_L hg_pos i j, hdet_eq, h0E, h0Y, ?_⟩
-    have hsub : Ioo (-δ) δ ⊆ Ioo (-r_k) r_k := Ioo_subset_Ioo (neg_le_neg (min_le_left _ _)) (min_le_left _ _)
-    have hfub_δ : ∀ᵐ t ∂((volume : Measure ℝ).restrict (Ioo (-δ) δ)), (ω, t) ∈ GoodPair :=
-      ae_restrict_of_ae_restrict_of_subset hsub hfub
-    rw [ae_restrict_iff' measurableSet_Ioo] at hfub_δ ⊢
-    filter_upwards [hfub_δ] with t ht ht_mem
-    obtain ⟨hvL, hvR, hmt⟩ := ht ht_mem
-    have ht_g : |t| < ((CS.z_aux ω).1.1 : ℝ) := lt_of_lt_of_le (abs_lt.mpr ht_mem) (min_le_right _ _)
-    obtain ⟨_, hE_t, hY_t⟩ := hmt ht_g
-    obtain ⟨_, _, hYL_t, χL_t, hregL_t⟩ := isCanonicalRecentering_of_canonRecenterValid hregL CL hvL
-    obtain ⟨_, _, hYR_t, χR_t, hregR_t⟩ := isCanonicalRecentering_of_canonRecenterValid hregR CR hvR
-    refine ⟨(canonRecenter t (X_L ω)).E, (canonRecenter t (X_R ω)).E, χL_t, χR_t,
-      by rw [← hYL_t]; exact (canonRecenter t (X_L ω)).bracket_one,
-      by rw [← hYR_t]; exact (canonRecenter t (X_R ω)).bracket_one,
-      hregL_t, hregR_t, hE_t, by rw [← hYL_t, ← hYR_t]; exact hY_t⟩
+    -- The two curves have now been fixed. Check their tangent identities
+    -- independently of the choices made when constructing the curves.
+    as_aux_lemma =>
+      have hsub : Ioo (-δ) δ ⊆ Ioo (-r_k) r_k :=
+        Ioo_subset_Ioo (neg_le_neg (min_le_left _ _)) (min_le_left _ _)
+      have hpair := ae_restrict_of_ae_restrict_of_subset hsub hfub
+      filter_upwards [hpair, ae_restrict_mem measurableSet_Ioo] with t ht ht_mem
+      obtain ⟨hvL, hvR, hmt⟩ := ht
+      obtain ⟨_, hE, hY⟩ := hmt ((abs_lt.mpr ht_mem).trans_le (min_le_right _ _))
+      obtain ⟨_, _, hYL, χL', hL⟩ := isCanonicalRecentering_of_canonRecenterValid hregL CL hvL
+      obtain ⟨_, _, hYR, χR', hR⟩ := isCanonicalRecentering_of_canonRecenterValid hregR CR hvR
+      exact ⟨(canonRecenter t (X_L ω)).E, (canonRecenter t (X_R ω)).E, χL', χR',
+        by rw [← hYL]; exact (canonRecenter t (X_L ω)).bracket_one,
+        by rw [← hYR]; exact (canonRecenter t (X_R ω)).bracket_one,
+        hL, hR, hE, (congrArg (matApp (L_mat t)) hYL.symm).trans (hY.trans hYR)⟩
   let M : CrossingMatchLaw (D_minus / D_plus) D_exc :=
     { Ω := CS.Ω_s, mΩ := CS.mΩ_s, π := CS.ℙ_s, isProb := CS.isProb_s,
       X₁ := X_L, X₂ := X_R, meas₁ := hmeasL, meas₂ := hmeasR,

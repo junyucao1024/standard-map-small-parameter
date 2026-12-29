@@ -114,7 +114,7 @@ lemma onAxis_ev (hω : GoodTwoPeakOmega T D_exc M_idx ω) (hidx : idx < M_idx)
   let s := exp (-(5/6:ℝ)*x)
   let v := ofReal2 (colPeakVel T ω idx n)
   let I := Icc (min a 0) (max a 0)
-  have hc := ((hlaw n hn).2.2.2.2.2.2.2.2.2 0 (Nat.zero_le _) c hidx).1
+  have hc := ((hlaw n hn).cell 0 (Nat.zero_le _) c hidx).consistent
   have ho := fun i => (hc.2 i).1
   obtain ⟨hx,_,_,hord,hheight,_,_,hΦ,hz,_⟩ := d.data
   have hx0 : 0 < x := by linarith
@@ -129,8 +129,9 @@ lemma onAxis_ev (hω : GoodTwoPeakOmega T D_exc M_idx ω) (hidx : idx < M_idx)
     unfold s r
     rw [← exp_add,exp_le_one_iff]
     nlinarith only [deg.hc_lt,hx0]
-  simp only [Bool.false_eq_true,↓reduceIte] at hmain
-  obtain ⟨_,_,_,_,_,_,_,_,_,_,_,_,_,⟨out,sa,inn,L₁,L₂,hsa,hlast,hu,hz',hT,hblk⟩,_⟩ := hmain
+  have blocks := hmain.blocks
+  simp only [Bool.false_eq_true, ↓reduceIte] at blocks
+  obtain ⟨out,sa,inn,L₁,L₂,hsa,hlast,hu,hz',hT,hblk⟩ := blocks
   have ha : a ∈ I := ⟨min_le_left _ _,le_max_left _ _⟩
   have h0 : (0 : ℤ) ∈ I := ⟨min_le_right _ _,le_max_right _ _⟩
   have hJ : J ∈ I := d.date_mem

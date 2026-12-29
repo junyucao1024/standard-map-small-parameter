@@ -124,13 +124,14 @@ theorem eventually_sparse_z_bounds (hω : GoodTwoPeakOmega T D_exc M_idx ω) (hi
     hx6.eventually (sparse_valley_poly A)] with n hn hanc h₀ hpoly
   let x := T.x_off n ω
   have hl := hlaw n hn
-  have h₁ := hl.2.2.2.1
-  obtain ⟨h₂,h₃⟩ := le_min_iff.mp hl.2.2.2.2.1
-  have hrc := hl.2.2.2.2.2.2.2.2.2 (idx+1) hi 0 (Nat.zero_le _)
-  have hord := hrc.2.2.1
-  have hz := hrc.1.1
-  simp only [↓reduceIte] at hanc
-  obtain ⟨_,_,inn,_,_,_,hlast,_,hZ,_⟩ := hanc.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have h₁ := hl.edge_upper
+  obtain ⟨h₂,h₃⟩ := le_min_iff.mp hl.width
+  have hrc := hl.cell (idx+1) hi 0 (Nat.zero_le _)
+  have hord := hrc.order
+  have hz := hrc.consistent.1
+  have blocks := hanc.blocks
+  simp only [↓reduceIte] at blocks
+  obtain ⟨_,_,inn,_,_,_,hlast,_,hZ,_⟩ := blocks
   let J := T.dateP n (idx+1) 0 ω
   have hlast' : (if !T.pOnLeft then J - (inn.idx (Fin.last inn.numBlocks) : ℤ)
         else J + (inn.idx (Fin.last inn.numBlocks) : ℤ)) = 0 := by
@@ -181,8 +182,10 @@ private theorem eventually_sparse_valley_deriv (hω : GoodTwoPeakOmega T D_exc M
   let s := T.t_move n (idx+1) c ω
   have hU : (valleyU T ω n).det ≠ 0 := by
     rw [valleyU,colMat_det]
-    exact ((hlaw n hn).2.2.2.2.2.2.2.2.2 0 (Nat.zero_le _) 0 (Nat.zero_le _)).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  obtain ⟨hR,_,_,_,_,_,_,_,_,_,_,_,hT,_,hgrid⟩ := hanc
+    exact ((hlaw n hn).cell 0 (Nat.zero_le _) 0 (Nat.zero_le _)).transverse
+  have hR := hanc.radius
+  have hT := hanc.transfer
+  have hgrid := hanc.sample
   have hs : |s| < 6 := lt_trans hshift.ht (by norm_num)
   have hsb : (s : ℂ) ∈ ball (0 : ℂ) (Real.exp (deg.c_disk * T.x_off n ω)) := by
     rw [mem_ball_zero_iff,Complex.norm_real,Real.norm_eq_abs]
@@ -224,10 +227,10 @@ theorem eventually_sparse_valley (hω : GoodTwoPeakOmega T D_exc M_idx ω)
     refine hb.trans ?_
     exact le_of_eq (by ring)
   · intro l
-    have hrc := (hlaw n hn).2.2.2.2.2.2.2.2.2 (idx+1) hi c hc
-    have hco := (hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 l).1
+    have hrc := (hlaw n hn).cell (idx+1) hi c hc
+    have hco := (hrc.tiny l).consistent
     obtain ⟨hτ,ht⟩ := hshift.tiny l
-    have h₁ := (hm rules hrc.1 _ (le_trans hshift.ht.le (by norm_num)) hshift.start).1
+    have h₁ := (hm rules hrc.consistent _ (le_trans hshift.ht.le (by norm_num)) hshift.start).1
     have h₂ := (hm rules hco _ (sparseArg_real_lt hshift.ht hshift.ha hR hτ).le ht).1
     refine ⟨hτ,?_⟩
     rw [sparseValley,sparseDisp,sparseArg_real]

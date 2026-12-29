@@ -327,13 +327,20 @@ lemma forceMean_sub_cubicMain_starVal {eps : ℝ} (P : ModifiedKernelPack eps) :
     have hsk3 := skew_projP_degree3_cancel eps (fp0U a U t) (fp1U a U t) (fp2U a U t)
     set s : ℂ := phiStrip a t + U.2.1 t
     have hq1_eq : ∀ r, q1U U t r = -s * skewQ eps (fp1U a U t) r := fun r => by
-      dsimp [q1U, fp0U', skewQ, s]; ring
+      change -skewQ eps (fun k => s * fp1U a U t k) r = _
+      rw [skewQ_const_mul, neg_mul]
     have hh1'_eq : ∀ r, h1'U U t r =
         -s * (fp2U a U t r * projP (fp0U a U t) r + fp1U a U t r * projP (fp1U a U t) r) := fun r => by
-      dsimp [h1'U, fp1U', fp0U', vf1U, vf1, projP, avg3, fp0U, s]; ring
+      change s * fp2U a U t r * (-projP (fp0U a U t) r) + fp1U a U t r *
+        (-projP (fun k => s * fp1U a U t k) r) = _
+      rw [projP_const_mul]
+      ring
     have hlin_q1 : avg3 (fun r => fp1U a U t r * q1U U t r) = 0 := by
       have : avg3 (fun r => fp1U a U t r * q1U U t r) = -s * avg3 (fun r => fp1U a U t r * skewQ eps (fp1U a U t) r) := by
-        simp only [hq1_eq]; dsimp [avg3]; ring
+        rw [← avg3_const_mul]
+        apply congrArg avg3
+        funext r
+        rw [hq1_eq, mul_left_comm]
       rw [this, hsk2, mul_zero]
     have hlin_deg3 : avg3 (fun r => fp1U a U t r * (-projP (fun k => fp1U a U t k * q1U U t k) r -
           skewQ eps (h1'U U t) r) + (1 / 2 : ℂ) * (fp2U a U t r * (2 * vf1U U t r * q1U U t r))) = 0 := by
@@ -344,8 +351,16 @@ lemma forceMean_sub_cubicMain_starVal {eps : ℝ} (P : ModifiedKernelPack eps) :
               fp1U a U t k * projP (fp1U a U t) k) r +
             fp1U a U t r * projP (fun k => fp1U a U t k * skewQ eps (fp1U a U t) k) r +
             fp2U a U t r * projP (fp0U a U t) r * skewQ eps (fp1U a U t) r) := by
-        dsimp [vf1U, vf1, avg3, projP, skewQ]; simp only [hq1_eq, hh1'_eq]
-        dsimp [projP, avg3, skewQ, fp0U]; ring
+        rw [← avg3_const_mul]
+        apply congrArg avg3
+        funext r
+        have hq : (fun k => fp1U a U t k * q1U U t k) =
+            (fun k => -s * (fp1U a U t k * skewQ eps (fp1U a U t) k)) := by
+          funext k
+          rw [hq1_eq, mul_left_comm]
+        rw [hq, funext hh1'_eq, projP_const_mul, skewQ_const_mul, hq1_eq]
+        rw [show vf1U U t r = -projP (fp0U a U t) r from rfl]
+        ring
       rw [hfactor, hsk3, mul_zero]
     rw [cubicMain_eq_amp ha U t]
     have hdiff_id : avg3 (fun r => fp0U a U t r + fp1U a U t r * vJet1 P a U t r +
@@ -374,7 +389,13 @@ lemma forceMean_sub_cubicMain_starVal {eps : ℝ} (P : ModifiedKernelPack eps) :
         avg3 (fun r => fp1 (ampA a U t) (ampB a U t) r * vf3 (ampA a U t) (ampB a U t) r +
           fp2 (ampA a U t) (ampB a U t) r * vf1 (ampA a U t) (ampB a U t) r * vf2 (ampA a U t) (ampB a U t) r +
           (1 / 6 : ℂ) * fp3 (ampA a U t) (ampB a U t) r * (vf1 (ampA a U t) (ampB a U t) r) ^ 3) := by
-      dsimp [avg3, fp0U, fp1U, fp2U, fp3U, vf1U, vf2U, vf3U]; ring
+      rw [sub_right_comm, ← add_sub_assoc, sub_add_eq_add_sub, sub_add_eq_add_sub]
+      apply congrArg (· - (Complex.I / 6) * ((ampA a U t) ^ 3 - (ampB a U t) ^ 3))
+      simp only [← avg3_sub, ← avg3_add]
+      apply congrArg avg3
+      funext r
+      dsimp only [fp0U, fp1U, fp2U, fp3U, vf1U, vf2U, vf3U]
+      ring
     rw [hc1, hc2, hlin_q1, hc3, sub_self, hlin_deg3, hc4] at hdiff_id
     exact sub_eq_zero.mp (by simpa only [add_zero] using hdiff_id)
   -- Tail(r) = forcePair - Main(r) in EndValSpec (10 / 3), with avg3 endpoints = 0

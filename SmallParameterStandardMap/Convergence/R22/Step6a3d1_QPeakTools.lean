@@ -322,7 +322,7 @@ theorem qPeak_disks (hks_pos : ∀ n, 0 < ks n) (hks_lim : Tendsto ks atTop (�
     hω.D_top.eventually (eventually_ge_atTop em.C_Q), em.hQ_exact rfl,
     ht.eventually F.sectionLiftStep_holo_det_one.1] with n hn hD hC he hd
   let D := T.D_band n ω
-  have hc := ((hlaw n hn).2.2.2.2.2.2.2.2.2 m hm (idx+1) hidx).1
+  have hc := ((hlaw n hn).cell m hm (idx+1) hidx).consistent
   obtain ⟨hJ,_,_,ho,hz,hrad,hid,hreg,hstep,_,_,hp,hδ,hs⟩ := he
   let U := {z : ℂ × ℂ | ‖z.1‖^2 + ‖z.2‖^2 <
     (Real.exp (-((5*D) ^ (9/10 : ℝ))) / Real.exp (8*D))^2}

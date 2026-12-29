@@ -190,7 +190,10 @@ private theorem shear_bound (hC : 0 < C) (hR23 : RegularProfilesProp)
   have hr₃ : r' ≤ ρ := (min_le_right _ _).trans (min_le_right _ _)
   refine ⟨r',M,hr',hr₁,hr₂,hM,?_⟩
   filter_upwards [anc.hmain_ev,hU,hb] with n hanc hu hv
-  obtain ⟨hR,_,_,_,_,_,_,_,_,_,ha,hl,ht,_⟩ := hanc
+  have hR := hanc.radius
+  have ha := hanc.arm_match
+  have hl := hanc.chain
+  have ht := hanc.transfer
   have hEq : EqOn (anc.U_o n) (U n) (openBox 4 r') := by
     intro z hz
     have hz' := box_mono hr₂ hz
@@ -255,9 +258,8 @@ theorem exterior_basis (hC : 0 < C) (hR23 : RegularProfilesProp)
   obtain ⟨r',M,hr',hrr,hρ,hM,hu⟩ := shear_bound hC hR23 hω hi anc hr hb
   refine ⟨r',A+M*A,hr',hρ,hA.trans (le_add_of_nonneg_right (by positivity)),?_⟩
   filter_upwards [anc.hmain_ev,hb,hu] with n hn hb hu
-  have h := hn.2.2.2.2.2.2.2
   have hrem := taylorRemZero_real_and_vanish (by norm_num : (0 : ℝ) < 4)
-    anc.hr₀_pos h.1 h.2.1 deg.q
+    anc.hr₀_pos hn.shear_diff hn.shear_real deg.q
   exact (hb.mono hrr).shear hA hM (hrem.1.mono (box_mono hρ))
     (fun s hs => hrem.2.1 s (hs.trans (lt_add_of_pos_right _ anc.hr₀_pos))) hu
 

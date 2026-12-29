@@ -149,9 +149,9 @@ theorem eventually_matches
   let o := T.extP_x n r 0 ω
   let o' := T.extP_x n r c ω
   let J := T.dateP n r 0 ω
-  have hrc := (hlaw n hn).2.2.2.2.2.2.2.2.2 r hi c hc
+  have hrc := (hlaw n hn).cell r hi c hc
   have hj : |jetShift em n| ≤ (K:ℤ) := he.2.2.2
-  have ho : |o' - o| ≤ (⌈B⌉₊:ℤ) := hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have ho : |o' - o| ≤ (⌈B⌉₊:ℤ) := hrc.outerP_index
   have aux {orb : ℤ → Torus} {H : ℤ → ℝ} {e : ℤ → ℝ × ℝ}
       (hco : IsConsistentSectionOrbit F k orb H e)
       (hb : ∀ i, (F.sec k).stepBound (orb i) ≤ W (i-o).natAbs)
@@ -160,18 +160,18 @@ theorem eventually_matches
         ((s:ℂ) • ofReal2 (sparsePeakVelocity T ω n r)) 0) : MatchAt em n orb s :=
     obtain_match hco hj (hr hco hb s hs hJ) (hd rules hco s hs hJ)
   constructor
-  · refine aux hrc.1 ?_ (hshift.ht.le.trans (by norm_num)) hshift.start
+  · refine aux hrc.consistent ?_ (hshift.ht.le.trans (by norm_num)) hshift.start
     intro i
     exact stepBound_le_shiftBudget hB
       (ho.trans (by exact_mod_cast (show ⌈B⌉₊ ≤ 2*⌈B⌉₊ by omega))) (hm i).1
   · intro l
-    have hl := hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 l
+    have hl := hrc.tiny l
     obtain ⟨hτ,hpos⟩ := hshift.tiny l
     have ht := sparseArg_real_lt hshift.ht hshift.ha hR hτ
-    refine aux hl.1 ?_ ht.le hpos
+    refine aux hl.consistent ?_ ht.le hpos
     intro i
-    have hshift' : |T.tinyExtP n r c l ω - o'| ≤ (⌈B⌉₊:ℤ) := hl.2.2.2.2.2.2.2.1
-    have hsb := hl.2.2.2.2.2.2.2.2.2.2.2.2.1 i
+    have hshift' : |T.tinyExtP n r c l ω - o'| ≤ (⌈B⌉₊:ℤ) := hl.outerP_index
+    have hsb := hl.step_bound i
     have hB₀ := zero_le_one.trans hB
     refine stepBound_le_shiftBudget hB (twice_shift ho hshift') ?_
     exact hsb.trans (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow

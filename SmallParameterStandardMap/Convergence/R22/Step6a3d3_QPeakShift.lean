@@ -174,14 +174,14 @@ theorem qPeak_regular
     ht.eventually (eventually_ge_atTop B)] with n h hn hform he hu hAD hx hxB
   have hD := h.disk.large
   have htop := hlaw n hn
-  have hrc := htop.2.2.2.2.2.2.2.2.2 m hm (idx+1) hidx
-  have h00 := htop.2.2.2.2.2.2.2.2.2 0 (Nat.zero_le _) 0 (Nat.zero_le _)
+  have hrc := htop.cell m hm (idx+1) hidx
+  have h00 := htop.cell 0 (Nat.zero_le _) 0 (Nat.zero_le _)
   have hxD : T.x_off n ω ≤ 2 * T.D_band n ω := by
-    linarith only [htop.2.2.2.1, htop.2.2.2.2.1.trans (min_le_right _ _), hD]
+    linarith only [htop.edge_upper, htop.width.trans (min_le_right _ _), hD]
   have ho : T.mainH n m (idx+1) ω (T.extQ_x n m (idx+1) ω) ≤ 0 := by
-    have hh := hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+    have hh := hrc.outerQ_height
     linarith only [(abs_le.mp hh).2,hxB]
-  have he₀ : norm2 (valleyE0 T ω n) = 1 := (h00.1.2 0).2.2.2.2.1
+  have he₀ : norm2 (valleyE0 T ω n) = 1 := (h00.consistent.2 0).2.2.2.2.1
   have he' : norm2 (T.mainVec n m (idx+1) ω 0 - valleyE0 T ω n) ≤ 1/4 := by
     refine (he m hm (idx+1) hidx).2.2.1.trans ?_
     rw [neg_mul, Real.exp_neg, one_div, inv_le_inv₀ (exp_pos _) (by norm_num)]

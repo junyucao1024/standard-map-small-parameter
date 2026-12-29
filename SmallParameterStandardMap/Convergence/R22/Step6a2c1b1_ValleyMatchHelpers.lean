@@ -448,24 +448,12 @@ lemma qSide_dist_le_two_K {oP' oQ' t : ℤ} {K : ℕ}
     (hord : (oP' < 0 ∧ 0 < oQ' ∧ 0 ≤ t ∧ t ≤ oQ') ∨ (oQ' < 0 ∧ 0 < oP' ∧ oQ' ≤ t ∧ t ≤ 0))
     (hmin : ∀ s : ℤ, min oQ' t ≤ s → s ≤ max oQ' t → min (s - oP').natAbs (s - oQ').natAbs ≤ K) :
     (t - oQ').natAbs ≤ 2 * K + 1 := by
-  by_contra hgt; push Not at hgt
-  -- Consider `s` at distance `K + 1` from `oQ'` toward `t`: `(s - oQ').natAbs = K + 1 > K`, so `(s - oP').natAbs ≤ K`!
-  rcases hord with ⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩
-  · let s : ℤ := oQ' - ((K + 1 : ℕ) : ℤ)
-    have hs1 : min oQ' t ≤ s := by rw [min_eq_right h4]; omega
-    have hs2 : s ≤ max oQ' t := by rw [max_eq_left h4]; omega
-    have hm := hmin s hs1 hs2
-    have hq : (s - oQ').natAbs = K + 1 := by dsimp [s]; omega
-    have hp : (s - oP').natAbs ≤ K := by omega
-    -- Since `oP' < 0 ≤ t ≤ s < oQ'`, `s - oP' > s - t`, wait: `s - oP' ≥ 0` and `t ≤ s`, so `s - oP' ≤ K` forces `s < K` and `oQ' ≤ 2 K + 1`, contradicting `oQ' - t > 2 K + 1`!
-    omega
-  · let s : ℤ := oQ' + ((K + 1 : ℕ) : ℤ)
-    have hs1 : min oQ' t ≤ s := by rw [min_eq_left h3]; omega
-    have hs2 : s ≤ max oQ' t := by rw [max_eq_right h3]; omega
-    have hm := hmin s hs1 hs2
-    have hq : (s - oQ').natAbs = K + 1 := by dsimp [s]; omega
-    have hp : (s - oP').natAbs ≤ K := by omega
-    omega
+  have ht : min oP' oQ' ≤ t ∧ t ≤ max oP' oQ' := by
+    rcases hord with ⟨hp, _, ht, hq⟩ | ⟨_, hp, hq, ht⟩
+    · exact ⟨(min_le_left ..).trans (hp.le.trans ht), hq.trans (le_max_right ..)⟩
+    · exact ⟨(min_le_right ..).trans hq, (ht.trans hp.le).trans (le_max_left ..)⟩
+  rw [two_mul, add_assoc]
+  exact Dates.covered (Nat.lt_succ_self K) (by simp) hmin ⟨min_le_right .., le_max_right ..⟩ ht
 
 lemma col_peak_perturbation_for_CB {d_plus d_minus h_mult b : ℝ → ℝ} {C : ℝ}
     {F : ReturnGeomFamily d_plus d_minus h_mult b C} {k x D C_B W_const : ℝ}

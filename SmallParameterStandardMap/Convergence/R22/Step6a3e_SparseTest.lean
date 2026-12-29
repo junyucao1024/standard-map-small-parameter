@@ -226,14 +226,18 @@ lemma samples (hω : GoodTwoPeakOmega T D_exc M_idx ω) (hr : r ≤ M_idx) (hc :
   filter_upwards [eventually_ge_atTop n₀,(goodOmega_x_off_top hω).2.eventually (eventually_ge_atTop 2000),
     hclose.eventually (gt_mem_nhds zero_lt_one),hsep] with n hn hl he hgap
   have hL := hlaw n hn
-  have h00 := (hL.2.2.2.2.2.2.2.2.2 0 (Nat.zero_le _) 0 (Nat.zero_le _)).1
-  obtain ⟨ho,_,_,_,_,_,_,_,_,_, _,_,_,hdir,_,_,_,_,hP,hQ, _,_,_,_,_,_,_,_,_,_,
-    _,_,_,_,_,_,_,_,_,_, _,_,_,_,_,_,htiny,_⟩ := hL.2.2.2.2.2.2.2.2.2 r hr c hc
+  have h00 := (hL.cell 0 (Nat.zero_le _) 0 (Nat.zero_le _)).consistent
+  have hcell := hL.cell r hr c hc
+  have ho := hcell.consistent
+  have hdir := hcell.vector_close
+  have hP := hcell.outerP_height
+  have hQ := hcell.outerQ_height
+  have htiny := hcell.tiny
   have ht : ∀ i, 0 < |T.tinyParam n r c i ω| :=
-    fun i => (exp_pos _).trans_le (htiny i).2.1
+    fun i => (exp_pos _).trans_le (htiny i).param_lower
   refine ⟨hl,?_,(h00.2 0).2.2.2.2.1,(ho.2 0).2.2.2.2.1,hdir.trans he.le,?_,
-    fun i => ((htiny i).1.2 0).2.2.2.2.1,fun i => ⟨ht i,(htiny i).2.2.1⟩,?_⟩
-  · linarith only [hL.2.2.2.1,hL.2.2.2.2.1.trans (min_le_right _ _)]
+    fun i => ((htiny i).consistent.2 0).2.2.2.2.1,fun i => ⟨ht i,(htiny i).param_upper⟩,?_⟩
+  · linarith only [hL.edge_upper,hL.width.trans (min_le_right _ _)]
   · intro isP
     cases isP <;> simp only [mainExterior,Bool.false_eq_true,↓reduceIte] <;>
       linarith only [(abs_le.mp hP).2,(abs_le.mp hQ).2]

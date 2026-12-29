@@ -141,7 +141,8 @@ private lemma Bz_X_eq_LJz_apply {d_plus d_minus h_mult b : ℝ → ℝ} {C lam C
   have hsX_pos : 0 < s_X := Real.exp_pos _
   have hu_last_0 : (if goNeg_in then J - (out_in.idx (Fin.last out_in.numBlocks) : ℤ)
       else J + (out_in.idx (Fin.last out_in.numBlocks) : ℤ)) = 0 := by
-    rw [hlast_in]; cases goNeg_in <;> simp only [Bool.false_eq_true, ↓reduceIte] at hord_in ⊢ <;> omega
+    rw [hlast_in]
+    exact ArmDate.zero hord_in
   have hin_sub := deepArm_u_arm_holo_and_step_on_subrange (R := s_X * (R_X + 1)) out_in
     0 (Fin.last out_in.numBlocks) (Nat.zero_le _) hκ_pos (by rw [hu_last_0, hcons.1, zero_add]; exact hsX_rad)
   simp only [out_in.idx_zero, Nat.cast_zero, sub_zero, add_zero, ite_self, hu_last_0] at hin_sub
@@ -552,33 +553,6 @@ lemma exists_inner_poly_exp_threshold {C_B C_tr_in C_adj_in lam : ℝ}
 
 /-! ## 3. Probe-Transfer Matching & Unified Determinant Bound for `LambdaXAt` -/
 
-private lemma cover_step_in_blocks {N : ℕ} {idx : Fin (N + 1) → ℕ}
-    (hidx0 : idx 0 = 0) (hmono : StrictMono idx) {m : ℕ} (hm : m < idx (Fin.last N)) :
-    ∃ r' : Fin N, idx r'.castSucc ≤ m ∧ m < idx r'.succ := by
-  let S : Finset (Fin (N + 1)) := Finset.univ.filter fun s => idx s ≤ m
-  have hSne : S.Nonempty := ⟨0, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by omega⟩⟩
-  let s := S.max' hSne
-  have hs_le : idx s ≤ m := (Finset.mem_filter.mp (Finset.max'_mem S hSne)).2
-  have hs_lt : s.val < N := by
-    by_contra hge; push Not at hge
-    have hle : idx (Fin.last N) ≤ idx s := hmono.monotone (by show N ≤ s.val; omega)
-    omega
-  refine ⟨⟨s.val, hs_lt⟩, hs_le, ?_⟩
-  by_contra hge; push Not at hge
-  have hmem : (⟨s.val, hs_lt⟩ : Fin N).succ ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hge⟩
-  exact Nat.not_succ_le_self s.val (Finset.le_max' S _ hmem)
-
-private lemma mem_block_Icc_aux {J i : ℤ} {a b : ℕ} {goNeg : Bool}
-    (hi1 : min J (if goNeg then J - (b : ℤ) else J + (b : ℤ)) ≤ i)
-    (hi2 : i < max J (if goNeg then J - (b : ℤ) else J + (b : ℤ)))
-    (hab : a ≤ min (J - i).natAbs (J - (i + 1)).natAbs)
-    (hba : min (J - i).natAbs (J - (i + 1)).natAbs < b) :
-    let u₁ := if goNeg then J - (a : ℤ) else J + (a : ℤ)
-    let u₂ := if goNeg then J - (b : ℤ) else J + (b : ℤ)
-    i ∈ Finset.Icc (min u₁ u₂) (max u₁ u₂) ∧ i + 1 ∈ Finset.Icc (min u₁ u₂) (max u₁ u₂) := by
-  intro u₁ u₂; rw [Finset.mem_Icc, Finset.mem_Icc]
-  dsimp only [u₁, u₂]; cases goNeg <;> simp only [Bool.false_eq_true, ↓reduceIte] at hi1 hi2 ⊢ <;> omega
-
 /-- Given a `LambdaXAt` witness at index `n`, matches both inner and outer transfer matrices along
 any real probe orbit `(pOrb, pH, pVec)` at `y ∈ (-R_X, R_X)` and outputs the unified determinant
 bound on `‖e^{-2 X_off} * lam_X y‖`. -/
@@ -810,10 +784,7 @@ lemma eq12_probe_transfers_and_bound {d_plus d_minus h_mult b : ℝ → ℝ} {C 
   have hu_last_0 : (if goNeg_in then J - (out_in.idx (Fin.last out_in.numBlocks) : ℤ)
       else J + (out_in.idx (Fin.last out_in.numBlocks) : ℤ)) = 0 := by
     rw [hlast_in]
-    by_cases hgn : goNeg_in = true
-    · simp only [goNeg_in, hgn, ↓reduceIte] at hord_in ⊢; omega
-    · have hgf : goNeg_in = false := Bool.eq_false_iff.mpr hgn
-      simp only [goNeg_in, hgf, Bool.false_eq_true, ↓reduceIte] at hord_in ⊢; omega
+    exact ArmDate.zero hord_in
   have hin_sub := deepArm_u_arm_holo_and_step_on_subrange (R := s_X * (R_X + 1)) out_in
     0 (Fin.last out_in.numBlocks) (Nat.zero_le _) hκ_pos (by rw [hu_last_0, hcons.1, zero_add]; exact hsX_rad)
   simp only [out_in.idx_zero, Nat.cast_zero, sub_zero, add_zero, ite_self] at hin_sub
@@ -854,35 +825,12 @@ lemma eq12_probe_transfers_and_bound {d_plus d_minus h_mult b : ℝ → ℝ} {C 
         rw [abs_mul, abs_of_pos (Real.exp_pos _)]; exact mul_lt_mul_of_pos_left (by linarith) (Real.exp_pos _)))
     (fun i hi1 hi2 => (hin_sub.2 i hi1 hi2 _ hsy_ball).2)
     (fun i hi1 hi2 => Or.inl <| by
-      have hm2 : min (J - i).natAbs (J - (i + 1)).natAbs < out_in.idx (Fin.last out_in.numBlocks) := by
-        rw [hlast_in]
-        by_cases hgn : goNeg_in = true
-        · simp only [goNeg_in, hgn, ↓reduceIte] at hord_in; omega
-        · have hgf : goNeg_in = false := Bool.eq_false_iff.mpr hgn
-          simp only [goNeg_in, hgf, Bool.false_eq_true, ↓reduceIte] at hord_in; omega
-      obtain ⟨r', hr1, hr2⟩ := cover_step_in_blocks out_in.idx_zero out_in.idx_strictMono hm2
-      have hmem := mem_block_Icc_aux (J := J) (i := i) (a := out_in.idx r'.castSucc) (b := out_in.idx r'.succ)
-        (goNeg := goNeg_in)
-        (by
-          have hle := out_in.idx_le r'.succ
-          by_cases hgn : goNeg_in = true
-          · simp only [goNeg_in, hgn, ↓reduceIte] at hord_in ⊢; omega
-          · have hgf : goNeg_in = false := Bool.eq_false_iff.mpr hgn
-            simp only [goNeg_in, hgf, Bool.false_eq_true, ↓reduceIte] at hord_in ⊢; omega)
-        (by
-          have hle := out_in.idx_le r'.succ
-          by_cases hgn : goNeg_in = true
-          · simp only [goNeg_in, hgn, ↓reduceIte] at hord_in ⊢; omega
-          · have hgf : goNeg_in = false := Bool.eq_false_iff.mpr hgn
-            simp only [goNeg_in, hgf, Bool.false_eq_true, ↓reduceIte] at hord_in ⊢; omega)
-        hr1 hr2
-      exact ⟨hin_small r' i hmem.1 i hmem.1 (y : ℂ) hy_cb1, hin_small r' i hmem.1 (i + 1) hmem.2 (y : ℂ) hy_cb1⟩)
+      obtain ⟨r', h₁, h₂⟩ := ArmDate.whole_block out_in.idx_zero out_in.idx_strictMono
+        (J := J) (dir := goNeg_in) (i := i) hu_last_0 hi1 hi2
+      exact ⟨hin_small r' i h₁ i h₁ (y : ℂ) hy_cb1, hin_small r' i h₁ (i + 1) h₂ (y : ℂ) hy_cb1⟩)
     (by
       have ht0 : (if !goNeg_in then min J 0 else max J 0) = J := by
-        by_cases hgn : goNeg_in = true
-        · simp only [goNeg_in, hgn, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hord_in ⊢; omega
-        · have hgf : goNeg_in = false := Bool.eq_false_iff.mpr hgn
-          simp only [goNeg_in, hgf, Bool.not_false, Bool.false_eq_true, ↓reduceIte] at hord_in ⊢; omega
+        exact ArmDate.first hord_in
       dsimp only; rw [ht0, hinit_in_eq]
       have h1 := congrArg Prod.fst hpDispJ; have h2 := congrArg Prod.snd hpDispJ
       simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul] at h1 h2
@@ -915,14 +863,9 @@ lemma eq12_probe_transfers_and_bound {d_plus d_minus h_mult b : ℝ → ℝ} {C 
       have hmax : max J 0 = 0 := max_eq_right hord_in.le
       rw [hmin, hmax, zero_sub] at hmt; rw [hch]; exact hmt
   -- 2. Outer arm `[min J a, max J a]` propagation & transfer match
-  have hγ_J_eq : γ J (y : ℂ) = out_X.u_arm J (y : ℂ) := by
-    dsimp only [γ, xArmCurve]
-    have hle_last := out_X.idx_le (Fin.last out_X.numBlocks)
-    rw [ite_eq_right_iff]; intro hnot; exfalso
-    by_cases hgn : goNeg_out = true
-    · simp only [u_last, inwardDate, goNeg_out, hgn, ↓reduceIte] at hord_out hu_last_eq hnot; omega
-    · have hgf : goNeg_out = false := Bool.eq_false_iff.mpr hgn
-      simp only [u_last, inwardDate, goNeg_out, hgf, Bool.false_eq_true, ↓reduceIte] at hord_out hu_last_eq hnot; omega
+  have hγ_deep : ∀ i ∈ Set.Icc (min J u_last) (max J u_last), γ i (y : ℂ) = out_X.u_arm i (y : ℂ) :=
+    fun _ hi => ArmDate.deep_eq out_X.u_arm Ψ hu_last_eq hi _
+  have hγ_J_eq := hγ_deep J ⟨min_le_left .., le_max_left ..⟩
   have hinit_out_eq : γ J (y : ℂ) = ofReal2 ((Real.exp (-(h J) - X_off) * y / d_J) • v) := by
     rw [hγ_J_eq, out_X.u_arm_peak]; unfold centralVel ofReal2
     have hexp : -(h J + X_off) = -(h J) - X_off := by ring
@@ -939,114 +882,52 @@ lemma eq12_probe_transfers_and_bound {d_plus d_minus h_mult b : ℝ → ℝ} {C 
     (fun i hi1 hi2 => by
       by_cases hdeep : min J u_last ≤ i ∧ i + 1 ≤ max J u_last
       · left
-        have hle_last := out_X.idx_le (Fin.last out_X.numBlocks)
-        have hγ_deep : ∀ t : ℤ, min J u_last ≤ t → t ≤ max J u_last → γ t (y : ℂ) = out_X.u_arm t (y : ℂ) := fun t ht1 ht2 => by
-          dsimp only [γ, xArmCurve]; rw [ite_eq_right_iff]; intro hc; exfalso
-          by_cases hgn : goNeg_out = true
-          · simp only [u_last, inwardDate, goNeg_out, hgn, ↓reduceIte] at hord_out hu_last_eq ht1 ht2 hc; omega
-          · have hgf : goNeg_out = false := Bool.eq_false_iff.mpr hgn
-            simp only [u_last, inwardDate, goNeg_out, hgf, Bool.false_eq_true, ↓reduceIte] at hord_out hu_last_eq ht1 ht2 hc; omega
-        rw [hγ_deep i hdeep.1 (by omega), hγ_deep (i + 1) (by omega) hdeep.2]
-        have hm2 : min (J - i).natAbs (J - (i + 1)).natAbs < out_X.idx (Fin.last out_X.numBlocks) := by
-          by_cases hgn : goNeg_out = true
-          · simp only [u_last, inwardDate, goNeg_out, hgn, ↓reduceIte] at hord_out hu_last_eq hdeep; omega
-          · have hgf : goNeg_out = false := Bool.eq_false_iff.mpr hgn
-            simp only [u_last, inwardDate, goNeg_out, hgf, Bool.false_eq_true, ↓reduceIte] at hord_out hu_last_eq hdeep; omega
-        obtain ⟨r', hr1, hr2⟩ := cover_step_in_blocks out_X.idx_zero out_X.idx_strictMono hm2
-        have hmem := mem_block_Icc_aux (J := J) (i := i) (a := out_X.idx r'.castSucc) (b := out_X.idx r'.succ)
-          (goNeg := goNeg_out)
-          (by
-            have hle := out_X.idx_strictMono.monotone (Fin.le_last r'.succ)
-            by_cases hgn : goNeg_out = true
-            · simp only [u_last, inwardDate, goNeg_out, hgn, ↓reduceIte] at hord_out hu_last_eq hdeep ⊢; omega
-            · have hgf : goNeg_out = false := Bool.eq_false_iff.mpr hgn
-              simp only [u_last, inwardDate, goNeg_out, hgf, Bool.false_eq_true, ↓reduceIte] at hord_out hu_last_eq hdeep ⊢; omega)
-          (by
-            have hle := out_X.idx_strictMono.monotone (Fin.le_last r'.succ)
-            by_cases hgn : goNeg_out = true
-            · simp only [u_last, inwardDate, goNeg_out, hgn, ↓reduceIte] at hord_out hu_last_eq hdeep ⊢; omega
-            · have hgf : goNeg_out = false := Bool.eq_false_iff.mpr hgn
-              simp only [u_last, inwardDate, goNeg_out, hgf, Bool.false_eq_true, ↓reduceIte] at hord_out hu_last_eq hdeep ⊢; omega)
-          hr1 hr2
-        exact ⟨hdeep_small r' i hmem.1 i hmem.1 (y : ℂ) hy_b2, hdeep_small r' i hmem.1 (i + 1) hmem.2 (y : ℂ) hy_b2⟩
+        rw [hγ_deep i ⟨hdeep.1, (lt_add_one i).le.trans hdeep.2⟩,
+          hγ_deep (i + 1) ⟨hdeep.1.trans (lt_add_one i).le, hdeep.2⟩]
+        obtain ⟨r', h₁, h₂⟩ := ArmDate.whole_block out_X.idx_zero out_X.idx_strictMono
+          (J := J) (dir := goNeg_out) (i := i) hu_last_eq hdeep.1 hdeep.2
+        exact ⟨hdeep_small r' i h₁ i h₁ (y : ℂ) hy_b2, hdeep_small r' i h₁ (i + 1) h₂ (y : ℂ) hy_b2⟩
       · right
         have hζ_cb : out_X.u_arm u_last (y : ℂ) ∈ closedBall ((0 : ℂ), (0 : ℂ)) R_in := by
-          have h1 := hu_in (y : ℂ) hy_cb1
-          rw [mem_closedBall, dist_eq_norm,
-            show out_X.u_arm u_last (y : ℂ) - ((0 : ℂ), (0 : ℂ)) = out_X.u_arm u_last (y : ℂ) by ext <;> simp,
-            Prod.norm_def]
-          have hc1 : ‖(out_X.u_arm u_last (y : ℂ)).1‖ ≤ norm2C (out_X.u_arm u_last (y : ℂ)) :=
-            Real.le_sqrt_of_sq_le (le_add_of_nonneg_right (sq_nonneg _))
-          have hc2 : ‖(out_X.u_arm u_last (y : ℂ)).2‖ ≤ norm2C (out_X.u_arm u_last (y : ℂ)) :=
-            Real.le_sqrt_of_sq_le (le_add_of_nonneg_left (sq_nonneg _))
-          have hnn := Real.sqrt_nonneg (‖(out_X.u_arm u_last (y : ℂ)).1‖ ^ 2 + ‖(out_X.u_arm u_last (y : ℂ)).2‖ ^ 2)
-          exact max_le (by unfold norm2C at h1 hc1; linarith) (by unfold norm2C at h1 hc2; linarith)
-        have hγ_term : ∀ j ≤ K_fix, γ (inwardDate a goNeg_out j) (y : ℂ) = Ψ j (out_X.u_arm u_last (y : ℂ)) := fun j hj => by
-          dsimp only [γ, xArmCurve]
-          have heq : (inwardDate a goNeg_out j - a).natAbs = j := by
-            by_cases hgn : goNeg_out = true
-            · simp only [inwardDate, goNeg_out, hgn, ↓reduceIte]; omega
-            · have hgf : goNeg_out = false := Bool.eq_false_iff.mpr hgn
-              simp only [inwardDate, goNeg_out, hgf, Bool.false_eq_true, ↓reduceIte]; omega
-          by_cases hlt : j < K_fix
-          · have hc : min u_last a ≤ inwardDate a goNeg_out j ∧ inwardDate a goNeg_out j ≤ max u_last a ∧
-                (inwardDate a goNeg_out j - a).natAbs < K_fix := by
-              rw [heq]; refine ⟨?_, ?_, hlt⟩ <;>
-                (by_cases hgn : goNeg_out = true
-                 · simp only [u_last, inwardDate, goNeg_out, hgn, ↓reduceIte]; omega
-                 · have hgf : goNeg_out = false := Bool.eq_false_iff.mpr hgn
-                   simp only [u_last, inwardDate, goNeg_out, hgf, Bool.false_eq_true, ↓reduceIte]; omega)
-            rw [ite_eq_left_iff.mpr fun h => absurd hc h, heq]
-          · have hjK : j = K_fix := by omega
-            have hnot : ¬ (min u_last a ≤ inwardDate a goNeg_out j ∧ inwardDate a goNeg_out j ≤ max u_last a ∧
-                (inwardDate a goNeg_out j - a).natAbs < K_fix) := by rw [heq]; omega
-            rw [ite_eq_right_iff.mpr fun h => absurd h hnot, hjK, hΨ_id]; rfl
+          rw [mem_closedBall, dist_eq_norm, show out_X.u_arm u_last (y : ℂ) - ((0 : ℂ), (0 : ℂ)) =
+              out_X.u_arm u_last (y : ℂ) by exact sub_zero _]
+          have hb : ‖out_X.u_arm u_last (y : ℂ)‖ < R_in / 2 :=
+            (Step2.norm_le_norm2C _).trans_lt (hu_in (y : ℂ) hy_cb1)
+          linarith only [hb, norm_nonneg (out_X.u_arm u_last (y : ℂ))]
+        have hγ_term : ∀ j ≤ K_fix, γ (inwardDate a goNeg_out j) (y : ℂ) = Ψ j (out_X.u_arm u_last (y : ℂ)) :=
+          fun _ hj => ArmDate.terminal_eq out_X.u_arm hΨ_id hj _
         have hnorm_re : ∀ j ≤ K_fix, |h_mult k * (γ (inwardDate a goNeg_out j) (y : ℂ)).2.re| < min (ε / 2) (C / 4) := fun j hj => by
           rw [hγ_term j hj, abs_mul, abs_of_pos hh_pos]
           have h1 : |(Ψ j (out_X.u_arm u_last (y : ℂ))).2.re| ≤ ‖Ψ j (out_X.u_arm u_last (y : ℂ))‖ :=
             (Complex.abs_re_le_norm _).trans (le_max_right _ _)
           exact (mul_lt_mul_of_pos_left (h1.trans_lt (hΨ_bd j hj _ hζ_cb)) hh_pos).trans (hR_small j hj)
-        have hle_last := out_X.idx_le (Fin.last out_X.numBlocks)
-        by_cases hgn : goNeg_out = true
-        · simp only [u_last, inwardDate, goNeg_out, hgn, ↓reduceIte] at hord_out hu_last_eq hi1 hi2 hdeep hFterm ⊢
-          set j : ℕ := (i - a).toNat
-          have hj_lt : j < K_fix := by dsimp only [j]; omega
-          have hi_eq : i = inwardDate a goNeg_out j := by simp only [inwardDate, goNeg_out, hgn, ↓reduceIte, j]; omega
-          have hi1_eq : i + 1 = inwardDate a goNeg_out (j + 1) := by simp only [inwardDate, goNeg_out, hgn, ↓reduceIte, j]; omega
-          refine ⟨by rw [hi_eq]; exact hact_term j hj_lt.le,
-            by rw [hi1_eq]; exact hact_term (j + 1) (by omega),
-            by rw [hi_eq]; exact hnorm_re j hj_lt.le,
-            by rw [hi1_eq]; exact hnorm_re (j + 1) (by omega), ?_⟩
-          have hmem : γ i (y : ℂ) ∈ ball ((0 : ℂ), (0 : ℂ)) (R_out j + 1) := by
-            rw [hi_eq, hγ_term j hj_lt.le, mem_ball, dist_eq_norm,
-              show Ψ j (out_X.u_arm u_last (y : ℂ)) - ((0 : ℂ), (0 : ℂ)) = Ψ j (out_X.u_arm u_last (y : ℂ)) by ext <;> simp]
-            linarith [hΨ_bd j hj_lt.le _ hζ_cb]
-          have hFt := hFterm j hj_lt
-          have hdate : a + (j : ℤ) = i := by dsimp only [j]; omega
-          rw [hdate] at hFt; exact hFt.differentiableAt (isOpen_ball.mem_nhds hmem)
-        · have hgf : goNeg_out = false := Bool.eq_false_iff.mpr hgn
-          simp only [u_last, inwardDate, goNeg_out, hgf, Bool.false_eq_true, ↓reduceIte] at hord_out hu_last_eq hi1 hi2 hdeep hFterm ⊢
-          set j : ℕ := (a - (i + 1)).toNat
-          have hj_lt : j < K_fix := by dsimp only [j]; omega
-          have hi1_eq : i + 1 = inwardDate a goNeg_out j := by simp only [inwardDate, goNeg_out, hgf, Bool.false_eq_true, ↓reduceIte, j]; omega
-          have hi_eq : i = inwardDate a goNeg_out (j + 1) := by simp only [inwardDate, goNeg_out, hgf, Bool.false_eq_true, ↓reduceIte, j]; omega
-          refine ⟨by rw [hi_eq]; exact hact_term (j + 1) (by omega),
-            by rw [hi1_eq]; exact hact_term j hj_lt.le,
-            by rw [hi_eq]; exact hnorm_re (j + 1) (by omega),
-            by rw [hi1_eq]; exact hnorm_re j hj_lt.le, ?_⟩
-          have hmem : γ i (y : ℂ) ∈ ball ((0 : ℂ), (0 : ℂ)) (R_out (j + 1) + 1) := by
-            rw [hi_eq, hγ_term (j + 1) (by omega), mem_ball, dist_eq_norm,
-              show Ψ (j + 1) (out_X.u_arm u_last (y : ℂ)) - ((0 : ℂ), (0 : ℂ)) = Ψ (j + 1) (out_X.u_arm u_last (y : ℂ)) by ext <;> simp]
-            linarith [hΨ_bd (j + 1) (by omega) _ hζ_cb]
-          have hFt := hFterm j hj_lt
-          have hdate : a - ((j + 1 : ℕ) : ℤ) = i := by dsimp only [j]; push_cast; omega
-          rw [hdate] at hFt; exact hFt.differentiableAt (isOpen_ball.mem_nhds hmem))
+        obtain ⟨j, hj, hi, hi'⟩ := ArmDate.terminal_step (dir := goNeg_out) (J := J)
+          (a := a) (i := i) (K := K_fix) hord_out hi1 hi2 hdeep
+        let m := if goNeg_out then j else j + 1
+        let m' := if goNeg_out then j + 1 else j
+        have hm : m ≤ K_fix := by unfold m; split <;> first | exact hj.le | exact hj
+        have hm' : m' ≤ K_fix := by unfold m'; split <;> first | exact hj.le | exact hj
+        refine ⟨by rw [hi]; exact hact_term m hm,
+          by rw [hi']; exact hact_term m' hm',
+          by rw [hi]; exact hnorm_re m hm,
+          by rw [hi']; exact hnorm_re m' hm', ?_⟩
+        have hmem : γ i (y : ℂ) ∈ ball ((0 : ℂ), (0 : ℂ)) (R_out m + 1) := by
+          rw [hi, hγ_term m hm, mem_ball, dist_eq_norm,
+            show Ψ m (out_X.u_arm u_last (y : ℂ)) - ((0 : ℂ), (0 : ℂ)) =
+              Ψ m (out_X.u_arm u_last (y : ℂ)) by exact sub_zero _]
+          exact (hΨ_bd m hm _ hζ_cb).trans (lt_add_one _)
+        have hd : (if goNeg_out then inwardDate a true j else inwardDate a false (j + 1)) = i := by
+          rw [hi]
+          cases goNeg_out <;> rfl
+        have hFt := hFterm j hj
+        change DifferentiableOn ℂ (centeredSectionLiftStep F k
+          (orb (if goNeg_out then inwardDate a true j else inwardDate a false (j + 1))))
+          (ball ((0 : ℂ), (0 : ℂ)) (R_out m + 1)) at hFt
+        rw [hd] at hFt
+        exact hFt.differentiableAt (isOpen_ball.mem_nhds hmem))
     (by
       have ht0 : (if !goNeg_out then min J a else max J a) = J := by
-        by_cases hgn : goNeg_out = true
-        · simp only [goNeg_out, hgn, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hord_out ⊢; omega
-        · have hgf : goNeg_out = false := Bool.eq_false_iff.mpr hgn
-          simp only [goNeg_out, hgf, Bool.not_false, Bool.false_eq_true, ↓reduceIte] at hord_out ⊢; omega
+        exact ArmDate.first hord_out
       dsimp only; rw [ht0, hinit_out_eq]
       have h1 := congrArg Prod.fst hpDispJ; have h2 := congrArg Prod.snd hpDispJ
       simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul] at h1 h2

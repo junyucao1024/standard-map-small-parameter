@@ -2,8 +2,7 @@ module
 
 public import SmallParameterStandardMap.ReturnGeom.R02.Step2c2c2c2_SwapReversibleChart
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arctan
-public import Mathlib.RingTheory.Etale.Weakly
-public import Mathlib.RingTheory.Flat.TorsionFree
+public import Mathlib.Algebra.Module.Torsion.Field
 
 @[expose] public section
 

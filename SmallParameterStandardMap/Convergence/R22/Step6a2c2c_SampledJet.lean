@@ -95,7 +95,7 @@ theorem mainStop_tendsto (hω : GoodTwoPeakOmega T D_exc M_idx ω) (isP : Bool)
   filter_upwards [mainStop_spec hω isP hr hc,eventually_ge_atTop n₀,
     ht.eventually (eventually_gt_atTop ((M : ℝ) * (Real.sqrt 2 * (2 * (B * (2 + (M : ℝ)) ^ B)))))]
       with n hn hn₀ hgt
-  have hcons := ((hlaw n hn₀).2.2.2.2.2.2.2.2.2 r hr c hc).1
+  have hcons := ((hlaw n hn₀).cell r hr c hc).consistent
   exact le_of_not_gt fun hlt => hgt.not_ge (hn.depth_le hcons hB hlt.le)
 
 
@@ -167,7 +167,7 @@ lemma jetShear_limits (hω : GoodTwoPeakOmega T D_exc M_idx ω)
   have ha : ∀ᶠ n in atTop, ∀ s ∈ Set.Ioo (-4 : ℝ) 4,
       AnalyticAt ℂ (taylorRemZero (anc.U_o n) deg.q) (s : ℂ) := by
     filter_upwards [anc.hmain_ev] with n hn s hs
-    obtain ⟨_,_,_,_,_,_,_,hdiff,_⟩ := hn
+    have hdiff := hn.shear_diff
     have ho := isOpen_openBox 4 anc.r₀_box
     apply (differentiableOn_taylorRemZero ho
       (zero_mem_openBox (by norm_num) anc.hr₀_pos) hdiff deg.q).analyticAt

@@ -437,10 +437,10 @@ theorem valley_frame_and_velocity_limits
         norm2 (valleyW T ω n r c - (0, 1)) ≤ Real.exp (-(5 / 1000 : ℝ) * x) := by
     filter_upwards [eventually_ge_atTop n₀, hvc_ev, hWP0_ev, hWQ0_ev, hx_top.eventually hpoly_U,
       hx_top.eventually (eventually_ge_atTop (1 : ℝ))] with n hn hvc hWP0 hWQ0 hxp hx1
-    have h00 := (hlaw n hn).2.2.2.2.2.2.2.2.2 0 (Nat.zero_le _) 0 (Nat.zero_le _)
-    have hsig_ne : valleySigma T ω n ≠ 0 := h00.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+    have h00 := (hlaw n hn).cell 0 (Nat.zero_le _) 0 (Nat.zero_le _)
+    have hsig_ne : valleySigma T ω n ≠ 0 := h00.transverse
     have hlog_sig : |Real.log (|valleySigma T ω n|)| ≤ T.x_off n ω / ((M_idx : ℝ) + 1000) + C_B :=
-      h00.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      h00.det_bound
     have hlog_le : |Real.log (|valleySigma T ω n|)| ≤ T.x_off n ω / 1000 + C_B := by
       have hdiv : T.x_off n ω / ((M_idx : ℝ) + 1000) ≤ T.x_off n ω / 1000 :=
         div_le_div_of_nonneg_left (by linarith only [hx1]) (by norm_num) (by linarith [Nat.cast_nonneg (α := ℝ) M_idx])
@@ -507,18 +507,18 @@ theorem valley_frame_and_velocity_limits
       rw [tendsto_zero_iff_norm_tendsto_zero]
       refine squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _) ?_ hDinv0
       filter_upwards [eventually_ge_atTop n₀] with n hn
-      rw [Real.norm_eq_abs]; exact ((hlaw n hn).2.2.2.2.2.2.2.2.2 r hr c hc).2.2.2.2.2.2.2.2.1
+      rw [Real.norm_eq_abs]; exact ((hlaw n hn).cell r hr c hc).heightP_close
     have hratio1 : Tendsto (fun n =>
         det2 (T.mainVec n r c ω (T.dateP n r c ω)) (T.axisP n ω) /
         det2 (T.mainVec n r 0 ω (T.dateP n r 0 ω)) (T.axisP n ω)) atTop (𝓝 1) := by
       rw [Metric.tendsto_nhds]; intro ε hε
       filter_upwards [eventually_ge_atTop n₀, (hDinv0.const_mul (Real.sqrt 2)).eventually (gt_mem_nhds (by simpa using hε))] with n hn hlt
-      have hrc := (hlaw n hn).2.2.2.2.2.2.2.2.2 r hr c hc
-      have hr0 := (hlaw n hn).2.2.2.2.2.2.2.2.2 r hr 0 (Nat.zero_le _)
-      have hd0_ge : 1 / Real.sqrt 2 ≤ det2 (T.mainVec n r 0 ω (T.dateP n r 0 ω)) (T.axisP n ω) := hr0.2.2.2.2.2.1
+      have hrc := (hlaw n hn).cell r hr c hc
+      have hr0 := (hlaw n hn).cell r hr 0 (Nat.zero_le _)
+      have hd0_ge : 1 / Real.sqrt 2 ≤ det2 (T.mainVec n r 0 ω (T.dateP n r 0 ω)) (T.axisP n ω) := hr0.detP
       have hd0_pos : 0 < det2 (T.mainVec n r 0 ω (T.dateP n r 0 ω)) (T.axisP n ω) := lt_of_lt_of_le (by positivity) hd0_ge
       have hdiff : |det2 (T.mainVec n r c ω (T.dateP n r c ω)) (T.axisP n ω) -
-          det2 (T.mainVec n r 0 ω (T.dateP n r 0 ω)) (T.axisP n ω)| ≤ (T.D_band n ω)⁻¹ := hrc.2.2.2.2.2.2.2.1
+          det2 (T.mainVec n r 0 ω (T.dateP n r 0 ω)) (T.axisP n ω)| ≤ (T.D_band n ω)⁻¹ := hrc.detP_close
       rw [Real.dist_eq, show det2 (T.mainVec n r c ω (T.dateP n r c ω)) (T.axisP n ω) /
             det2 (T.mainVec n r 0 ω (T.dateP n r 0 ω)) (T.axisP n ω) - 1 =
           (det2 (T.mainVec n r c ω (T.dateP n r c ω)) (T.axisP n ω) -
@@ -527,7 +527,7 @@ theorem valley_frame_and_velocity_limits
         abs_div, abs_of_pos hd0_pos, div_eq_mul_inv]
       have hinv_le : (det2 (T.mainVec n r 0 ω (T.dateP n r 0 ω)) (T.axisP n ω))⁻¹ ≤ Real.sqrt 2 := by
         have := inv_anti₀ (by positivity) hd0_ge; rwa [one_div, inv_inv] at this
-      have hDnn : 0 ≤ (T.D_band n ω)⁻¹ := inv_nonneg.mpr (by linarith [(hlaw n hn).2.1])
+      have hDnn : 0 ≤ (T.D_band n ω)⁻¹ := inv_nonneg.mpr (by linarith [(hlaw n hn).band_lower])
       exact ((mul_le_mul hdiff hinv_le (inv_nonneg.mpr hd0_pos.le) hDnn).trans_eq (mul_comm _ _)).trans_lt hlt
     have hexp1 : Tendsto (fun n => Real.exp (T.mainH n r c ω (T.dateP n r c ω) - T.mainH n r 0 ω (T.dateP n r 0 ω))) atTop (𝓝 1) := by
       simpa [Function.comp_def, Real.exp_zero] using (Real.continuous_exp.tendsto 0).comp hh_zero

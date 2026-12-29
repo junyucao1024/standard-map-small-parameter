@@ -277,7 +277,7 @@ theorem transverse_formula
   have hs : (s : ℂ) ∈ ball (0 : ℂ) (Real.exp (deg.c_disk * T.x_off n ω)) := by
     rw [mem_ball_zero_iff, Complex.norm_real, Real.norm_eq_abs]
     exact (hsm s ⟨sub_lt_self _ hδ, lt_add_of_pos_right _ hδ⟩).1.trans_le
-      (by linarith only [hmain.1])
+      (by linarith only [hmain.radius])
   obtain ⟨_, _, _, _, _, hreal, htransport⟩ := hf
   obtain ⟨hdG, hL, hq, _, hj, hM, _⟩ := hess
   obtain ⟨hw, hpeakVec⟩ := hv

@@ -122,8 +122,14 @@ private lemma samples (hω : GoodTwoPeakOmega T D_exc M_idx ω)
   have hx := (goodOmega_x_off_top hω).1
   have htop := Real.tendsto_exp_atTop.comp (hx.const_mul_atTop deg.hc_pos)
   filter_upwards [P.hmain_ev, Q.hmain_ev, htop.eventually_ge_atTop 10] with n hP hQ hR
-  obtain ⟨_, hdP, hbP, _, _, _, _, _, _, _, _, _, _, _, hsP⟩ := hP
-  obtain ⟨_, hdQ, hbQ, _, hY, _, hlin, _, _, _, _, _, _, _, hsQ⟩ := hQ
+  have hdP := hP.scalar_diff
+  have hbP := hP.scalar_bound
+  have hsP := hP.sample
+  have hdQ := hQ.scalar_diff
+  have hbQ := hQ.scalar_bound
+  have hY := hQ.arc_diff
+  have hlin := hQ.arc_close
+  have hsQ := hQ.sample
   obtain ⟨ht, _, hspeed, _⟩ := hsP (j+1) (Nat.succ_pos _) hj
   have hs : |T.s_move n (i+1) (j+1) ω| ≤ 4 := (hsQ (i+1) (Nat.succ_pos _) hi).1
   have hr : 5 ≤ Real.exp (deg.c_disk * T.x_off n ω) / 2 := by

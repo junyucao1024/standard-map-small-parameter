@@ -54,10 +54,9 @@ lemma measurable_codeHeightShift (a : ℝ) : Measurable (codeHeightShift a) := b
 lemma heightShift_shiftDate_encode {γ : ℝ} (a : ℝ) (k : ℤ) (X : LabeledCrossing γ) :
     ((X.shiftDate k).heightShift a).encode = ((X.heightShift a).shiftDate k).encode := by
   rw [codeHeightShift_encode, shiftDate_encode k X, shiftDate_encode k (X.heightShift a)]
-  dsimp only [codeHeightShift, LabeledCrossing.heightShift]
-  refine Prod.ext rfl (Prod.ext rfl (Prod.ext rfl (Prod.ext rfl (Prod.ext rfl (Prod.ext ?_ ?_)))))
-  · exact (sl2MatApp_smul _ _ _).symm
-  · exact (sl2MatApp_smul _ _ _).symm
+  have hscale (M : Matrix (Fin 2) (Fin 2) ℝ) (c : ℝ) (v : ℝ × ℝ) :
+      matApp M (c • v) = c • matApp M v := sl2MatApp_smul M c v
+  simp only [codeHeightShift, LabeledCrossing.heightShift, hscale]
 
 lemma isDateInvariantPairSet_preimage_codeHeightShift {γ : ℝ} (a : ℝ)
     {S : Set (CrossingCode × CrossingCode)} (hS : IsDateInvariantPairSet γ S) :

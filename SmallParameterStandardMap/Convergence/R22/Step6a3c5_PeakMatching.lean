@@ -228,15 +228,15 @@ theorem peak_match_ev (hω : GoodTwoPeakOmega T D_exc M_idx ω) (hidx : idx < M_
   let W := {p : V | ‖p.1‖^2 + ‖p.2‖^2 < exp (-24*D)^2}
   let U := {p : V | ‖p.1‖^2 + ‖p.2‖^2 < (exp (-((5*D) ^ (9/10 : ℝ))) / exp (8*D))^2}
   have hD : 1 ≤ D := em.hCQ1.trans hC
-  have hl := (hlaw n hn).2.2.2.2.2.2.2.2.2
+  have hl := (hlaw n hn).cell
   have h₀ := hl 0 (Nat.zero_le _) c hidx
   have h₁ := hl m hm c hidx
-  have hJ : T.dateQ n m c ω = J := h₁.2.1.trans h₀.2.1.symm
+  have hJ : T.dateQ n m c ω = J := h₁.dateQ_eq.trans h₀.dateQ_eq.symm
   obtain ⟨_,ha,_,_,hz,hrad,hid,hreg,hstep,_,hs,hq,hδ,hsm⟩ := he
   have ht : s ∈ ball (0 : ℂ) (exp (deg.c_disk * T.x_off n ω)) := by
     have ht' := (hsm (T.s_move n m c ω) ⟨sub_lt_self _ hδ,lt_add_of_pos_right _ hδ⟩).1
     rw [mem_ball_zero_iff,Complex.norm_real,Real.norm_eq_abs]
-    exact ht'.trans_le (by linarith only [hmain.1])
+    exact ht'.trans_le (by linarith only [hmain.radius])
   refine ⟨ht,?_⟩
   intro d i hi
   have hsub : W ⊆ U := by
@@ -267,8 +267,8 @@ theorem peak_match_ev (hω : GoodTwoPeakOmega T D_exc M_idx ω) (hidx : idx < M_
       have ht₁ := Finset.mem_Icc.mp (hI (j+1) ⟨by omega,hk⟩)
       exact hstep j ht₀.1 ht₁.2 z (hsub hz')
   obtain ⟨_,hg,hgD,_,_,_,_,h,hb,hsb⟩ := d.data
-  refine peak_match h h' R d.date_mem (fun j => ⟨(h₀.1.2 j).1,(h₀.1.2 j).2.2.1⟩)
-    (fun j => ⟨(h₁.1.2 j).1,(h₁.1.2 j).2.2.1⟩) hg (hsb 0 (Nat.zero_le _)) (hsb m hm)
+  refine peak_match h h' R d.date_mem (fun j => ⟨(h₀.consistent.2 j).1,(h₀.consistent.2 j).2.2.1⟩)
+    (fun j => ⟨(h₁.consistent.2 j).1,(h₁.consistent.2 j).2.2.1⟩) hg (hsb 0 (Nat.zero_le _)) (hsb m hm)
     (fun j hj z hz _ => (hb j hj).2 z hz) ?_ (d.mem ht) hw
     (by simp [s,realPair,ofReal2]) (realPair.ofReal _) hpeak' hi
   intro j hj z hz' hr

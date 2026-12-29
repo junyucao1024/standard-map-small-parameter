@@ -404,8 +404,8 @@ theorem anchor_deep_split_data {d_plus d_minus h_mult b : ℝ → ℝ} {C D_plus
     harm_full (R + 1) (by linarith)] with n hsp hn hx hg hdet1 hK0 ha
   obtain ⟨out, s_a, hsa_idx, hsa_date, hsa_H⟩ := hsp
   have hL := hlaw n hn
-  have hrc := hL.2.2.2.2.2.2.2.2.2 r hr c hc
-  have hcons := hrc.1; have hord := hrc.2.2.1
+  have hrc := hL.cell r hr c hc
+  have hcons := hrc.consistent; have hord := hrc.order
   have hord_arm : (if goNeg then o_n n < a_n n ∧ a_n n < J_n n else J_n n < a_n n ∧ a_n n < o_n n) ∧
       min (T.extP_x n r c ω) (T.extQ_x n r c ω) ≤ min (J_n n) (o_n n) ∧
       max (J_n n) (o_n n) ≤ max (T.extP_x n r c ω) (T.extQ_x n r c ω) := by
@@ -416,18 +416,18 @@ theorem anchor_deep_split_data {d_plus d_minus h_mult b : ℝ → ℝ} {C D_plus
   have hho_bd : |T.mainH n r c ω (o_n n) + T.x_off n ω| ≤ C_all := by
     have h1 : |T.mainH n r c ω (o_n n) + T.x_off n ω| ≤ C_B' := by
       dsimp only [o_n]; cases isP
-      exact hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-      exact hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      exact hrc.outerQ_height
+      exact hrc.outerP_height
     exact h1.trans hCB'_le
   have hd_pos : 0 < d_n n := by
     have h1 : 1 / Real.sqrt 2 ≤ d_n n := by
-      dsimp only [d_n, J_n, v_n]; cases isP; exact hrc.2.2.2.2.2.2.1; exact hrc.2.2.2.2.2.1
+      dsimp only [d_n, J_n, v_n]; cases isP; exact hrc.detQ; exact hrc.detP
     linarith [div_pos one_pos (Real.sqrt_pos.mpr zero_lt_two)]
   have hmin_o : ∀ s : ℤ, min (J_n n) (o_n n) ≤ s → s ≤ max (J_n n) (o_n n) →
       T.mainH n r c ω (o_n n) ≤ T.mainH n r c ω s := by
     dsimp only [J_n, o_n]; cases isP
-    exact hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-    exact hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+    exact hrc.outerQ_min
+    exact hrc.outerP_min
   have hgerm_n : ∀ t : ℤ, ∃ germFwd germInv : ℂ × ℂ → ℂ × ℂ,
       let Bz := (F.sec (ks (T.sub n))).stepBound (T.mainOrb n r c ω t)
       let U_r : Set (ℂ × ℂ) := { ζ | ‖ζ.1‖ ^ 2 + ‖ζ.2‖ ^ 2 < Bz⁻¹ ^ 2 }
@@ -472,7 +472,7 @@ theorem anchor_deep_split_data {d_plus d_minus h_mult b : ℝ → ℝ} {C D_plus
   have hret_bd : ∀ t : ℤ, eucOpNorm ((F.sec (ks (T.sub n))).returnDeriv (T.mainOrb n r c ω t)) ≤
       (2 * C_all) * (2 + (min (t - T.extP_x n r c ω).natAbs (t - T.extQ_x n r c ω).natAbs : ℝ)) ^ (2 * C_all) := fun t => by
     refine (eucOpNorm_returnDeriv_le_two_mul_stepBound hcons t).trans ?_
-    have hs := (hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 t).1
+    have hs := (hrc.step_bounds t).1
     have hmn : (0 : ℝ) ≤ min ((t - T.extP_x n r c ω).natAbs : ℝ) ((t - T.extQ_x n r c ω).natAbs : ℝ) :=
       le_min (Nat.cast_nonneg _) (Nat.cast_nonneg _)
     have hpow := Real.rpow_le_rpow_of_exponent_le (by linarith only [hmn] : (1 : ℝ) ≤ 2 + min _ _) (by linarith only [hCB'_le, hCall] : C_B' ≤ 2 * C_all)
@@ -483,7 +483,7 @@ theorem anchor_deep_split_data {d_plus d_minus h_mult b : ℝ → ℝ} {C D_plus
       ((min (t - T.extP_x n r c ω).natAbs (t - T.extQ_x n r c ω).natAbs : ℝ) ^ (4 / 5 : ℝ)) / C_all - C_all ≤
         1 * (T.mainH n r c ω t + T.x_off n ω) := fun t ht => by
     simp only [Set.mem_Icc] at ht
-    have hend := hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 t
+    have hend := hrc.outer_ends t
       (by omega) (by omega)
     have hdiv : ((min (t - T.extP_x n r c ω).natAbs (t - T.extQ_x n r c ω).natAbs : ℝ) ^ (4 / 5 : ℝ)) / C_all ≤
         ((min (t - T.extP_x n r c ω).natAbs (t - T.extQ_x n r c ω).natAbs : ℝ) ^ (4 / 5 : ℝ)) / C_B' :=
@@ -508,17 +508,17 @@ theorem anchor_deep_split_data {d_plus d_minus h_mult b : ℝ → ℝ} {C D_plus
       dsimp only [J_n, o_n] at hdj hdl
       rcases Bool.eq_false_or_eq_true isP with hi | hi
       · simp only [hi, ↓reduceIte] at hdj hdl
-        exact (hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 dj (by omega) (by omega)).2 dl hdl.1 hdl.2
+        exact (hrc.outerP_shape dj (by omega) (by omega)).2 dl hdl.1 hdl.2
       · simp only [hi, Bool.false_eq_true, ↓reduceIte] at hdj hdl
-        exact (hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 dj (by omega) (by omega)).2 dl hdl.1 hdl.2
+        exact (hrc.outerQ_shape dj (by omega) (by omega)).2 dl hdl.1 hdl.2
     have hlb : -C_all ≤ T.mainH n r c ω dl + T.x_off n ω := by
       linarith only [hmin_o dl hdl_o.1 hdl_o.2, neg_abs_le (T.mainH n r c ω (o_n n) + T.x_off n ω), hho_bd]
     have hlam_lt : T.lam ≤ 2 - (2 - T.lam) / 24 := by linarith only [T.lam_lt_two]
     nlinarith only [hsh, hlb, hlam_lt, hCB'_le, hCall, T.lam_ge_one, T.lam_lt_two]
   have hdP : HasScaleTransferDisks F (ks (T.sub n)) (T.mainOrb n r c ω) (T.extP_x n r c ω) ((M_idx + 1 : ℕ) : ℝ) C_all :=
-    fun k_m hk t => hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 k_m (hCB'_le.trans hk) t
+    fun k_m hk t => hrc.outerP_disks k_m (hCB'_le.trans hk) t
   have hdQ : HasScaleTransferDisks F (ks (T.sub n)) (T.mainOrb n r c ω) (T.extQ_x n r c ω) ((M_idx + 1 : ℕ) : ℝ) C_all :=
-    fun k_m hk t => hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 k_m (hCB'_le.trans hk) t
+    fun k_m hk t => hrc.outerQ_disks k_m (hCB'_le.trans hk) t
   set s_last := Fin.last out.numBlocks
   set u : Fin (out.numBlocks + 1) → ℤ := fun s => if goNeg then J_n n - (out.idx s : ℤ) else J_n n + (out.idx s : ℤ)
   have hJ_eq : J_n n = inwardDate (o_n n) goNeg (J_n n - o_n n).natAbs := by

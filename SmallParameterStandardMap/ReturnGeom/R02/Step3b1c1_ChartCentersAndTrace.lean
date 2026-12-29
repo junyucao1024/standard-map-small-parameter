@@ -376,6 +376,39 @@ private lemma jacMat_sigmaCan_zero {h RA : ℝ} {A : ℂ → ℂ} (hRA : 0 < RA)
   exact ⟨hf.differentiableAt,
     jacMat_eq_of_hasFDerivAt (M := !![Complex.exp (h : ℂ), 0; 0, Complex.exp (-(h : ℂ))]) hf (by simp) (by simp)⟩
 
+private noncomputable def complexPair (z : ℝ × ℝ) : ℂ × ℂ := (z.1, z.2)
+
+private lemma complexPair_step (K : ℝ) :
+    Function.Semiconj complexPair (Splitting.R01.radianStep K) (radianStepC K) := by
+  intro z
+  unfold complexPair radianStepC Splitting.R01.radianStep
+  dsimp only
+  exact Prod.ext (by push_cast; rfl) (by push_cast; rfl)
+
+/-- The real lift and the complex chart follow the same orbit. Transport the
+Jacobian one step at a time, before specializing to the saddle three-cycle. -/
+private lemma jacMat_radian_cocycle (k : ℝ) (x : ℝ × ℝ) (n : ℕ) :
+    jacMat ((radianStepC (K k))^[n]) (complexPair x) =
+      (cocycleProd (standardMap k) (standardDerivMat k) (radianToTorus x) n).map Complex.ofReal := by
+  let f := radianStepC (K k)
+  have hf : Differentiable ℂ f := fun z => (radianStepC_hasFDerivAt _ z).1
+  have ht : Function.Semiconj radianToTorus (Splitting.R01.radianStep (K k)) (standardMap k) :=
+    fun z => (standardMap_radianToTorus k z).symm
+  have hJ (z : ℝ × ℝ) : jacMat f (complexPair z) =
+      (standardDerivMat k (radianToTorus z)).map Complex.ofReal := by
+    rw [(radianStepC_hasFDerivAt (K k) _).2, standardDerivMat_radianToTorus]
+    unfold Splitting.R01.stepMat
+    ext i j; fin_cases i <;> fin_cases j <;> simp [complexPair, Complex.ofReal_cos]
+  unfold cocycleProd
+  induction n with
+  | zero =>
+    rw [Function.iterate_zero, jacMat_id, cocycleProdGen]
+    exact (Matrix.map_one Complex.ofReal Complex.ofReal_zero Complex.ofReal_one).symm
+  | succ n ih =>
+    rw [Function.iterate_succ', jacMat_comp (g := f) (f := f^[n]) (hf _) (hf.iterate n _),
+      ih, cocycleProdGen, ← (complexPair_step _).iterate_right n x, ← ht.iterate_right n x, hJ]
+    exact (Matrix.map_mul (f := Complex.ofRealHom)).symm
+
 lemma trace_saddle_slowToRad_z2 (pack : SaddleChartsPack) {k : ℝ}
     (hk0 : 0 < k) (hKK₀ : K k ≤ pack.K₀) (hKinv5 : K k ≤ kMaxInv 5)
     (hΨ2_0 : psiChart (K k) (pack.Φ_sym (K k)) (pack.A_can (K k)) 2 (0, 0) = (2 * (ω : ℂ), 0)) :
@@ -400,44 +433,20 @@ lemma trace_saddle_slowToRad_z2 (pack : SaddleChartsPack) {k : ℝ}
     rw [show w₂ = slowToRad K z₂ from rfl, hz2_r]; exact slowToRad_real_im hKs1
   have hw₂_eq : ((w₂.1.re : ℂ), (w₂.2.re : ℂ)) = w₂ :=
     Prod.ext (Complex.ext rfl hw₂_im.1.symm) (Complex.ext rfl hw₂_im.2.symm)
-  have hrad_real : ∀ z : ℝ × ℝ,
-      radianStepC K ((z.1 : ℂ), (z.2 : ℂ)) =
-        (((Splitting.R01.radianStep K z).1 : ℂ), ((Splitting.R01.radianStep K z).2 : ℂ)) := fun z => by
-    unfold radianStepC Splitting.R01.radianStep; dsimp only
-    refine Prod.ext ?_ ?_ <;> (push_cast; rfl)
-  have hrad_jac : ∀ z : ℝ × ℝ,
-      jacMat (radianStepC K) ((z.1 : ℂ), (z.2 : ℂ)) =
-        (standardDerivMat k (radianToTorus z)).map Complex.ofReal := fun z => by
-    rw [(radianStepC_hasFDerivAt K ((z.1 : ℂ), (z.2 : ℂ))).2, standardDerivMat_radianToTorus]
-    unfold Splitting.R01.stepMat
-    ext i j; fin_cases i <;> fin_cases j <;> simp [K, Complex.ofReal_cos]
   set r₀ : ℝ × ℝ := (w₂.1.re, w₂.2.re)
-  set r₁ := Splitting.R01.radianStep K r₀
-  set r₂ := Splitting.R01.radianStep K r₁
   have hcoc_eq : jacMat ((radianStepC K)^[3]) w₂ =
-      (cocycleProd (standardMap k) (standardDerivMat k) (radianToTorus r₀) 3).map Complex.ofReal := by
-    have hdiff : ∀ z : ℂ × ℂ, DifferentiableAt ℂ (radianStepC K) z := fun z => (radianStepC_hasFDerivAt K z).1
-    have h3 : (radianStepC K)^[3] = radianStepC K ∘ (radianStepC K ∘ radianStepC K) := rfl
-    have hdiff2 : DifferentiableAt ℂ (radianStepC K ∘ radianStepC K) w₂ := (hdiff _).comp w₂ (hdiff w₂)
-    rw [h3, jacMat_comp (g := radianStepC K) (f := radianStepC K ∘ radianStepC K) (hdiff _) hdiff2,
-      jacMat_comp (g := radianStepC K) (f := radianStepC K) (hdiff _) (hdiff _)]
-    dsimp only [Function.comp_apply]
-    rw [← hw₂_eq, hrad_real r₀, hrad_real r₁, hrad_jac r₂, hrad_jac r₁, hrad_jac r₀]
-    change (standardDerivMat k (radianToTorus r₂)).map Complex.ofReal *
-        ((standardDerivMat k (radianToTorus r₁)).map Complex.ofReal *
-          (standardDerivMat k (radianToTorus r₀)).map Complex.ofReal) =
-      (standardDerivMat k (standardMap k (standardMap k (radianToTorus r₀))) *
-        (standardDerivMat k (standardMap k (radianToTorus r₀)) *
-          (standardDerivMat k (radianToTorus r₀) * 1))).map Complex.ofReal
-    rw [mul_one, standardMap_radianToTorus, standardMap_radianToTorus]
-    ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, r₁, r₂, K]
+      (cocycleProd (standardMap k) (standardDerivMat k) (radianToTorus r₀) 3).map Complex.ofReal :=
+    (congrArg (jacMat ((radianStepC K)^[3])) hw₂_eq.symm).trans (jacMat_radian_cocycle k r₀ 3)
   obtain ⟨hs0, hs1, hs2, _⟩ := slowStep_zero_cycle hK0 hKinv1
   have hrad_im0 : ∀ x : ℝ, |(radianStepC K (slowToRad K ((x : ℂ), 0))).1.im| = 0 := fun x => by
     have hsr := slowToRad_real_im (q := x) (Y := 0) hKs1
     set v := slowToRad K ((x : ℂ), 0)
     have hv : v = ((v.1.re : ℂ), (v.2.re : ℂ)) :=
       Prod.ext (Complex.ext rfl (by simpa using hsr.1)) (Complex.ext rfl (by simpa using hsr.2))
-    rw [hv, hrad_real (v.1.re, v.2.re)]; simp
+    rw [hv]
+    change |(radianStepC K (complexPair (v.1.re, v.2.re))).1.im| = 0
+    rw [← complexPair_step K (v.1.re, v.2.re)]
+    simp [complexPair]
   have hstep_d_real : ∀ x : ℝ, DifferentiableAt ℂ (slowStep K) ((x : ℂ), 0) := fun x => by
     have h1 := (slowToRad_differentiableAt_and_det (ρ := 1) (z := ((x : ℂ), 0)) (by norm_num)
       (by rw [mem_strip]; simp) hKinv2).1
@@ -466,34 +475,33 @@ lemma trace_saddle_slowToRad_z2 (pack : SaddleChartsPack) {k : ℝ}
       have heq : (slowStep K)^[3] = slowStep K ∘ (slowStep K ∘ slowStep K) := rfl
       rw [heq]; exact hd_s2.comp (g := slowStep K) z₂ (hd_s1.comp (g := slowStep K) z₂ hd_s0)
     exact (h3.fst.sub (differentiableAt_const _)).prodMk h3.snd
-  have him_cont : ∀ (f : ℂ × ℂ → ℂ × ℂ), ContinuousAt f z₂ → |(f z₂).1.im| = 0 →
-      ∀ᶠ z in 𝓝 z₂, |(f z).1.im| < 1 := fun f hf h0 =>
+  -- Pull a single local estimate back twice. This avoids converting
+  -- differently associated compositions of the slow chart and its inverse.
+  have him_cont {p : ℂ × ℂ} {f : ℂ × ℂ → ℂ × ℂ} (hf : ContinuousAt f p)
+      (h0 : |(f p).1.im| = 0) : ∀ᶠ z in 𝓝 p, |(f z).1.im| < 1 :=
     (continuous_abs.continuousAt.comp (Complex.continuous_im.continuousAt.comp
-      (continuous_fst.continuousAt.comp hf))).preimage_mem_nhds
-      (Iio_mem_nhds (by change |(f z₂).1.im| < 1; rw [h0]; norm_num))
-  have hto_cont_at : ∀ x : ℝ, ContinuousAt (slowToRad K) ((x : ℂ), 0) := fun x =>
-    (slowToRad_differentiableAt_and_det (ρ := 1) (z := ((x : ℂ), 0)) (by norm_num)
-      (by rw [mem_strip]; simp) hKinv2).1.continuousAt
-  have hrad_c : ∀ z : ℂ × ℂ, ContinuousAt (radianStepC K) z := fun z => (radianStepC_hasFDerivAt K z).1.continuousAt
-  have hto_s1 : ContinuousAt (slowToRad K) (slowStep K z₂) := by rw [hs_1]; simpa using hto_cont_at (2 * Real.pi)
-  have hto_s2 : ContinuousAt (slowToRad K) (slowStep K (slowStep K z₂)) := by
-    rw [hs_1, hs_2]; simpa using hto_cont_at (ω + 2 * Real.pi)
+      (continuous_fst.continuousAt.comp hf))).tendsto.eventually
+      (gt_mem_nhds (h0.trans_lt zero_lt_one))
+  have hlocal (x : ℝ) : ∀ᶠ z in 𝓝 ((x : ℂ), (0 : ℂ)),
+      |(radianStepC K (slowToRad K z)).1.im| < 1 := by
+    have hd := (slowToRad_differentiableAt_and_det (ρ := 1) (z := ((x : ℂ), 0)) (by norm_num)
+      (by rw [mem_strip]; simp) hKinv2).1
+    exact him_cont (f := radianStepC K ∘ slowToRad K)
+      ((radianStepC_hasFDerivAt K _).1.continuousAt.comp hd.continuousAt) (hrad_im0 x)
   have hev_conj : (radianStepC K)^[3] ∘ slowToRad K =ᶠ[𝓝 z₂]
       (fun u : ℂ × ℂ => (u.1 + 2 * (Real.pi : ℂ), u.2)) ∘ (slowToRad K ∘ slowStep3 K) := by
-    have h0 : ∀ᶠ z in 𝓝 z₂, |(radianStepC K (slowToRad K z)).1.im| < 1 :=
-      him_cont (radianStepC K ∘ slowToRad K) ((hrad_c _).comp (by simpa [z₂] using hto_cont_at (2 * ω)))
-        (by simpa [z₂] using hrad_im0 (2 * ω))
-    have h1 : ∀ᶠ z in 𝓝 z₂, |(radianStepC K (slowToRad K (slowStep K z))).1.im| < 1 :=
-      him_cont (radianStepC K ∘ slowToRad K ∘ slowStep K)
-        ((hrad_c _).comp (hto_s1.comp hd_s0.continuousAt))
-        (by dsimp only [Function.comp_apply]; rw [hs_1]; simpa using hrad_im0 (2 * Real.pi))
-    have h2 : ∀ᶠ z in 𝓝 z₂, |(radianStepC K (slowToRad K (slowStep K (slowStep K z)))).1.im| < 1 :=
-      him_cont (radianStepC K ∘ slowToRad K ∘ slowStep K ∘ slowStep K)
-        ((hrad_c _).comp ((hto_s2.comp hd_s1.continuousAt).comp hd_s0.continuousAt))
-        (by dsimp only [Function.comp_apply]; rw [hs_1, hs_2]; simpa using hrad_im0 (ω + 2 * Real.pi))
-    have h3 : ∀ᶠ z in 𝓝 z₂, |(slowStep3 K z).1.im| < 1 :=
-      him_cont (slowStep3 K) hd_step3.continuousAt (by rw [hstep3_z2]; simp [z₂])
-    filter_upwards [h0, h1, h2, h3] with z hz0 hz1 hz2 hz3
+    have h0 : ∀ᶠ z in 𝓝 z₂, |(radianStepC K (slowToRad K z)).1.im| < 1 := by
+      simpa only [z₂, Complex.ofReal_mul, Complex.ofReal_ofNat] using hlocal (2 * ω)
+    have h1 : ∀ᶠ z in 𝓝 (slowStep K z₂), |(radianStepC K (slowToRad K z)).1.im| < 1 := by
+      rw [hs_1]
+      simpa only [Complex.ofReal_mul, Complex.ofReal_ofNat] using hlocal (2 * Real.pi)
+    have h2 : ∀ᶠ z in 𝓝 (slowStep K (slowStep K z₂)), |(radianStepC K (slowToRad K z)).1.im| < 1 := by
+      rw [hs_1, hs_2]
+      simpa only [Complex.ofReal_add, Complex.ofReal_mul, Complex.ofReal_ofNat] using hlocal (ω + 2 * Real.pi)
+    have h3 := him_cont hd_step3.continuousAt (by rw [hstep3_z2]; simp [z₂])
+    have hs := hd_s0.continuousAt.tendsto
+    filter_upwards [h0, hs.eventually h1, hs.eventually (hd_s1.continuousAt.tendsto.eventually h2),
+      h3] with z hz0 hz1 hz2 hz3
     have hKinv1' : |K| ≤ kMaxInv 1 := hKinv5'.trans (by unfold kMaxInv; gcongr; norm_num)
     have s0 : slowToRad K (slowStep K z) = radianStepC K (slowToRad K z) :=
       slowToRad_radToSlow (ρ := 1) (by norm_num) hK0 hz0.le hKinv1'
@@ -509,9 +517,8 @@ lemma trace_saddle_slowToRad_z2 (pack : SaddleChartsPack) {k : ℝ}
     congr 1; unfold slowStep3; ext <;> simp [Function.iterate_succ_apply']
   have hto_d := slowToRad_differentiableAt_and_det (ρ := 1) (z := z₂) (by norm_num)
     (by rw [mem_strip]; simp [z₂]) hKinv2
-  have hrad3_d : DifferentiableAt ℂ ((radianStepC K)^[3]) w₂ := by
-    have heq : (radianStepC K)^[3] = radianStepC K ∘ (radianStepC K ∘ radianStepC K) := rfl
-    rw [heq]; exact (radianStepC_hasFDerivAt K _).1.comp w₂ ((radianStepC_hasFDerivAt K _).1.comp w₂ (radianStepC_hasFDerivAt K w₂).1)
+  have hrad_diff : Differentiable ℂ (radianStepC K) := fun z => (radianStepC_hasFDerivAt K z).1
+  have hrad3_d := hrad_diff.iterate 3 w₂
   have hshift_d : DifferentiableAt ℂ (fun u : ℂ × ℂ => (u.1 + 2 * (Real.pi : ℂ), u.2)) w₂ ∧
       jacMat (fun u : ℂ × ℂ => (u.1 + 2 * (Real.pi : ℂ), u.2)) w₂ = 1 := by
     have hf : HasFDerivAt (fun u : ℂ × ℂ => (u.1 + 2 * (Real.pi : ℂ), u.2))

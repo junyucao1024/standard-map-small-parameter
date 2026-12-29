@@ -195,8 +195,8 @@ theorem anchor_deep_tail (hω : GoodTwoPeakOmega T D_exc M_idx ω) (hi : idx < M
   filter_upwards [eventually_ge_atTop n₀,hsplit cut (le_max_left _ _),hK,
     anc.EA.harmLen_top.eventually (eventually_gt_atTop K),anc.harm_full 5 (by norm_num)] with n hn hout hk hnK hu
   obtain ⟨out,_,_,_,_⟩ := hout
-  have hz := (hlaw n hn).2.2.2.2.2.2.2.2.2 r hr c hc
-  have hord := hz.2.2.1
+  have hz := (hlaw n hn).cell r hr c hc
+  have hord := hz.order
   have hord' : (if fwd then o n < J n else J n < o n) ∧
       min (T.extP_x n r c ω) (T.extQ_x n r c ω) ≤ min (J n) (o n) ∧
       max (J n) (o n) ≤ max (T.extP_x n r c ω) (T.extQ_x n r c ω) := by
@@ -210,8 +210,8 @@ theorem anchor_deep_tail (hω : GoodTwoPeakOmega T D_exc M_idx ω) (hi : idx < M
   have hb : T.mainH n r c ω (o n) + T.x_off n ω ≤ cut := by
     have hh : |T.mainH n r c ω (o n) + T.x_off n ω| ≤ B := by
       dsimp only [o]; split
-      · exact hz.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-      · exact hz.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      · exact hz.outerP_height
+      · exact hz.outerQ_height
     exact (le_abs_self _).trans (hh.trans ((le_max_left _ _).trans (le_max_right _ _)))
   have hshape : ∀ t, min (J n) (o n) ≤ t → t ≤ max (J n) (o n) →
       ∀ s, min (J n) t ≤ s → s ≤ max (J n) t →
@@ -220,9 +220,9 @@ theorem anchor_deep_tail (hω : GoodTwoPeakOmega T D_exc M_idx ω) (hi : idx < M
     dsimp only [J,o] at ht ht' hs hs'
     by_cases hp : isP = true
     · simp only [hp,↓reduceIte] at ht ht' hs hs'
-      exact (hz.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 t (by omega) (by omega)).2 s hs hs'
+      exact (hz.outerP_shape t (by omega) (by omega)).2 s hs hs'
     · simp only [hp,Bool.false_eq_true,↓reduceIte] at ht ht' hs hs'
-      exact (hz.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 t (by omega) (by omega)).2 s hs hs'
+      exact (hz.outerQ_shape t (by omega) (by omega)).2 s hs hs'
   rw [anc.hEA_ks,anc.hEA_orb,ho,anc.hEA_fwd,hL,anc.hEA_H,anc.hEA_v,hd] at hu
   rw [hL,anc.hEA_H,ho,anc.hEA_fwd] at hk
   rw [hL] at hnK
@@ -236,11 +236,11 @@ theorem anchor_deep_tail (hω : GoodTwoPeakOmega T D_exc M_idx ω) (hi : idx < M
     rw [← he]
     exact ⟨out⟩
   obtain ⟨out'⟩ := hout'
-  refine outer_motion_deep_bound hz.1 T.lam_ge_one T.lam_lt_two hB hCt hA0
+  refine outer_motion_deep_bound hz.consistent T.lam_ge_one T.lam_lt_two hB hCt hA0
     ((le_max_right _ _).trans (le_max_right _ _)) hA.2.2.2.2.2.1
     (oP := T.extP_x n r c ω) (oQ := T.extQ_x n r c ω)
-    (fun t => (hz.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 t).1)
-    (fun t ht ht' => hz.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 t ht ht')
+    (fun t => (hz.step_bounds t).1)
+    (fun t ht ht' => hz.outer_ends t ht ht')
     hb hJ ?_ ?_ out' hu.1 hu.2.1 hu.2.2 hk
   · rw [← he]
     exact hord'.2

@@ -1,5 +1,6 @@
 module
 
+public import SmallParameterStandardMap.Convergence.R22.Step6a2b2b_DateIntervals
 public import SmallParameterStandardMap.Convergence.R22.Step3b_ShortOuterDeriv
 public import SmallParameterStandardMap.Convergence.R22.Step6a1a_DegreesAndGoodOmega
 
@@ -35,23 +36,41 @@ noncomputable section
 
 /-! ## 1. Connectedness Distance Bound & Bounded-Step Transfer Extension -/
 
-/-- Pure-integer connectedness bound: if `oP` and `oQ` lie on opposite sides of `0`, `b` lies
-between `oQ` and `0` (inclusive), and every `s ∈ [min oQ b, max oQ b]` satisfies
-`min (s - oP).natAbs (s - oQ).natAbs ≤ K`, then every `t ∈ [min oQ b, max oQ b]` satisfies
-`(t - oQ).natAbs ≤ 2 * K + 1`. -/
-private lemma qSide_connected_dist_le {oP oQ b : ℤ} {K : ℕ}
-    (hopp : (oP < 0 ∧ 0 ≤ b ∧ b ≤ oQ) ∨ (oQ ≤ b ∧ b ≤ 0 ∧ 0 < oP))
-    (hmin : ∀ s : ℤ, min oQ b ≤ s → s ≤ max oQ b → min (s - oP).natAbs (s - oQ).natAbs ≤ K) :
-    ∀ t : ℤ, min oQ b ≤ t → t ≤ max oQ b → (t - oQ).natAbs ≤ 2 * K + 1 := by
-  intro t ht1 ht2
-  by_contra hgt; push Not at hgt
-  let s : ℤ := if oQ < b then oQ + ((K + 1 : ℕ) : ℤ) else oQ - ((K + 1 : ℕ) : ℤ)
-  have hs_in : min oQ b ≤ s ∧ s ≤ max oQ b := by
-    dsimp [s]; rcases hopp with ⟨_, _, _⟩ | ⟨_, _, _⟩ <;> split_ifs <;> omega
-  have hs_oQ : (s - oQ).natAbs = K + 1 := by dsimp [s]; split_ifs <;> omega
-  have hs_min := hmin s hs_in.1 hs_in.2
-  have hs_oP : (s - oP).natAbs ≤ K := by omega
-  rcases hopp with ⟨_, _, _⟩ | ⟨_, _, _⟩ <;> (dsimp [s] at hs_oP; split_ifs at hs_oP <;> omega)
+/-- Invert the common 4/5-power endpoint estimate before taking a ceiling. -/
+lemma Dates.radius {m n : ℕ} {C U : ℝ} (hC : 1 ≤ C)
+    (hh : min (m : ℝ) (n : ℝ) ^ (4 / 5 : ℝ) / C ≤ U) :
+    min m n ≤ ⌈(C * U) ^ (5 / 4 : ℝ)⌉₊ := by
+  let d := min m n
+  have hpow : (d : ℝ) ^ (4 / 5 : ℝ) ≤ C * U := by
+    rw [mul_comm C, ← div_le_iff₀ (zero_lt_one.trans_le hC)]
+    simpa only [d, Nat.cast_min] using hh
+  have hd := Real.rpow_le_rpow (Real.rpow_nonneg (Nat.cast_nonneg d) _) hpow
+    (by norm_num : (0 : ℝ) ≤ 5 / 4)
+  rw [← Real.rpow_mul (Nat.cast_nonneg d), show (4 / 5 : ℝ) * (5 / 4) = 1 by norm_num,
+    Real.rpow_one] at hd
+  exact (Nat.cast_le (α := ℝ)).mp (hd.trans (Nat.le_ceil _))
+
+/-- A common height bound on the central interval controls the distance
+to q there, and costs at most K more steps on the enlarged interval. -/
+private lemma extended_distance {p q b t u : ℤ} {P : ℤ → Prop} {C U : ℝ} {K : ℕ}
+    (hC : 1 ≤ C) (hU : 0 ≤ U) (hb : min p q ≤ b ∧ b ≤ max p q)
+    (hh : ∀ s, min q b ≤ s → s ≤ max q b →
+      min ((s - p).natAbs : ℝ) ((s - q).natAbs : ℝ) ^ (4 / 5 : ℝ) / C ≤ U)
+    (hu : min q b ≤ u ∧ u ≤ max q b) (ht : Dates.Leg P K t u) :
+    ((t - q).natAbs : ℝ) ≤ 2 * ((C * U) ^ (5 / 4 : ℝ) + 2) + 1 + (K : ℝ) := by
+  let R := (C * U) ^ (5 / 4 : ℝ)
+  have hC0 := zero_lt_one.trans_le hC
+  have hcover : ∀ s, min q b ≤ s → s ≤ max q b →
+      min (s - p).natAbs (s - q).natAbs ≤ ⌈R⌉₊ := by
+    exact fun s hs hs' => Dates.radius hC (hh s hs hs')
+  have hu' := Dates.between (x := q) ⟨min_le_right .., le_max_right ..⟩ hb hu
+  have hd := Dates.covered (Nat.lt_succ_self ⌈R⌉₊) (by simp) hcover hu hu'
+  have htu : (t - q).natAbs ≤ K + (⌈R⌉₊ + (⌈R⌉₊ + 1)) := by
+    rw [← sub_add_sub_cancel t u q]
+    exact (Int.natAbs_add_le ..).trans (Nat.add_le_add ht.dist hd)
+  have hcast : ((t - q).natAbs : ℝ) ≤ K + ((⌈R⌉₊ : ℝ) + (⌈R⌉₊ + 1)) := by exact_mod_cast htu
+  change _ ≤ 2 * (R + 2) + 1 + _
+  linarith only [hcast, Nat.ceil_lt_add_one (show 0 ≤ R from Real.rpow_nonneg (by positivity) _)]
 
 /-- Euclidean operator norm of the `2 × 2` identity matrix is `1`. -/
 private lemma eucOpNorm_one_mat : eucOpNorm (1 : Matrix (Fin 2) (Fin 2) ℝ) = 1 := by
@@ -97,28 +116,24 @@ private lemma eucOpNorm_transferMat_bounded_steps {α : Type*} {DR : α → Matr
     have hsq2 : Real.sqrt 2 ≤ 2 := by nlinarith [Real.sqrt_nonneg 2, Real.sq_sqrt zero_le_two]
     exact hinv.trans (mul_le_mul hsq2 h1 (eucOpNorm_nonneg _) (by norm_num))
 
-/-- Extending a transfer bound on `[u₁, u₂]` across at most `K` bounded steps on either end. -/
+/-- Extend the interior transfer estimate using a short leg at each end.
+The leg endpoints may be in either order. -/
 private lemma eucOpNorm_transferMat_extend {α : Type*} {DR : α → Matrix (Fin 2) (Fin 2) ℝ}
     {orb : ℤ → α} (hdet : ∀ t : ℤ, (DR (orb t)).det = 1)
-    {u₁ u₂ v₁ v₂ : ℤ} {K : ℕ} {M_step M_in : ℝ}
-    (hu : u₁ ≤ u₂) (_hv1 : v₁ ≤ u₁) (hv2 : u₂ ≤ v₂)
-    (hK1 : u₁ - v₁ ≤ (K : ℤ)) (hK2 : v₂ - u₂ ≤ (K : ℤ))
+    {i i' j j' : ℤ} {K : ℕ} {M_step M_in : ℝ}
     (hM1 : 1 ≤ M_step) (hMin_nn : 0 ≤ M_in)
-    (hstep_out : ∀ t : ℤ, ((v₁ ≤ t ∧ t < u₁) ∨ (u₂ ≤ t ∧ t < v₂)) → eucOpNorm (DR (orb t)) ≤ M_step)
-    {i j : ℤ} (hi : v₁ ≤ i ∧ i ≤ v₂) (hj : v₁ ≤ j ∧ j ≤ v₂)
-    (hin : eucOpNorm (transferMat DR orb (max u₁ (min u₂ i)) (max u₁ (min u₂ j))) ≤ M_in) :
+    (hi : Dates.Leg (fun t => eucOpNorm (DR (orb t)) ≤ M_step) K i i')
+    (hj : Dates.Leg (fun t => eucOpNorm (DR (orb t)) ≤ M_step) K j j')
+    (hin : eucOpNorm (transferMat DR orb i' j') ≤ M_in) :
     eucOpNorm (transferMat DR orb i j) ≤ 4 * M_step ^ (2 * K) * M_in := by
-  let i' : ℤ := max u₁ (min u₂ i)
-  let j' : ℤ := max u₁ (min u₂ j)
-  have hM0 : 0 ≤ M_step := by linarith only [hM1]
-  have hi_dist : (i' - i).natAbs ≤ K := by dsimp [i']; omega
-  have hj_dist : (j - j').natAbs ≤ K := by dsimp [j']; omega
-  have h1 : eucOpNorm (transferMat DR orb i i') ≤ 2 * M_step ^ K := by
-    refine (eucOpNorm_transferMat_bounded_steps hdet hM1 fun t ht1 ht2 => hstep_out t (by dsimp [i'] at ht1 ht2; omega)).trans ?_
-    exact mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hM1 hi_dist) (by norm_num)
-  have h2 : eucOpNorm (transferMat DR orb j' j) ≤ 2 * M_step ^ K := by
-    refine (eucOpNorm_transferMat_bounded_steps hdet hM1 fun t ht1 ht2 => hstep_out t (by dsimp [j'] at ht1 ht2; omega)).trans ?_
-    exact mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hM1 hj_dist) (by norm_num)
+  have hM0 := zero_le_one.trans hM1
+  have bound : ∀ {x y}, Dates.Leg (fun t => eucOpNorm (DR (orb t)) ≤ M_step) K x y →
+      eucOpNorm (transferMat DR orb x y) ≤ 2 * M_step ^ K := by
+    intro x y h
+    refine (eucOpNorm_transferMat_bounded_steps hdet hM1 h.steps).trans ?_
+    exact mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hM1 h.symm.dist) zero_le_two
+  have h1 := bound hi
+  have h2 := bound hj.symm
   rw [← transferMat_comp hdet i j' j, ← transferMat_comp hdet i i' j']
   calc eucOpNorm (transferMat DR orb j' j * (transferMat DR orb i' j' * transferMat DR orb i i'))
       ≤ eucOpNorm (transferMat DR orb j' j) *
@@ -579,72 +594,35 @@ private lemma shortOuter_oa_transfer_and_disks {d_plus d_minus h_mult b : ℝ �
   have hd_nn : 0 ≤ d := by dsimp [d]; linarith only [hx1]
   have hCB0 : 0 ≤ C_B := by linarith only [hCB1]
   have hMsh0 : 0 ≤ M_sh := by linarith only [hMsh1]
+  have side := Dates.side hord_oa
+  have legO := Dates.Leg.near hKo hstep_near_oQ
+  have legA := Dates.Leg.near hKa hstep_near_aQ
   have hoa_H_hi : ∀ s : ℤ, min oQ' aQ' ≤ s → s ≤ max oQ' aQ' → h s + x ≤ 2 * d + 3 * C_B := fun s hs1 hs2 => by
-    have hsh := (hshQ_x s (by rcases hord_oa with h1 | h2 <;> omega) (by rcases hord_oa with h1 | h2 <;> omega)).2
-      aQ' (by rcases hord_oa with h1 | h2 <;> omega) (by rcases hord_oa with h1 | h2 <;> omega)
+    have hs := Dates.widen tQ (side.inside (t := s) ⟨hs1, hs2⟩)
+    have ha := side.via s hs1 hs2
+    have hsh := (hshQ_x s hs.1 hs.2).2 aQ' ha.1 ha.2
     have hxa : x + h aQ' ≤ d + C_B := by dsimp [d]; linarith only [(abs_le.mp hhaQ).2]
     have hxa_nn : 0 ≤ x + h aQ' := by
-      have h1 := hH_ge_negCB aQ' (by rcases hord_oa with h1 | h2 <;> omega) (by rcases hord_oa with h1 | h2 <;> omega)
-      dsimp [d] at *; linarith only [(abs_le.mp hhaQ).1, hCB_x, h1]
+      linarith only [(abs_le.mp hhaQ).1, hCB_x]
     nlinarith only [hsh, hxa, hxa_nn, hlam, hCB1, hx1]
-  have hoa_dist_base : ∀ t : ℤ, min oQ' aQ' ≤ t → t ≤ max oQ' aQ' →
-      ((t - oQ').natAbs : ℝ) ≤ 2 * ((C_B * (2 * d + 4 * C_B)) ^ (5 / 4 : ℝ) + 2) + 1 := by
-    let K_x : ℕ := Nat.ceil ((C_B * (2 * d + 4 * C_B)) ^ (5 / 4 : ℝ)) + 1
-    have hmin_K : ∀ s : ℤ, min oQ' aQ' ≤ s → s ≤ max oQ' aQ' → min (s - oP').natAbs (s - oQ').natAbs ≤ K_x := fun s hs1 hs2 => by
-      have hxs : h s + x ≤ 2 * d + 3 * C_B := hoa_H_hi s hs1 hs2
-      have hend := hend_x_raw s (by rcases hord_oa with h1 | h2 <;> omega) (by rcases hord_oa with h1 | h2 <;> omega)
-      set dm : ℕ := min (s - oP').natAbs (s - oQ').natAbs
-      have hcast : (dm : ℝ) = min ((s - oP').natAbs : ℝ) ((s - oQ').natAbs : ℝ) := by exact_mod_cast (Nat.cast_min _ _)
-      have hrp : (dm : ℝ) ^ (4 / 5 : ℝ) ≤ C_B * (2 * d + 4 * C_B) := by
-        rw [hcast]
-        have h1 : min ((s - oP').natAbs : ℝ) ((s - oQ').natAbs : ℝ) ^ (4 / 5 : ℝ) / C_B ≤ 2 * d + 4 * C_B := by
-          linarith only [hend, hxs]
-        exact ((div_le_iff₀ (by linarith only [hCB1])).mp h1).trans_eq (by ring)
-      have hle : (dm : ℝ) ≤ (C_B * (2 * d + 4 * C_B)) ^ (5 / 4 : ℝ) := by
-        have h1 := Real.rpow_le_rpow (Real.rpow_nonneg (Nat.cast_nonneg dm) _) hrp (by norm_num : (0 : ℝ) ≤ 5 / 4)
-        rwa [← Real.rpow_mul (Nat.cast_nonneg dm), show (4 / 5 : ℝ) * (5 / 4) = 1 by norm_num, Real.rpow_one] at h1
-      exact ((Nat.cast_le (α := ℝ)).mp (hle.trans (Nat.le_ceil _))).trans (Nat.le_succ _)
-    intro t ht1 ht2
-    have hopp : (oP' < 0 ∧ 0 ≤ aQ' ∧ aQ' ≤ oQ') ∨ (oQ' ≤ aQ' ∧ aQ' ≤ 0 ∧ 0 < oP') := by
-      rcases hord_oa with h1 | h2
-      · exact Or.inl (by omega)
-      · exact Or.inr (by omega)
-    have hd_le := qSide_connected_dist_le hopp hmin_K t ht1 ht2
-    have hK_le : (K_x : ℝ) ≤ (C_B * (2 * d + 4 * C_B)) ^ (5 / 4 : ℝ) + 2 := by
-      dsimp [K_x]; push_cast
-      linarith [Nat.ceil_lt_add_one (Real.rpow_nonneg (by positivity : 0 ≤ C_B * (2 * d + 4 * C_B)) (5 / 4 : ℝ))]
-    have hcast_le : ((t - oQ').natAbs : ℝ) ≤ 2 * (K_x : ℝ) + 1 := by exact_mod_cast hd_le
-    linarith only [hcast_le, hK_le]
   have hoa_dist : ∀ t ∈ I_oa, ((t - oQ').natAbs : ℝ) ≤ ((M_idx + 1 : ℕ) : ℝ) * x ^ (4 / 3 : ℝ) := fun t ht => by
-    simp only [I_oa, Finset.mem_Icc] at ht
-    let t' : ℤ := max (min oQ' aQ') (min (max oQ' aQ') t)
-    have ht'_in : min oQ' aQ' ≤ t' ∧ t' ≤ max oQ' aQ' := ⟨le_max_left _ _, max_le min_le_max (min_le_left _ _)⟩
-    have hnear : (t - t').natAbs ≤ K_sh := by dsimp [t']; omega
-    have htri : ((t - oQ').natAbs : ℝ) ≤ ((t' - oQ').natAbs : ℝ) + (K_sh : ℝ) := by
-      have h1 : (t - oQ').natAbs ≤ (t' - oQ').natAbs + (t - t').natAbs := by omega
-      exact_mod_cast h1.trans (Nat.add_le_add_left hnear _)
-    linarith only [htri, hoa_dist_base t' ht'_in.1 ht'_in.2, hx_dist]
+    obtain ⟨u, hu, ht'⟩ := Dates.project legO legA (t := t) (Finset.mem_Icc.mp ht)
+    refine le_trans (extended_distance (U := 2 * d + 4 * C_B) hCB1 (by positivity)
+      (side.full side.split) ?_ hu ht') hx_dist
+    intro s hs hs'
+    have hin := side.full (side.inside (t := s) ⟨hs, hs'⟩)
+    linarith only [hend_x_raw s hin.1 hin.2, hoa_H_hi s hs hs']
   have hoa_tr : ∀ j ∈ I_oa, eucOpNorm (transferMat (F.sec k).returnDeriv orb oQ j) ≤ Real.exp (3 * d) := by
     have htr_in := htr_bd (F.sec k).returnDeriv orb (fun t => h t + x) e oP' oQ' (min oQ' aQ') (max oQ' aQ') (-C_B)
       min_le_max (fun t _ => hcons_H t) (fun t _ => hstep_all t)
       (fun t ⟨ht1, ht2⟩ => by
-        have h1 := hend_x_raw t (by rcases hord_oa with h1 | h2 <;> omega) (by rcases hord_oa with h1 | h2 <;> omega)
+        have hin := side.full (side.inside (t := t) ⟨ht1, ht2⟩)
+        have h1 := hend_x_raw t hin.1 hin.2
         simpa [one_mul, add_comm] using h1)
-      (fun t ⟨ht1, ht2⟩ => hH_ge_negCB t (by rcases hord_oa with h1 | h2 <;> omega) (by rcases hord_oa with h1 | h2 <;> omega))
+      (fun t ht => let h' := side.inside ht; hH_ge_negCB t h'.1 h'.2)
     intro j hj
-    simp only [I_oa, Finset.mem_Icc] at hj
-    let j' : ℤ := max (min oQ' aQ') (min (max oQ' aQ') j)
+    obtain ⟨j', hj'_in, legJ⟩ := Dates.project legO legA (t := j) (Finset.mem_Icc.mp hj)
     have hoQ'_in : oQ' ∈ Set.Icc (min oQ' aQ') (max oQ' aQ') := ⟨min_le_left _ _, le_max_left _ _⟩
-    have hj'_in : j' ∈ Set.Icc (min oQ' aQ') (max oQ' aQ') := ⟨le_max_left _ _, max_le min_le_max (min_le_left _ _)⟩
-    have hstep_oo : eucOpNorm (transferMat (F.sec k).returnDeriv orb oQ oQ') ≤ 2 * M_sh ^ K_sh := by
-      refine (eucOpNorm_transferMat_bounded_steps hdet_all hMsh1 fun t ht1 ht2 => hstep_near_oQ t (by omega)).trans ?_
-      exact mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hMsh1 (by omega)) (by norm_num)
-    have hstep_jj : eucOpNorm (transferMat (F.sec k).returnDeriv orb j' j) ≤ 2 * M_sh ^ K_sh := by
-      refine (eucOpNorm_transferMat_bounded_steps hdet_all hMsh1 fun t ht1 ht2 => ?_).trans ?_
-      · by_cases h1 : (t - oQ').natAbs ≤ K_sh
-        · exact hstep_near_oQ t h1
-        · exact hstep_near_aQ t (by dsimp [j'] at ht1 ht2; omega)
-      · exact mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hMsh1 (by dsimp [j']; omega)) (by norm_num)
     have hin_oj := htr_in oQ' hoQ'_in j' hj'_in
     have hin_bd : eucOpNorm (transferMat (F.sec k).returnDeriv orb oQ' j') ≤
         C_tr * (2 + C_B) ^ C_tr * Real.exp (6 * C_B) * Real.exp (2 * d) := by
@@ -657,25 +635,11 @@ private lemma shortOuter_oa_transfer_and_disks {d_plus d_minus h_mult b : ℝ �
         _ ≤ C_tr * (2 + C_B) ^ C_tr * Real.exp (6 * C_B + 2 * d) :=
             mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hexp) (by positivity)
         _ = C_tr * (2 + C_B) ^ C_tr * Real.exp (6 * C_B) * Real.exp (2 * d) := by
-            rw [Real.exp_add]; ring
-    rw [← transferMat_comp hdet_all oQ j' j, ← transferMat_comp hdet_all oQ oQ' j']
-    have hprod : eucOpNorm (transferMat (F.sec k).returnDeriv orb j' j *
-        (transferMat (F.sec k).returnDeriv orb oQ' j' * transferMat (F.sec k).returnDeriv orb oQ oQ')) ≤
-        4 * M_sh ^ (2 * K_sh) * C_tr * (2 + C_B) ^ C_tr * Real.exp (6 * C_B) * Real.exp (2 * d) := by
-      calc eucOpNorm (transferMat (F.sec k).returnDeriv orb j' j *
-              (transferMat (F.sec k).returnDeriv orb oQ' j' * transferMat (F.sec k).returnDeriv orb oQ oQ'))
-          ≤ eucOpNorm (transferMat (F.sec k).returnDeriv orb j' j) *
-              (eucOpNorm (transferMat (F.sec k).returnDeriv orb oQ' j') *
-                eucOpNorm (transferMat (F.sec k).returnDeriv orb oQ oQ')) :=
-            (eucOpNorm_mul_le _ _).trans (mul_le_mul_of_nonneg_left (eucOpNorm_mul_le _ _) (eucOpNorm_nonneg _))
-        _ ≤ (2 * M_sh ^ K_sh) * ((C_tr * (2 + C_B) ^ C_tr * Real.exp (6 * C_B) * Real.exp (2 * d)) * (2 * M_sh ^ K_sh)) :=
-            mul_le_mul hstep_jj (mul_le_mul hin_bd hstep_oo (eucOpNorm_nonneg _) (by positivity))
-              (mul_nonneg (eucOpNorm_nonneg _) (eucOpNorm_nonneg _)) (by positivity)
-        _ = 4 * M_sh ^ (2 * K_sh) * C_tr * (2 + C_B) ^ C_tr * Real.exp (6 * C_B) * Real.exp (2 * d) := by
-            rw [mul_comm 2 K_sh, pow_mul, sq]; ring
-    calc eucOpNorm (transferMat (F.sec k).returnDeriv orb j' j *
-            (transferMat (F.sec k).returnDeriv orb oQ' j' * transferMat (F.sec k).returnDeriv orb oQ oQ'))
-        ≤ 4 * M_sh ^ (2 * K_sh) * C_tr * (2 + C_B) ^ C_tr * Real.exp (6 * C_B) * Real.exp (2 * d) := hprod
+            rw [Real.exp_add, ← mul_assoc]
+    have hprod := eucOpNorm_transferMat_extend hdet_all hMsh1 (by positivity) legO legJ hin_bd
+    calc eucOpNorm (transferMat (F.sec k).returnDeriv orb oQ j)
+        ≤ 4 * M_sh ^ (2 * K_sh) * C_tr * (2 + C_B) ^ C_tr * Real.exp (6 * C_B) * Real.exp (2 * d) := by
+          simpa only [mul_assoc] using hprod
       _ ≤ Real.exp d * Real.exp (2 * d) := mul_le_mul_of_nonneg_right hx_ext (Real.exp_pos _).le
       _ = Real.exp (3 * d) := by rw [← Real.exp_add]; congr 1; ring
   have hoa_disks := shortOuter_oa_disks_assemble hx1 (by linarith only [hCB_x, hCB1]) hx_910 hx_64
@@ -771,7 +735,7 @@ theorem col_shortOuter_and_peak_perturbation {d_plus d_minus h_mult b : ℝ → 
   have hx_top : Tendsto (fun n => T.x_off n ω) atTop atTop := by
     refine tendsto_atTop_mono' atTop ?_ (Tendsto.const_mul_atTop (by norm_num : (0 : ℝ) < 1 / 32) hD_top)
     filter_upwards [eventually_ge_atTop n₀] with n hn
-    exact (hlaw n hn).2.2.2.2.1.trans (min_le_left _ _)
+    exact (hlaw n hn).width.trans (min_le_left _ _)
   obtain ⟨hD_ev, hx_ev⟩ := col_shortOuter_thresholds (M_idx := M_idx) (K_sh := K_sh) hCB1 hCextQ_pos hCextoa_pos
   refine ⟨C_B, hCB1, ?_⟩
   filter_upwards [eventually_ge_atTop n₀, hD_top.eventually hD_ev, hx_top.eventually hx_ev] with n hn hD_b hx_b
@@ -782,32 +746,57 @@ theorem col_shortOuter_and_peak_perturbation {d_plus d_minus h_mult b : ℝ → 
   let oQ := T.extQ_x n 0 c ω; let oQ' := T.extQ_x n r c ω
   let oP' := T.extP_x n r c ω; let aP' := T.extP_X n r c ω
   have hL := hlaw n hn
-  have hrc := hL.2.2.2.2.2.2.2.2.2 r hr c hc
-  have h0c := hL.2.2.2.2.2.2.2.2.2 0 (Nat.zero_le _) c hc
-  have hb_lt_2D : T.b_edge n ω < 2 * D := hL.2.2.2.1
-  have hmin_x : (1 / 32 : ℝ) * D ≤ min x (T.b_edge n ω - x) := hL.2.2.2.2.1
-  rcases hrc with ⟨hcons, _, hord, hhtQ, _, _, _, _, _, _, _, _, _, _, _, _, _, _,
-    _, hhoQ, _, hhaQ, _, hmin_oQ, _, _, _, hoQ_diff, _, haQ_diff, hsb_all, _, hshQ_x, _, _, _,
-    hinnerQ, hend_x_raw, _, _, hdisk_oQ, _, _, _, _, _, _, _, _⟩
-  have hord0c := h0c.2.2.1
+  have hrc := hL.cell r hr c hc
+  have h0c := hL.cell 0 (Nat.zero_le _) c hc
+  have hb_lt_2D : T.b_edge n ω < 2 * D := hL.edge_upper
+  have hmin_x : (1 / 32 : ℝ) * D ≤ min x (T.b_edge n ω - x) := hL.width
+  have hcons := hrc.consistent
+  have hord := hrc.order
+  have hhtQ := hrc.heightQ
+  have hhoQ := hrc.outerQ_height
+  have hhaQ := hrc.innerQ_height
+  have hmin_oQ := hrc.outerQ_min
+  have hoQ_diff := hrc.outerQ_index
+  have haQ_diff := hrc.innerQ_index
+  have hsb_all := hrc.step_bounds
+  have hshQ_x := hrc.outerQ_shape
+  have hinnerQ := hrc.inwardQ
+  have hend_x_raw := hrc.outer_ends
+  have hdisk_oQ := hrc.outerQ_disks
+  have hord0c := h0c.order
   have hdet_all : ∀ t : ℤ, ((F.sec k).returnDeriv (orb t)).det = 1 := fun t => (hcons.2 t).2.2.2.1
-  have hord_cases : (oP' < aP' ∧ aP' < T.dateP n r c ω ∧ T.dateP n r c ω < 0 ∧ 0 < tQ ∧ tQ < aQ' ∧ aQ' < oQ' ∧
-      0 < T.dateQ n 0 c ω ∧ T.dateQ n 0 c ω < aQ ∧ aQ < oQ) ∨
-      (oQ' < aQ' ∧ aQ' < tQ ∧ tQ < 0 ∧ 0 < T.dateP n r c ω ∧ T.dateP n r c ω < aP' ∧ aP' < oP' ∧
-      oQ < aQ ∧ aQ < T.dateQ n 0 c ω ∧ T.dateQ n 0 c ω < 0) := by
+  have horders : ((oP' < 0 ∧ 0 < tQ ∧ tQ < aQ' ∧ aQ' < oQ') ∨
+      (oQ' < aQ' ∧ aQ' < tQ ∧ tQ < 0 ∧ 0 < oP')) ∧ (min oQ 0 ≤ aQ ∧ aQ ≤ max oQ 0) := by
     by_cases hp : T.pOnLeft = true
-    · simp only [hp, ↓reduceIte] at hord hord0c; left
-      exact ⟨hord.1, hord.2.1, hord.2.2.1, hord.2.2.2.1, hord.2.2.2.2.1, hord.2.2.2.2.2,
-        hord0c.2.2.2.1, hord0c.2.2.2.2.1, hord0c.2.2.2.2.2⟩
-    · simp only [hp] at hord hord0c; right
-      exact ⟨hord.1, hord.2.1, hord.2.2.1, hord.2.2.2.1, hord.2.2.2.2.1, hord.2.2.2.2.2,
-        hord0c.1, hord0c.2.1, hord0c.2.2.1⟩
+    · simp only [hp, ↓reduceIte] at hord hord0c
+      obtain ⟨h₁, h₂, h₃, hrest⟩ := hord
+      obtain ⟨_, _, _, h₄, h₅, h₆⟩ := hord0c
+      exact ⟨.inl ⟨h₁.trans (h₂.trans h₃), hrest⟩,
+        (min_le_right ..).trans (h₄.trans h₅).le, h₆.le.trans (le_max_left ..)⟩
+    · simp only [hp] at hord hord0c
+      obtain ⟨h₁, h₂, h₃, h₄, h₅, h₆⟩ := hord
+      obtain ⟨ha, hb, hc, _⟩ := hord0c
+      exact ⟨.inr ⟨h₁, h₂, h₃, h₄.trans (h₅.trans h₆)⟩,
+        (min_le_left ..).trans ha.le, (hb.trans hc).le.trans (le_max_right ..)⟩
+  have hord_oa := horders.1
+  have side := Dates.side hord_oa
   let I_Q : Finset ℤ := Finset.Icc (min (min oQ oQ') 0) (max (max oQ oQ') 0)
   let I_oa : Finset ℤ := Finset.Icc (min (min oQ oQ') (min aQ aQ')) (max (max oQ oQ') (max aQ aQ'))
-  have hI_mem : tQ ∈ I_Q ∧ aQ ∈ I_Q ∧ aQ' ∈ I_Q ∧ oQ ∈ I_Q ∧ oQ' ∈ I_Q ∧ (0 : ℤ) ∈ I_Q ∧
-      oQ ∈ I_oa ∧ oQ' ∈ I_oa ∧ aQ ∈ I_oa ∧ aQ' ∈ I_oa := by
-    simp only [I_Q, I_oa, Finset.mem_Icc]
-    rcases hord_cases with h1 | h2 <;> omega
+  have ho : oQ ∈ I_Q := Finset.mem_Icc.mpr
+    ⟨(min_le_left ..).trans (min_le_left ..), (le_max_left ..).trans (le_max_left ..)⟩
+  have ho' : oQ' ∈ I_Q := Finset.mem_Icc.mpr
+    ⟨(min_le_left ..).trans (min_le_right ..), (le_max_right ..).trans (le_max_left ..)⟩
+  have hz : (0 : ℤ) ∈ I_Q := Finset.mem_Icc.mpr ⟨min_le_right .., le_max_right ..⟩
+  have inside : ∀ {u t : ℤ}, u ∈ I_Q → (min u 0 ≤ t ∧ t ≤ max u 0) → t ∈ I_Q := by
+    intro u t hu ht
+    have hu' := Finset.mem_Icc.mp hu
+    have hz' := Finset.mem_Icc.mp hz
+    exact Finset.mem_Icc.mpr ⟨(le_min hu'.1 hz'.1).trans ht.1, ht.2.trans (max_le hu'.2 hz'.2)⟩
+  have htQ := inside ho' side.peak
+  have hoA : oQ ∈ I_oa := Finset.mem_Icc.mpr
+    ⟨(min_le_left ..).trans (min_le_left ..), (le_max_left ..).trans (le_max_left ..)⟩
+  have haA : aQ ∈ I_oa := Finset.mem_Icc.mpr
+    ⟨(min_le_right ..).trans (min_le_left ..), (le_max_left ..).trans (le_max_right ..)⟩
   have hstep_all : ∀ t : ℤ, eucOpNorm ((F.sec k).returnDeriv (orb t)) ≤
       (2 * C_B) * (2 + (min (t - oP').natAbs (t - oQ').natAbs : ℝ)) ^ (2 * C_B) := fun t => by
     have h1 := eucOpNorm_returnDeriv_le_stepBound hcons t
@@ -855,7 +844,10 @@ theorem col_shortOuter_and_peak_perturbation {d_plus d_minus h_mult b : ℝ → 
   have hH_ge_negCB : ∀ t : ℤ, min oQ' 0 ≤ t → t ≤ max oQ' 0 → -C_B ≤ h t + x := fun t ht1 ht2 => by
     by_cases hside : min tQ oQ' ≤ t ∧ t ≤ max tQ oQ'
     · have h1 := hmin_oQ t hside.1 hside.2; linarith only [h1, (abs_le.mp hhoQ).1]
-    · have h1 := (hinnerQ t (by rcases hord_cases with h1 | h2 <;> omega) (by rcases hord_cases with h1 | h2 <;> omega)).1
+    · have hmem := (Dates.split_at tQ (a := 0) (b := oQ') (t := t)
+        (by rw [min_comm, max_comm]; exact ⟨ht1, ht2⟩)).resolve_right hside
+      rw [min_comm, max_comm] at hmem
+      have h1 := (hinnerQ t hmem.1 hmem.2).1
       linarith only [h1, hx_b.2.1, hCB1]
   have hcons_H : ∀ t : ℤ, ((F.sec k).returnDeriv (orb t)).det = 1 ∧ norm2 (e t) = 1 ∧
       matApp ((F.sec k).returnDeriv (orb t)) (e t) = Real.exp ((h (t + 1) + x) - (h t + x)) • e (t + 1) := fun t => by
@@ -864,64 +856,46 @@ theorem col_shortOuter_and_peak_perturbation {d_plus d_minus h_mult b : ℝ → 
   -- 1. Whole `Q`-side distance bound & transfer bound `≤ exp (8 * D)`
   have hCB0 : 0 ≤ C_B := by linarith only [hCB1]
   have hD0 : 0 ≤ D := by linarith only [hD_b.2.1]
+  have legO := Dates.Leg.near (abs_le.mp hoQ_diff) hstep_near_oQ
+  have hproject : ∀ t ∈ I_Q, ∃ u, (min oQ' 0 ≤ u ∧ u ≤ max oQ' 0) ∧
+      Dates.Leg (fun s => eucOpNorm ((F.sec k).returnDeriv (orb s)) ≤ M_sh) K_sh t u := by
+    intro t ht
+    apply Dates.project legO (.refl 0)
+    simpa only [min_self, max_self] using Finset.mem_Icc.mp ht
+  have hqPeak : ∀ t, min oQ' 0 ≤ t → t ≤ max oQ' 0 → h t ≤ h tQ + C_B := by
+    intro t ht ht'
+    have hin := Dates.widen tQ (q := oQ') (t := t) ⟨ht, ht'⟩
+    exact (hshQ_x t hin.1 hin.2).1
   have hQ_dist : ∀ t ∈ I_Q, ((t - oQ').natAbs : ℝ) ≤ ((M_idx + 1 : ℕ) : ℝ) * (5 * D) ^ (4 / 3 : ℝ) := fun t ht => by
-    simp only [I_Q, Finset.mem_Icc] at ht
-    by_cases hbase : min oQ' 0 ≤ t ∧ t ≤ max oQ' 0
-    · let K_D : ℕ := Nat.ceil ((C_B * (4 * D + 2 * C_B)) ^ (5 / 4 : ℝ)) + 1
-      have hmin_K : ∀ s : ℤ, min oQ' 0 ≤ s → s ≤ max oQ' 0 → min (s - oP').natAbs (s - oQ').natAbs ≤ K_D := fun s hs1 hs2 => by
-        have hhs : h s ≤ h tQ + C_B :=
-          (hshQ_x s (by rcases hord_cases with h1 | h2 <;> omega) (by rcases hord_cases with h1 | h2 <;> omega)).1
-        have hxs : x + h s ≤ 4 * D + C_B := by
-          have hDinv : D⁻¹ ≤ D / 32 := by
-            have hD6 : 6 ≤ D := hD_b.2.1
-            have hinv_eq : D * D⁻¹ = 1 := mul_inv_cancel₀ (by linarith only [hD6])
-            nlinarith only [hD6, hinv_eq]
-          have hx_le : x ≤ T.b_edge n ω - (1 / 32 : ℝ) * D := by linarith only [min_le_right x (T.b_edge n ω - x), hmin_x]
-          linarith only [hhs, (abs_le.mp hhtQ).2, hb_lt_2D, hDinv, hx_le]
-        have hend := hend_x_raw s (by rcases hord_cases with h1 | h2 <;> omega) (by rcases hord_cases with h1 | h2 <;> omega)
-        set dm : ℕ := min (s - oP').natAbs (s - oQ').natAbs
-        have hcast : (dm : ℝ) = min ((s - oP').natAbs : ℝ) ((s - oQ').natAbs : ℝ) := by exact_mod_cast (Nat.cast_min _ _)
-        have hrp : (dm : ℝ) ^ (4 / 5 : ℝ) ≤ C_B * (4 * D + 2 * C_B) := by
-          rw [hcast]
-          have h1 : min ((s - oP').natAbs : ℝ) ((s - oQ').natAbs : ℝ) ^ (4 / 5 : ℝ) / C_B ≤ 4 * D + 2 * C_B := by
-            linarith only [hend, hxs]
-          exact ((div_le_iff₀ (by linarith only [hCB1])).mp h1).trans_eq (by ring)
-        have hle : (dm : ℝ) ≤ (C_B * (4 * D + 2 * C_B)) ^ (5 / 4 : ℝ) := by
-          have h1 := Real.rpow_le_rpow (Real.rpow_nonneg (Nat.cast_nonneg dm) _) hrp (by norm_num : (0 : ℝ) ≤ 5 / 4)
-          rwa [← Real.rpow_mul (Nat.cast_nonneg dm), show (4 / 5 : ℝ) * (5 / 4) = 1 by norm_num, Real.rpow_one] at h1
-        exact ((Nat.cast_le (α := ℝ)).mp (hle.trans (Nat.le_ceil _))).trans (Nat.le_succ _)
-      have hd_le := qSide_connected_dist_le
-        (by rcases hord_cases with h1 | h2; exact Or.inl (by omega); exact Or.inr (by omega)) hmin_K t hbase.1 hbase.2
-      have hK_le : (K_D : ℝ) ≤ (C_B * (4 * D + 2 * C_B)) ^ (5 / 4 : ℝ) + 2 := by
-        dsimp [K_D]; push_cast
-        linarith [Nat.ceil_lt_add_one (Real.rpow_nonneg (by positivity : 0 ≤ C_B * (4 * D + 2 * C_B)) (5 / 4 : ℝ))]
-      have hcast_le : ((t - oQ').natAbs : ℝ) ≤ 2 * (K_D : ℝ) + 1 := by exact_mod_cast hd_le
-      linarith only [hcast_le, hK_le, hD_b.2.2.1, Nat.cast_nonneg (α := ℝ) K_sh]
-    · have ht_near : (t - oQ').natAbs ≤ K_sh := by
-        have h1 : -(K_sh : ℤ) ≤ oQ' - oQ ∧ oQ' - oQ ≤ (K_sh : ℤ) := abs_le.mp hoQ_diff; omega
-      have hcast : ((t - oQ').natAbs : ℝ) ≤ (K_sh : ℝ) := by exact_mod_cast ht_near
-      have hnn : 0 ≤ (C_B * (4 * D + 2 * C_B)) ^ (5 / 4 : ℝ) := Real.rpow_nonneg (by positivity) _
-      linarith only [hcast, hnn, hD_b.2.2.1]
+    obtain ⟨u, hu, leg⟩ := hproject t ht
+    refine le_trans (extended_distance hCB1 (by positivity) side.center ?_ hu leg) hD_b.2.2.1
+    intro s hs hs'
+    have hhs := hqPeak s hs hs'
+    have hxs : x + h s ≤ 4 * D + C_B := by
+      have hDinv : D⁻¹ ≤ D / 32 := by
+        have hD6 : 6 ≤ D := hD_b.2.1
+        have hinv_eq : D * D⁻¹ = 1 := mul_inv_cancel₀ (by linarith only [hD6])
+        nlinarith only [hD6, hinv_eq]
+      have hx_le : x ≤ T.b_edge n ω - (1 / 32 : ℝ) * D := by linarith only [min_le_right x (T.b_edge n ω - x), hmin_x]
+      linarith only [hhs, (abs_le.mp hhtQ).2, hb_lt_2D, hDinv, hx_le]
+    have hin := side.full (t := s) ⟨hs, hs'⟩
+    linarith only [hend_x_raw s hin.1 hin.2, hxs]
   have hQ_tr : ∀ i ∈ I_Q, ∀ j ∈ I_Q, eucOpNorm (transferMat (F.sec k).returnDeriv orb i j) ≤ Real.exp (8 * D) := by
     have hH_hi : ∀ t : ℤ, min oQ' 0 ≤ t → t ≤ max oQ' 0 → h t + x ≤ 4 * D - (1 / 32 : ℝ) * D + 1 + C_B := fun t ht1 ht2 => by
-      have hhs : h t ≤ h tQ + C_B :=
-        (hshQ_x t (by rcases hord_cases with h1 | h2 <;> omega) (by rcases hord_cases with h1 | h2 <;> omega)).1
+      have hhs := hqPeak t ht1 ht2
       have hDinv : D⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith only [hD_b.2.1])
       have hx_le : x ≤ T.b_edge n ω - (1 / 32 : ℝ) * D := by linarith only [min_le_right x (T.b_edge n ω - x), hmin_x]
       linarith only [hhs, (abs_le.mp hhtQ).2, hb_lt_2D, hDinv, hx_le]
     have htr_in := htr_bd (F.sec k).returnDeriv orb (fun t => h t + x) e oP' oQ' (min oQ' 0) (max oQ' 0) (-C_B)
       min_le_max (fun t _ => hcons_H t) (fun t _ => hstep_all t)
       (fun t ⟨ht1, ht2⟩ => by
-        have h1 := hend_x_raw t (by rcases hord_cases with h1 | h2 <;> omega) (by rcases hord_cases with h1 | h2 <;> omega)
+        have hin := side.full (t := t) ⟨ht1, ht2⟩
+        have h1 := hend_x_raw t hin.1 hin.2
         simpa [one_mul, add_comm] using h1)
       (fun t ht => hH_ge_negCB t ht.1 ht.2)
     intro i hi j hj
-    simp only [I_Q, Finset.mem_Icc] at hi hj
-    have hK_le : -(K_sh : ℤ) ≤ oQ' - oQ ∧ oQ' - oQ ≤ (K_sh : ℤ) := abs_le.mp hoQ_diff
-    let i' : ℤ := max (min oQ' 0) (min (max oQ' 0) i)
-    let j' : ℤ := max (min oQ' 0) (min (max oQ' 0) j)
-    have hi'_in : i' ∈ Set.Icc (min oQ' 0) (max oQ' 0) := ⟨le_max_left _ _, max_le min_le_max (min_le_left _ _)⟩
-    have hj'_in : j' ∈ Set.Icc (min oQ' 0) (max oQ' 0) := ⟨le_max_left _ _, max_le min_le_max (min_le_left _ _)⟩
+    obtain ⟨i', hi'_in, legI⟩ := hproject i hi
+    obtain ⟨j', hj'_in, legJ⟩ := hproject j hj
     have hin_ij := htr_in i' hi'_in j' hj'_in
     have hin_bd : eucOpNorm (transferMat (F.sec k).returnDeriv orb i' j') ≤
         C_tr * (2 + C_B) ^ C_tr * Real.exp (4 * C_B + 2) * Real.exp (8 * D - (1 / 16 : ℝ) * D) := by
@@ -934,34 +908,30 @@ theorem col_shortOuter_and_peak_perturbation {d_plus d_minus h_mult b : ℝ → 
         _ ≤ C_tr * (2 + C_B) ^ C_tr * Real.exp ((4 * C_B + 2) + (8 * D - (1 / 16 : ℝ) * D)) :=
             mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hexp) (by positivity)
         _ = C_tr * (2 + C_B) ^ C_tr * Real.exp (4 * C_B + 2) * Real.exp (8 * D - (1 / 16 : ℝ) * D) := by
-            rw [Real.exp_add]; ring
-    have hext := eucOpNorm_transferMat_extend hdet_all (u₁ := min oQ' 0) (u₂ := max oQ' 0)
-      (v₁ := min (min oQ oQ') 0) (v₂ := max (max oQ oQ') 0) (K := K_sh) (M_step := M_sh)
-      min_le_max (by omega) (by omega) (by omega) (by omega) hMsh1 (by positivity)
-      (fun t ht => hstep_near_oQ t (by omega)) hi hj hin_bd
+            rw [Real.exp_add, ← mul_assoc]
+    have hext := eucOpNorm_transferMat_extend hdet_all hMsh1 (by positivity) legI legJ hin_bd
     calc eucOpNorm (transferMat (F.sec k).returnDeriv orb i j)
         ≤ C_ext_Q * Real.exp (8 * D - (1 / 16 : ℝ) * D) := by
-          dsimp [C_ext_Q]; linarith only [hext]
+          simpa only [C_ext_Q, mul_assoc] using hext
       _ ≤ Real.exp ((1 / 16 : ℝ) * D) * Real.exp (8 * D - (1 / 16 : ℝ) * D) :=
           mul_le_mul_of_nonneg_right hD_b.2.2.2.2.1 (Real.exp_pos _).le
       _ = Real.exp (8 * D) := by rw [← Real.exp_add]; congr 1; ring
   have hQ_disks := qSide_peak_disks_assemble hCB1 (by linarith only [hD_b.2.1]) hD_b.1 hD_b.2.2.2.1
-    hD_b.2.2.2.2.2.1 hD_b.2.2.2.2.2.2 (Finset.mem_Icc.mp hI_mem.1)
-    (hQ_dist _ (Finset.mem_Icc.mpr ⟨le_rfl, (Finset.mem_Icc.mp hI_mem.1).1.trans (Finset.mem_Icc.mp hI_mem.1).2⟩))
-    (hQ_dist _ (Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp hI_mem.1).1.trans (Finset.mem_Icc.mp hI_mem.1).2, le_rfl⟩))
-    (fun i hi => hQ_tr tQ hI_mem.1 i hi) hdisk_oQ
-  have hord_oa : (oP' < 0 ∧ 0 < tQ ∧ tQ < aQ' ∧ aQ' < oQ') ∨ (oQ' < aQ' ∧ aQ' < tQ ∧ tQ < 0 ∧ 0 < oP') := by
-    rcases hord_cases with h1 | h2
-    · exact Or.inl (by omega)
-    · exact Or.inr (by omega)
+    hD_b.2.2.2.2.2.1 hD_b.2.2.2.2.2.2 (Finset.mem_Icc.mp htQ)
+    (hQ_dist _ (Finset.mem_Icc.mpr ⟨le_rfl, (Finset.mem_Icc.mp htQ).1.trans (Finset.mem_Icc.mp htQ).2⟩))
+    (hQ_dist _ (Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp htQ).1.trans (Finset.mem_Icc.mp htQ).2, le_rfl⟩))
+    (fun i hi => hQ_tr tQ htQ i hi) hdisk_oQ
   obtain ⟨hoa_tr, hoa_disks⟩ := shortOuter_oa_transfer_and_disks hCB1 hCtr1 hMsh1 T.lam_lt_two
     hx_b.2.1 hx_b.1 hx_b.2.2.1 hx_b.2.2.2.1 hx_b.2.2.2.2.1 hx_b.2.2.2.2.2 hord_oa
     (abs_le.mp hoQ_diff) (abs_le.mp haQ_diff) hhoQ hhaQ hdet_all hcons_H hstep_all hstep_near_oQ hstep_near_aQ
     hH_ge_negCB hshQ_x hend_x_raw (fun DR orb H e o₁ o₂ a b m hab => htr_bd DR orb H e o₁ o₂ a b m hab)
-    hdisk_oQ hI_mem.2.2.2.2.2.2.1 hI_mem.2.2.2.2.2.2.2.2.1
-  exact ⟨hI_mem.1, hI_mem.2.1, hI_mem.2.2.1, hI_mem.2.2.2.1, hI_mem.2.2.2.2.1, hI_mem.2.2.2.2.2.1,
-    hI_mem.2.2.2.2.2.2.1, hI_mem.2.2.2.2.2.2.2.1, hI_mem.2.2.2.2.2.2.2.2.1, hI_mem.2.2.2.2.2.2.2.2.2,
-    hQ_tr, hQ_disks, hoa_tr, hoa_disks⟩
+    hdisk_oQ hoA haA
+  refine ⟨htQ, inside ho horders.2, inside ho' side.split, ho, ho', hz,
+    hoA, ?_, haA, ?_, hQ_tr, hQ_disks, hoa_tr, hoa_disks⟩
+  · exact Finset.mem_Icc.mpr
+      ⟨(min_le_left ..).trans (min_le_right ..), (le_max_right ..).trans (le_max_left ..)⟩
+  · exact Finset.mem_Icc.mpr
+      ⟨(min_le_right ..).trans (min_le_right ..), (le_max_right ..).trans (le_max_right ..)⟩
 
 end
 

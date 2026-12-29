@@ -149,8 +149,8 @@ theorem global_motion_at_a_and_N {d_plus d_minus h_mult b : ℝ → ℝ} {C D_pl
   change (if goNeg_out then J_n n - (out_out_raw.idx s_a : ℤ) else J_n n + (out_out_raw.idx s_a : ℤ)) = a_n n at hsa_date
   obtain ⟨_, _, hZin_diff, hZin_real, _, _, _, out_in_raw, hin_last, hZin_eq⟩ := hin
   change out_in_raw.idx (Fin.last out_in_raw.numBlocks) = (J_n n).natAbs at hin_last
-  have hL := hlaw n hn; have hrc := hL.2.2.2.2.2.2.2.2.2 r hr c hc
-  have hcons := hrc.1; have hord := hrc.2.2.1; have hh0 : h 0 = 0 := hcons.1
+  have hL := hlaw n hn; have hrc := hL.cell r hr c hc
+  have hcons := hrc.consistent; have hord := hrc.order; have hh0 : h 0 = 0 := hcons.1
   have hx_pos : 0 < x := by
     have h0 : 0 < Real.log 2 / (15 * deg.κ) * 6 := by have := Real.log_pos one_lt_two; have := deg.hκ_pos; positivity
     linarith only [h0, hpoly.2.2.2.2.2.2.2.2.2.2.1]
@@ -169,13 +169,18 @@ theorem global_motion_at_a_and_N {d_plus d_minus h_mult b : ℝ → ℝ} {C D_pl
       max (J_n n) (o_n n) ≤ max (T.extP_x n r c ω) (T.extQ_x n r c ω) ∧
       min (T.extP_x n r c ω) (T.extQ_x n r c ω) ≤ min (J_n n) 0 ∧
       max (J_n n) 0 ≤ max (T.extP_x n r c ω) (T.extQ_x n r c ω) := by
-    dsimp only [J_n, a_n, o_n, goNeg_out, goNeg_in]
-    rcases Bool.eq_false_or_eq_true isP with hi | hi <;> rcases Bool.eq_false_or_eq_true T.pOnLeft with hpl | hpl <;>
-      simp only [hi, hpl, Bool.not_true, Bool.not_false, Bool.false_eq_true, ↓reduceIte] at hord ⊢ <;> omega
+    have hs := ArmDate.order isP hord
+    have ho := hs.outside
+    have hi := hs.inside
+    simp only [ArmDate.pair_min, ArmDate.pair_max] at ho hi
+    exact ⟨hs.split, hs.inward_sign, ho.1, ho.2, hi⟩
+  obtain ⟨ha, ho, _⟩ := ArmDate.split_order hord_arm.1
+  have ho_eq := ArmDate.endpoint ho
+  have h0_eq := ArmDate.zero hord_arm.2.1
   have hd_pos : 0 < d_n n := by
-    have h1 : 1 / Real.sqrt 2 ≤ d_n n := by dsimp [d_n, J_n, v_n]; cases isP; exact hrc.2.2.2.2.2.2.1; exact hrc.2.2.2.2.2.1
+    have h1 : 1 / Real.sqrt 2 ≤ d_n n := by dsimp [d_n, J_n, v_n]; cases isP; exact hrc.detQ; exact hrc.detP
     linarith [div_pos one_pos (Real.sqrt_pos.mpr zero_lt_two)]
-  have hv1 : norm2 (v_n n) = 1 := by dsimp [v_n]; cases isP; exact hL.2.2.2.2.2.2.1; exact hL.2.2.2.2.2.1
+  have hv1 : norm2 (v_n n) = 1 := by dsimp [v_n]; cases isP; exact hL.axisQ_unit; exact hL.axisP_unit
   have hgerm_n : ∀ t : ℤ, ∃ germFwd germInv : ℂ × ℂ → ℂ × ℂ,
       let Bz := (F.sec k).stepBound (orb t)
       let U_r : Set (ℂ × ℂ) := { ζ | ‖ζ.1‖ ^ 2 + ‖ζ.2‖ ^ 2 < Bz⁻¹ ^ 2 }
@@ -194,7 +199,7 @@ theorem global_motion_at_a_and_N {d_plus d_minus h_mult b : ℝ → ℝ} {C D_pl
   have hret_bd : ∀ t : ℤ, eucOpNorm ((F.sec k).returnDeriv (orb t)) ≤
       (2 * C_B) * (2 + (min (t - T.extP_x n r c ω).natAbs (t - T.extQ_x n r c ω).natAbs : ℝ)) ^ (2 * C_B) := fun t => by
     refine (eucOpNorm_returnDeriv_le_two_mul_stepBound hcons t).trans ?_
-    have hs := (hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 t).1
+    have hs := (hrc.step_bounds t).1
     have hmn : (0 : ℝ) ≤ min ((t - T.extP_x n r c ω).natAbs : ℝ) ((t - T.extQ_x n r c ω).natAbs : ℝ) :=
       le_min (Nat.cast_nonneg _) (Nat.cast_nonneg _)
     have hpow := Real.rpow_le_rpow_of_exponent_le (by linarith only [hmn] : (1 : ℝ) ≤ 2 + min _ _) (by linarith only [hCB0_le, hCB1] : C_B0 ≤ 2 * C_B)
@@ -202,9 +207,9 @@ theorem global_motion_at_a_and_N {d_plus d_minus h_mult b : ℝ → ℝ} {C D_pl
           nlinarith only [hs, hCB0_le, Real.rpow_nonneg (by linarith only [hmn] : (0 : ℝ) ≤ 2 + min _ _) C_B0]
       _ ≤ (2 * C_B) * (2 + min _ _) ^ (2 * C_B) := mul_le_mul_of_nonneg_left hpow (by linarith only [hCB1])
   have hdP_disk : HasScaleTransferDisks F k orb (T.extP_x n r c ω) ((M_idx + 1 : ℕ) : ℝ) C_B :=
-    fun m hm => hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 m (le_trans hCB0_le hm)
+    fun m hm => hrc.outerP_disks m (le_trans hCB0_le hm)
   have hdQ_disk : HasScaleTransferDisks F k orb (T.extQ_x n r c ω) ((M_idx + 1 : ℕ) : ℝ) C_B :=
-    fun m hm => hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 m (le_trans hCB0_le hm)
+    fun m hm => hrc.outerQ_disks m (le_trans hCB0_le hm)
   -- Step 1: Outer subchain shear `[0, s_a]`
   have hD_a := eucCompC_on_deep_boundary_of_out (by rw [← hκ_eq]; exact deg.hκ_pos) hcons ⟨x, fun _ => rfl⟩ hd_pos
     out_out_raw s_a (by
@@ -221,37 +226,32 @@ theorem global_motion_at_a_and_N {d_plus d_minus h_mult b : ℝ → ℝ} {C D_pl
     (by dsimp only; rw [hsa_date, ← hκ_eq]; exact hpoly.2.2.2.2.2.2.2.2.2.2.2.1.trans (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hha_lb deg.hκ_pos.le)))
     hd_pos hcons ⟨x, fun _ => rfl⟩ (fun t _ => hret_bd t)
     (fun t ht => by
-      have ho_eq : (if goNeg_out then J_n n - ((J_n n - o_n n).natAbs : ℤ) else J_n n + ((J_n n - o_n n).natAbs : ℤ)) = o_n n := by
-        rcases Bool.eq_false_or_eq_true goNeg_out with hgn | hgn <;> simp only [hgn, Bool.false_eq_true, ↓reduceIte] at hord_arm ⊢ <;> omega
       simp only [Set.mem_Icc, ho_eq] at ht
       set mt : ℝ := min ((t - T.extP_x n r c ω).natAbs : ℝ) ((t - T.extQ_x n r c ω).natAbs : ℝ)
       have hend : mt ^ (4 / 5 : ℝ) / C_B0 - C_B0 ≤ x + h t :=
-        hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 t (by omega) (by omega)
+        hrc.outer_ends t (hord_arm.2.2.1.trans ht.1) (ht.2.trans hord_arm.2.2.2.1)
       have hdiv : mt ^ (4 / 5 : ℝ) / C_B ≤ mt ^ (4 / 5 : ℝ) / C_B0 :=
         div_le_div_of_nonneg_left (Real.rpow_nonneg (le_min (Nat.cast_nonneg _) (Nat.cast_nonneg _)) _) (by linarith only [hCB0]) hCB0_le
       linarith only [hend, hdiv, hCB0_le])
     (fun j hj l hl => by
       set dj := if goNeg_out then J_n n - (j : ℤ) else J_n n + (j : ℤ)
       set dl := if goNeg_out then J_n n - (l : ℤ) else J_n n + (l : ℤ)
-      have hdj : min (J_n n) (o_n n) ≤ dj ∧ dj ≤ max (J_n n) (o_n n) := by
-        dsimp only [dj]; rcases Bool.eq_false_or_eq_true goNeg_out with hgn | hgn <;> simp only [hgn, Bool.false_eq_true, ↓reduceIte] at hord_arm ⊢ <;> omega
-      have hdl : min (J_n n) dj ≤ dl ∧ dl ≤ max (J_n n) dj := by
-        dsimp only [dj, dl]; rcases Bool.eq_false_or_eq_true goNeg_out with hgn | hgn <;> simp only [hgn, Bool.false_eq_true, ↓reduceIte] <;> omega
-      have hdl_o : min (J_n n) (o_n n) ≤ dl ∧ dl ≤ max (J_n n) (o_n n) := by
-        dsimp only [dl]; rcases Bool.eq_false_or_eq_true goNeg_out with hgn | hgn <;> simp only [hgn, Bool.false_eq_true, ↓reduceIte] at hord_arm ⊢ <;> omega
+      have hdj : min (J_n n) (o_n n) ≤ dj ∧ dj ≤ max (J_n n) (o_n n) := ArmDate.mem ho hj
+      have hdl : min (J_n n) dj ≤ dl ∧ dl ≤ max (J_n n) dj := ArmDate.prefix_mem (J_n n) goNeg_out hl
+      have hdl_o := ArmDate.mem ho (hl.trans hj)
       have hsh : x + h dj ≤ T.lam * (x + h dl) + C_B0 := by
         dsimp only [J_n, o_n] at hdj hdl; cases isP <;> simp only [Bool.false_eq_true, ↓reduceIte] at hdj hdl
-        · exact (hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 dj (by omega) (by omega)).2 dl hdl.1 hdl.2
-        · exact (hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 dj (by omega) (by omega)).2 dl hdl.1 hdl.2
+        · exact (hrc.outerQ_shape dj (ArmDate.outer hdj).1 (ArmDate.outer hdj).2).2 dl hdl.1 hdl.2
+        · exact (hrc.outerP_shape dj (ArmDate.outer hdj).1 (ArmDate.outer hdj).2).2 dl hdl.1 hdl.2
       have hlb : -C_B0 ≤ h dl + x := by
         have hmin_o : h (o_n n) ≤ h dl := by
           dsimp only [J_n, o_n] at hdl_o ⊢; cases isP <;> simp only [Bool.false_eq_true, ↓reduceIte] at hdl_o ⊢
-          · exact hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 dl hdl_o.1 hdl_o.2
-          · exact hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 dl hdl_o.1 hdl_o.2
+          · exact hrc.outerQ_min dl hdl_o.1 hdl_o.2
+          · exact hrc.outerP_min dl hdl_o.1 hdl_o.2
         have hho : |h (o_n n) + x| ≤ C_B0 := by
           dsimp only [o_n]; cases isP
-          · exact hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-          · exact hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+          · exact hrc.outerQ_height
+          · exact hrc.outerP_height
         linarith only [neg_abs_le (h (o_n n) + x), hmin_o, hho]
       nlinarith only [T.lam_ge_one, T.lam_lt_two, hCB0, hCB0_le, hsh, hlb])
     hgerm_n hdP_disk hdQ_disk
@@ -263,7 +263,7 @@ theorem global_motion_at_a_and_N {d_plus d_minus h_mult b : ℝ → ℝ} {C D_pl
   -- Step 2: Inner subchain shear `[0, Fin.last]` with `valleyAltCompC`
   have hu_in_last : (if goNeg_in then J_n n - (out_in_raw.idx (Fin.last out_in_raw.numBlocks) : ℤ)
       else J_n n + (out_in_raw.idx (Fin.last out_in_raw.numBlocks) : ℤ)) = 0 := by
-    rw [hin_last]; rcases Bool.eq_false_or_eq_true goNeg_in with hgn | hgn <;> simp only [hgn, Bool.false_eq_true, ↓reduceIte] at hord_arm ⊢ <;> omega
+    rw [hin_last]; exact h0_eq
   have hD_in := valleyAltCompC_inner_bounds hcons T.lam_lt_two
     (by rw [← hκ_eq]; exact hpoly.2.2.2.2.2.2.2.2.2.2.1) hd_pos.ne' hord_arm.2.1 out_in_raw hin_last
   have hin_data := hsub_in F k orb h (fun t => h t + x / 6) e (T.extP_x n r c ω) (T.extQ_x n r c ω) (J_n n) goNeg_in
@@ -273,41 +273,38 @@ theorem global_motion_at_a_and_N {d_plus d_minus h_mult b : ℝ → ℝ} {C D_pl
     (by dsimp only; rw [hu_in_last, hh0, zero_add, ← hκ_eq]; exact hpoly.2.2.2.2.2.2.2.2.2.2.2.2)
     hd_pos hcons ⟨x / 6, fun _ => rfl⟩ (fun t _ => hret_bd t)
     (fun t ht => by
-      have h0_eq : (if goNeg_in then J_n n - ((J_n n).natAbs : ℤ) else J_n n + ((J_n n).natAbs : ℤ)) = 0 := by
-        rcases Bool.eq_false_or_eq_true goNeg_in with hgn | hgn <;> simp only [hgn, Bool.false_eq_true, ↓reduceIte] at hord_arm ⊢ <;> omega
       simp only [Set.mem_Icc, h0_eq] at ht
       set mt : ℝ := min ((t - T.extP_x n r c ω).natAbs : ℝ) ((t - T.extQ_x n r c ω).natAbs : ℝ)
       have hend : mt ^ (4 / 5 : ℝ) / C_B0 - C_B0 ≤ x + h t :=
-        hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 t (by omega) (by omega)
+        hrc.outer_ends t (hord_arm.2.2.2.2.1.trans ht.1) (ht.2.trans hord_arm.2.2.2.2.2)
       have hdiv : mt ^ (4 / 5 : ℝ) / C_B ≤ mt ^ (4 / 5 : ℝ) / C_B0 :=
         div_le_div_of_nonneg_left (Real.rpow_nonneg (le_min (Nat.cast_nonneg _) (Nat.cast_nonneg _)) _) (by linarith only [hCB0]) hCB0_le
       have hnn : 0 ≤ h t := by
+        rw [min_comm, max_comm] at ht
         dsimp only [J_n] at ht; cases isP <;> simp only [Bool.false_eq_true, ↓reduceIte] at ht
-        · exact (hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 t (by omega) (by omega)).1
-        · exact (hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 t (by omega) (by omega)).1
+        · exact (hrc.inwardQ t ht.1 ht.2).1
+        · exact (hrc.inwardP t ht.1 ht.2).1
       linarith only [hend, hdiv, hCB0_le, hnn])
     (fun j hj l hl => by
       set dj := if goNeg_in then J_n n - (j : ℤ) else J_n n + (j : ℤ)
       set dl := if goNeg_in then J_n n - (l : ℤ) else J_n n + (l : ℤ)
-      have hdj : min 0 (J_n n) ≤ dj ∧ dj ≤ max 0 (J_n n) := by
-        dsimp only [dj]; rcases Bool.eq_false_or_eq_true goNeg_in with hgn | hgn <;> simp only [hgn, Bool.false_eq_true, ↓reduceIte] at hord_arm ⊢ <;> omega
-      have hdl : min (J_n n) dj ≤ dl ∧ dl ≤ max (J_n n) dj := by
-        dsimp only [dj, dl]; rcases Bool.eq_false_or_eq_true goNeg_in with hgn | hgn <;> simp only [hgn, Bool.false_eq_true, ↓reduceIte] <;> omega
+      have hdj : min 0 (J_n n) ≤ dj ∧ dj ≤ max 0 (J_n n) := ArmDate.mem_zero hord_arm.2.1 hj
+      have hdl : min (J_n n) dj ≤ dl ∧ dl ≤ max (J_n n) dj := ArmDate.prefix_mem (J_n n) goNeg_in hl
       have hsh_in : h dj ≤ 2 * h dl + x / 12 + C_B := by
         dsimp only [J_n] at hdj hdl; cases isP <;> simp only [Bool.false_eq_true, ↓reduceIte] at hdj hdl
         · have h1 : h dj ≤ 2 * h dl + x / 12 + C_B0 :=
-            (hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 dj hdj.1 hdj.2).2 dl hdl.1 hdl.2
+            (hrc.inwardQ dj hdj.1 hdj.2).2 dl hdl.1 hdl.2
           linarith only [h1, hCB0_le]
         · have h1 : h dj ≤ 2 * h dl + x / 12 + C_B0 :=
-            (hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 dj hdj.1 hdj.2).2 dl hdl.1 hdl.2
+            (hrc.inwardP dj hdj.1 hdj.2).2 dl hdl.1 hdl.2
           linarith only [h1, hCB0_le]
       have hsh_out : x + h dj ≤ T.lam * (x + h dl) + C_B := by
         dsimp only [J_n] at hdj hdl; cases isP <;> simp only [Bool.false_eq_true, ↓reduceIte] at hdj hdl
         · have h1 : x + h dj ≤ T.lam * (x + h dl) + C_B0 :=
-            (hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 dj (by omega) (by omega)).2 dl hdl.1 hdl.2
+            (hrc.outerQ_shape dj ((min_le_left ..).trans hdj.1) (hdj.2.trans (le_max_left ..))).2 dl hdl.1 hdl.2
           linarith only [h1, hCB0_le]
         · have h1 : x + h dj ≤ T.lam * (x + h dl) + C_B0 :=
-            (hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 dj (by omega) (by omega)).2 dl hdl.1 hdl.2
+            (hrc.outerP_shape dj ((min_le_left ..).trans hdj.1) (hdj.2.trans (le_max_left ..))).2 dl hdl.1 hdl.2
           linarith only [h1, hCB0_le]
       exact (inner_arm_unified_shape_bound (x := x) (m := h dl + x / 6) (H_i := h dj + x / 6) (C := C_B)
         T.lam_ge_one T.lam_lt_two hx_pos.le (by linarith only [hsh_in]) (by linarith only [hsh_out])).1)
@@ -320,19 +317,20 @@ theorem global_motion_at_a_and_N {d_plus d_minus h_mult b : ℝ → ℝ} {C D_pl
   -- Step 3: Assemble via `global_a_and_N_assemble`
   have hsa_ne0 : s_a.val ≠ 0 := by
     intro h0; have : out_out_raw.idx s_a = 0 := by rw [show s_a = 0 from Fin.ext h0, out_out_raw.idx_zero]
-    rw [hsa_idx] at this; rcases Bool.eq_false_or_eq_true goNeg_out with hgn | hgn <;> simp only [hgn, Bool.false_eq_true, ↓reduceIte] at hord_arm <;> omega
+    exact ArmDate.nonzero ha (hsa_idx.symm.trans this)
   have hlast_ne0 : out_in_raw.numBlocks ≠ 0 := by
     intro h0; have : out_in_raw.idx (Fin.last out_in_raw.numBlocks) = 0 := by
       rw [show Fin.last out_in_raw.numBlocks = 0 from Fin.ext (by simpa using h0), out_in_raw.idx_zero]
-    rw [hin_last] at this; rcases Bool.eq_false_or_eq_true goNeg_in with hgn | hgn <;> simp only [hgn, Bool.false_eq_true, ↓reduceIte] at hord_arm <;> omega
+    apply ArmDate.nonzero (a := 0) hord_arm.2.1
+    rw [sub_zero, ← hin_last, this]
   have hH_in_nn : ∀ t : ℤ, min 0 (J_n n) ≤ t → t ≤ max 0 (J_n n) → 0 ≤ h t := fun t ht1 ht2 => by
     dsimp only [J_n] at ht1 ht2; cases isP <;> simp only [Bool.false_eq_true, ↓reduceIte] at ht1 ht2
-    · exact (hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 t ht1 ht2).1
-    · exact (hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 t ht1 ht2).1
+    · exact (hrc.inwardQ t ht1 ht2).1
+    · exact (hrc.inwardP t ht1 ht2).1
   have hH_out_min : ∀ t : ℤ, min (J_n n) (a_n n) ≤ t → t ≤ max (J_n n) (a_n n) → h (a_n n) ≤ h t := fun t ht1 ht2 => by
     dsimp only [J_n, a_n] at ht1 ht2 ⊢; cases isP <;> simp only [Bool.false_eq_true, ↓reduceIte] at ht1 ht2 ⊢
-    · exact hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 t ht1 ht2
-    · exact hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 t ht1 ht2
+    · exact hrc.innerQ_min t ht1 ht2
+    · exact hrc.innerP_min t ht1 ht2
   obtain ⟨L_aJ, L_Jz, U_az, hass⟩ := global_a_and_N_assemble deg out_out_raw s_a out_in_raw hcons
     hCtr_out1 hCB1 hMcut_out2 hd_pos hv1 hsa_idx hsa_date hin_last hu_in_last hord_arm.1 hord_arm.2.1
     hha_lb hha_ub hH_out_min hH_in_nn

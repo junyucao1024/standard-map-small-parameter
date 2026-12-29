@@ -941,13 +941,14 @@ lemma lambda_X_pointwise_assemble {d_plus d_minus h_mult b : ℝ → ℝ} {C lam
     (by
       have hle1 := out_X.idx_strictMono.monotone (show s_sh ≤ Fin.last out_X.numBlocks from Fin.le_last _)
       have hle2 := out_X.idx_le (Fin.last out_X.numBlocks)
-      cases goNeg_out <;> simp only [u_sh, inwardDate, Bool.false_eq_true, ↓reduceIte] at hord_out hu_last_eq ⊢ <;> omega)
+      -- Keep the dependent arm data fixed when choosing the orientation.
+      rcases Bool.eq_false_or_eq_true goNeg_out with hg | hg <;>
+        simp only [u_sh, inwardDate, hg, Bool.false_eq_true, ↓reduceIte] at hord_out hu_last_eq ⊢ <;> omega)
     (fun i hi => hγ.2.2.1 i hi w) (fun j hj => hγ.2.2.2.1 j hj w) rfl (hUmid_pt w hw_b2).1
-    (by
-      cases goNeg_out <;> simp only [L_deep, u_sh, Bool.false_eq_true, ↓reduceIte] at hrel_deep ⊢
-      · exact hrel_deep
-      · exact hrel_deep)
-    (by cases goNeg_out <;> exact hrel_term) hdet_Ja
+    hrel_deep (by
+      rcases Bool.eq_false_or_eq_true goNeg_out with hg | hg <;>
+        simp only [L_term, u_last, hg, Bool.false_eq_true, ↓reduceIte] at hrel_term ⊢ <;>
+        exact hrel_term) hdet_Ja
   have hchain_Jz : if goNeg_in then
         (blockCompCLM (fun s => fderiv ℂ (centeredSectionLiftStep F k (orb (s : ℤ)))
           (out_in.u_arm (s : ℤ) ((s_X : ℂ) * w))) J.toNat).comp (L_Jz_X w) = ContinuousLinearMap.id ℂ (ℂ × ℂ)

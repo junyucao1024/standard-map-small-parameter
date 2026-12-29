@@ -3,8 +3,7 @@ module
 public import SmallParameterStandardMap.Defs
 public import Mathlib.Algebra.Order.Star.Real
 public import Mathlib.Algebra.Ring.IsFormallyReal
-public import Mathlib.RingTheory.Etale.Weakly
-public import Mathlib.RingTheory.Flat.TorsionFree
+public import Mathlib.Algebra.Module.Torsion.Field
 
 @[expose] public section
 

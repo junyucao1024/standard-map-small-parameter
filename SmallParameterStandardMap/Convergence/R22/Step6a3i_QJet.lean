@@ -194,7 +194,8 @@ lemma qJet_velocity (hks_pos : ∀ n, 0 < ks n) (hks_lim : Tendsto ks atTop (�
   filter_upwards [anc.hmain_ev,jetParam_mem hω hidx hm1 hmM em,
     qPeak_disks hks_pos hks_lim hω hidx hmM em,
     qJet_transport_germ hks_pos hks_lim hω hidx hmM em] with n hm ht hd hg
-  obtain ⟨hR,_,_,_,hY,_⟩ := hm
+  have hR := hm.radius
+  have hY := hm.arc_diff
   have hmem : (jetParam em n : ℂ) ∈ ball (0 : ℂ) (Real.exp (deg.c_disk * T.x_off n ω)) := by
     rw [mem_ball,dist_zero_right,Complex.norm_real,Real.norm_eq_abs]
     linarith only [ht,hR]

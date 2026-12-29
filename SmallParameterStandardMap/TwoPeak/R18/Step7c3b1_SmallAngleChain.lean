@@ -10,7 +10,7 @@ public import SmallParameterStandardMap.TwoPeak.R18.Step7c3a3_ExceptionalBlock
 Proves `hasArmBlockChain_of_small_angle`: on a `BaseGoodPairSet` saturated lower pair
 `p = lowerPairMap SL q` with `|σ| ≤ exp(-η b₀)` (`0 < η < 1/20`), `(1 - η/4) b₀ < q.2 < (1 - η/8) b₀`,
 `HasSideShape7a`, `N_{1, D}(p) = N_{a, D}(p) = 1`, `N_{a, (d, D]}(p) = 0`, and `b₀` above the
-angle/cutoff threshold, BOTH arms admit a `HasArmBlockChain` at rate `κ`:
+angle/cutoff threshold, BOTH arms have a `HasArmBlockChain` at rate `κ`:
 - The non-`z` arm lies entirely in the `P`-piece and uses greedy ordinary blocks.
 - The `z`-arm stitches a greedy prefix `iP → z_pre` (`|h_{z_pre} - b₀/4| ≤ η b₀ / 20`), ONE
   exceptional block `z_pre → r1` via `exceptional_block_norm_of_small_angle`, and a greedy suffix
@@ -24,6 +24,21 @@ open scoped ENNReal BigOperators Topology Matrix
 
 noncomputable section
 
+-- Once a monotone chain leaves its initial point, the endpoint fixes
+-- its direction. This also applies after appending the exceptional block.
+private lemma directions_of_endpoint {n a b : ℕ} {f : Fin (n + 1) → ℕ}
+    (hf : (∀ k : Fin n, f k.castSucc ≤ f k.succ) ∨ (∀ k : Fin n, f k.succ ≤ f k.castSucc))
+    (h₀ : f 0 = a) (hc : inSeg a b (f (Fin.last n))) (hne : f (Fin.last n) ≠ a) :
+    (b ≤ a → ∀ k : Fin n, f k.succ ≤ f k.castSucc) ∧
+    (a ≤ b → ∀ k : Fin n, f k.castSucc ≤ f k.succ) := by
+  subst a
+  constructor
+  · intro hb
+    exact hf.resolve_left fun hi => hne (le_antisymm (hc.desc hb).2
+      ((Fin.monotone_iff_le_succ.mpr hi) (Fin.zero_le _)))
+  · intro hb
+    exact hf.resolve_right fun hd => hne (le_antisymm
+      ((Fin.antitone_iff_succ_le.mpr hd) (Fin.zero_le _)) (hc.asc hb).1)
 /-- Helper 1: `b₀ ≤ SL.H q.1 (valleyPDate)` whenever both side drops are `≥ 2`. -/
 private lemma b0_le_H_valleyPDate {d_plus d_minus h_mult b : ℝ → ℝ} {C C₂ k_s : ℝ}
     {F : ReturnGeomFamily d_plus d_minus h_mult b C}
@@ -201,7 +216,7 @@ private lemma exists_r0_first_on_P_side {d_plus d_minus h_mult b : ℝ → ℝ} 
 
 /-- **Small-angle arm block chain (`R12` L143–159)**: under `|σ| ≤ exp(-η b₀)`, `(1 - η/4) b₀ < q.2 < (1 - η/8) b₀`,
 `HasSideShape7a`, `N_{1, D}(p) = N_{a, D}(p) = 1`, `N_{a, (d, D]}(p) = 0`, and `b₀` above threshold,
-BOTH arms of `p = lowerPairMap SL q` admit a `HasArmBlockChain` at rate `ctx.κ`. -/
+BOTH arms of `p = lowerPairMap SL q` have a `HasArmBlockChain` at rate `ctx.κ`. -/
 theorem hasArmBlockChain_of_small_angle {d_plus d_minus h_mult b : ℝ → ℝ} {C M₀ M_area C₁ C₂ k_s : ℝ}
     {F : ReturnGeomFamily d_plus d_minus h_mult b C}
     {SD : SectionStageData h_mult b C F M₀ M_area C₁ C₂ k_s}
@@ -266,10 +281,10 @@ theorem hasArmBlockChain_of_small_angle {d_plus d_minus h_mult b : ℝ → ℝ} 
   have hpos_int : ∀ i : ℕ, i ≤ lag → 0 < ctx.Δ i → 1 ≤ i ∧ i < lag := fun i hil hΔ => by
     rw [hΔ_eq] at hΔ
     have h1 : 1 ≤ i := by
-      by_contra h0; have hi0 : i = 0 := by omega
+      by_contra h0; have hi0 : i = 0 := Nat.eq_zero_of_not_pos h0
       rw [hi0, Nat.cast_zero, SL.H_zero] at hΔ; linarith only [hΔ, hfp.2.1]
     have h2 : i < lag := by
-      by_contra hge; have heq : i = lag := by omega
+      by_contra hge; have heq : i = lag := le_antisymm hil (le_of_not_gt hge)
       rw [heq] at hΔ; linarith only [hΔ, hfp.2.2.1]
     exact ⟨h1, h2⟩
   have hdirQ : dirQ = -1 ∨ dirQ = 1 := valleyQDir_eq_neg_one_or_one _ _
@@ -290,19 +305,19 @@ theorem hasArmBlockChain_of_small_angle {d_plus d_minus h_mult b : ℝ → ℝ} 
       refine ordinary_block_norm_of_shape SL hctx_orb hctx_H (hctx_CB ▸ hCB) hstep_ctx hd_nn hκ_quarter hlam_le
         (hctx_CB ▸ hmcut_ge) haj hcj hcut hdrop hfirst fun i hi hic => ?_
       rw [hΔ_eq, hΔ_eq]
-      have hi_l : inSeg iP l i := by dsimp only [inSeg] at ha_l hc_l hi ⊢; omega
+      have hi_l := ha_l.sub hc_l hi
       have hab := ha_bet i hi
       rcases valleyPDir_eq_neg_one_or_one (SL.H q.1) q.1.2.2 with hP | hP
       · have hiP_eq : iP = l - (sidePeakDate (SL.H q.1) q.1.2.2 (-1)).natAbs := by
           rw [hiP_def, hP]; simp
         have hlt : iP < l := by rw [hiP_eq]; exact hpk.2.2.1.2.1
-        have hi_le : i ≤ l := by dsimp only [inSeg] at hi_l; omega
+        have hi_le := (hi_l.asc hlt.le).2
         rw [← hiP_eq] at hsh
         exact hsh.1 i (hint i hi hic).1 hi_le a' hab.1 hab.2
       · have hiP_eq : iP = l + (sidePeakDate (SL.H q.1) q.1.2.2 1).natAbs := by
           rw [hiP_def, hP]; simp [show (1 : ℤ) ≠ -1 by decide]
         have hgt : l < iP := by rw [hiP_eq]; exact hpk.2.2.2.1.1
-        have hi_ge : l ≤ i := by dsimp only [inSeg] at hi_l; omega
+        have hi_ge := (hi_l.desc hgt.le).1
         rw [← hiP_eq] at hsh
         exact hsh.2 i hi_ge (hint i hi hic).2 a' hab.1 hab.2
   -- Split into the non-`z` arm (pure `P`-piece) and the `z`-arm (`P`-prefix + exceptional + `Q`-suffix)!
@@ -316,15 +331,16 @@ theorem hasArmBlockChain_of_small_angle {d_plus d_minus h_mult b : ℝ → ℝ} 
     have hij : i ≤ lag := hctx_j ▸ (hi.2.trans (max_le haj hcj))
     have hΔi_pos : 0 < ctx.Δ i := by linarith only [ctx.M_cut_ge_two, hcut, hfirst i hi hic]
     have hint := hpos_int i hij hΔi_pos
-    have ha_bet : inSeg iP i a' := by rw [← hctx_p]; dsimp only [inSeg] at ha hc hi ⊢; omega
+    have hi_b := inSeg_sub_of_mem_Icc hc hi
+    have ha_bet : inSeg iP i a' := hctx_p ▸ ha.between hi_b
+    have hi_arm : inSeg iP b_end i := hctx_p ▸ inSeg_trans_right ha hi_b
     rw [hΔ_eq, hΔ_eq]
     rcases hnonZ with ⟨hisL, hQ1⟩ | ⟨hisF, hQm1⟩
     · have hPm1 : valleyPDir (SL.H q.1) q.1.2.2 = -1 := by rw [hdirP, hQ1]
       have hiP_eq : iP = l - (sidePeakDate (SL.H q.1) q.1.2.2 (-1)).natAbs := by rw [hiP_def, hPm1]; simp
       have hiP_lt : iP < l := by rw [hiP_eq]; exact hpk.2.2.1.2.1
       have hb0 : b_end = 0 := by simp [b_end, hisL]
-      have hi_le : i ≤ l := by
-        rw [hb0, hctx_p] at ha; rw [hb0] at hc; dsimp only [inSeg] at ha hc hi; omega
+      have hi_le : i ≤ l := hi_arm.2.trans (max_le hiP_lt.le (hb0 ▸ Nat.zero_le _))
       rw [← hiP_eq] at hsh
       exact hsh.1 i hint.1 hi_le a' ha_bet.1 ha_bet.2
     · have hP1 : valleyPDir (SL.H q.1) q.1.2.2 = 1 := by rw [hdirP, hQm1]; norm_num
@@ -332,8 +348,7 @@ theorem hasArmBlockChain_of_small_angle {d_plus d_minus h_mult b : ℝ → ℝ} 
         rw [hiP_def, hP1]; simp [show (1 : ℤ) ≠ -1 by decide]
       have hiP_gt : l < iP := by rw [hiP_eq]; exact hpk.2.2.2.1.1
       have hblag : b_end = lag := by simp [b_end, hisF, hctx_j]
-      have hi_ge : l ≤ i := by
-        rw [hblag, hctx_p] at ha; rw [hblag] at hc; dsimp only [inSeg] at ha hc hi; omega
+      have hi_ge : l ≤ i := (le_min hiP_gt.le (by rw [hblag, hlag_eq]; exact Nat.le_add_right ..)).trans hi_arm.1
       rw [← hiP_eq] at hsh
       exact hsh.2 i hi_ge hint.2 a' ha_bet.1 ha_bet.2
   · -- Case 2: `z`-arm (`(isLeft = true ∧ dirQ = -1) ∨ (isLeft = false ∧ dirQ = 1)`).
@@ -344,7 +359,8 @@ theorem hasArmBlockChain_of_small_angle {d_plus d_minus h_mult b : ℝ → ℝ} 
         (dirQ = 1 → b_end = lag ∧ iP < l ∧ l < r1 ∧ r1 ≤ lag) := by
       constructor
       · intro hQ
-        have hisL : isLeft = true := by rcases hzArm with ⟨h, _⟩ | ⟨_, h⟩; exact h; omega
+        have hisL : isLeft = true := hzArm.elim And.left fun h =>
+          False.elim ((by decide : (-1 : ℤ) ≠ 1) (hQ.symm.trans h.2))
         have hP1 : valleyPDir (SL.H q.1) q.1.2.2 = 1 := by rw [hdirP, hQ]; norm_num
         have hiP_gt : l < iP := by rw [hiP_def, hP1]; simp only [show (1 : ℤ) ≠ -1 by decide, ↓reduceIte]; exact hpk.2.2.2.1.1
         have hiP_lag : iP ≤ lag := by rw [hiP_def, hP1]; simp only [show (1 : ℤ) ≠ -1 by decide, ↓reduceIte]; exact hpk.2.2.2.1.2.1.le
@@ -352,12 +368,15 @@ theorem hasArmBlockChain_of_small_angle {d_plus d_minus h_mult b : ℝ → ℝ} 
         have hdQl : dQ ≤ l := by simpa only [dQ, hQ] using hpk.1.2
         exact ⟨by simp [b_end, hisL], by rw [hr1_val]; omega, hiP_gt, hiP_lag⟩
       · intro hQ
-        have hisF : isLeft = false := by rcases hzArm with ⟨_, h⟩ | ⟨h, _⟩; omega; exact h
+        have hisF : isLeft = false := hzArm.elim (fun h =>
+          False.elim ((by decide : (-1 : ℤ) ≠ 1) (h.2.symm.trans hQ))) And.left
         have hPm1 : valleyPDir (SL.H q.1) q.1.2.2 = -1 := by rw [hdirP, hQ]
         have hiP_lt : iP < l := by rw [hiP_def, hPm1]; simp only [↓reduceIte]; exact hpk.2.2.1.2.1
         have hr1_val : r1 = l + dQ := by dsimp only [r1]; rw [hQ]; simp [show (1 : ℤ) ≠ -1 by decide]
         have hdQr : dQ ≤ firstDropSide (SL.H q.1) 1 q.2 := by simpa only [dQ, hQ] using hpk.2.1.2
-        exact ⟨by simp [b_end, hisF, hctx_j], hiP_lt, by rw [hr1_val]; omega, by rw [hr1_val, hlag_eq]; omega⟩
+        exact ⟨by simp [b_end, hisF, hctx_j], hiP_lt,
+          by rw [hr1_val]; exact Nat.lt_add_of_pos_right (lt_of_lt_of_le (by decide) hdQ_bounds.1),
+          by rw [hr1_val, hlag_eq]; exact Nat.add_le_add_left hdQr l⟩
     have hb_ang : angleBlockCutoff C_B (unifTriConst F M₀ M_area C₁ C₂ C_B) η ≤ b₀ := (le_max_left _ _).trans hb_ge
     have hb_cut : 2 * ctx.M_cut + 20 ≤ b₀ := (le_max_right _ _).trans hb_ge
     have hb20 : 20 ≤ b₀ := by unfold angleBlockCutoff at hb_ang; exact (le_max_left _ _).trans ((le_max_left _ _).trans hb_ang)
@@ -371,23 +390,21 @@ theorem hasArmBlockChain_of_small_angle {d_plus d_minus h_mult b : ℝ → ℝ} 
     have hr0f_lo : b₀ / 4 - (η / 25) * b₀ < SL.H q.1 ((r0_f : ℤ) - (l : ℤ)) := hr0f_lo0
     have hr0f_hi : SL.H q.1 ((r0_f : ℤ) - (l : ℤ)) ≤ b₀ / 4 := hr0f_hi0
     have hr0f_min : ∀ t : ℕ, inSeg iP r0_f t → SL.H q.1 ((r0_f : ℤ) - (l : ℤ)) ≤ SL.H q.1 ((t : ℤ) - (l : ℤ)) := hr0f_min0
-    have hr0f_j : r0_f ≤ ctx.j := by
-      rw [hctx_j]; rcases hdirQ with hQ | hQ
-      · obtain ⟨_, _, hliP, hiPlag⟩ := horder.1 hQ; dsimp only [inSeg] at hr0f_seg; omega
-      · obtain ⟨_, hiPl, hlr1, hr1lag⟩ := horder.2 hQ; dsimp only [inSeg] at hr0f_seg; omega
+    have hr0f_j : r0_f ≤ ctx.j := hr0f_seg.2.trans
+      (max_le (hctx_p ▸ ctx.hpj) (by rw [hctx_j, hlag_eq]; exact Nat.le_add_right ..))
     obtain ⟨ch_pre, hdec_pre, hinc_pre, hseg_pre, hstop_pre⟩ :=
       exists_greedy_largeBlockChain ctx (b_end := r0_f) hr0f_j le_rfl fun a' c' ha hc _ hcut hdrop hfirst => by
         rw [hctx_p] at ha
         have haj : a' ≤ ctx.j := ha.2.trans (max_le (hctx_p ▸ ctx.hpj) hr0f_j)
         have hcj : c' ≤ ctx.j := hc.2.trans (max_le haj hr0f_j)
-        have ha_l : inSeg iP l a' := by dsimp only [inSeg] at hr0f_seg ha ⊢; omega
-        have hc_l : inSeg iP l c' := by dsimp only [inSeg] at hr0f_seg ha hc ⊢; omega
+        have ha_l := inSeg_sub_of_mem_Icc hr0f_seg ha
+        have hc_l := inSeg_sub_of_mem_Icc hr0f_seg (inSeg_trans_right ha hc)
         exact hP_pos_shape a' c' haj hcj ha_l hc_l
           (fun i hi hic => hpos_int i (hctx_j ▸ (hi.2.trans (max_le haj hcj))) (by linarith only [ctx.M_cut_ge_two, hcut, hfirst i hi hic]))
-          hcut hdrop hfirst (fun i hi => by dsimp only [inSeg] at ha hc hi ⊢; omega)
+          hcut hdrop hfirst (fun i hi => ha.between (inSeg_sub_of_mem_Icc hc hi))
     set z_pre : ℕ := ch_pre.b (Fin.last ch_pre.K)
     have hzpre_r0f : inSeg iP r0_f z_pre := hctx_p ▸ hseg_pre
-    have hzpre_l : inSeg iP l z_pre := by dsimp only [inSeg] at hr0f_seg hzpre_r0f ⊢; omega
+    have hzpre_l := inSeg_sub_of_mem_Icc hr0f_seg hzpre_r0f
     have hHzpre_ge : SL.H q.1 ((r0_f : ℤ) - (l : ℤ)) ≤ SL.H q.1 ((z_pre : ℤ) - (l : ℤ)) := hr0f_min z_pre hzpre_r0f
     have hΔzpre_gt_cut : ctx.M_cut < ctx.Δ z_pre := by
       have hx_lo' : b₀ - (η * b₀) / 4 < q.2 := by linarith only [hx_lo]
@@ -407,19 +424,20 @@ theorem hasArmBlockChain_of_small_angle {d_plus d_minus h_mult b : ℝ → ℝ} 
     -- Step 2b: Append ONE exceptional block `z_pre → r1`!
     have hr1_j : r1 ≤ ctx.j := by
       rw [hctx_j]; rcases hdirQ with hQ | hQ
-      · obtain ⟨_, hr1l, hliP, hiPlag⟩ := horder.1 hQ; omega
+      · obtain ⟨_, hr1l, hliP, hiPlag⟩ := horder.1 hQ
+        exact hr1l.le.trans (hliP.le.trans hiPlag)
       · exact (horder.2 hQ).2.2.2
     have hmono_mid : ((∀ k : Fin ch_pre.K, ch_pre.b k.castSucc ≤ ch_pre.b k.succ) ∧ z_pre ≤ r1) ∨
         ((∀ k : Fin ch_pre.K, ch_pre.b k.succ ≤ ch_pre.b k.castSucc) ∧ r1 ≤ z_pre) := by
       rcases hdirQ with hQ | hQ
       · obtain ⟨_, hr1l, hliP, _⟩ := horder.1 hQ
-        have hr0f_le_iP : r0_f ≤ ctx.p := by rw [hctx_p]; dsimp only [inSeg] at hr0f_seg; omega
-        exact Or.inr ⟨hdec_pre hr0f_le_iP, by dsimp only [inSeg] at hzpre_l; omega⟩
+        exact Or.inr ⟨hdec_pre (hctx_p.symm ▸ (hr0f_seg.desc hliP.le).2),
+          hr1l.le.trans (hzpre_l.desc hliP.le).1⟩
       · obtain ⟨_, hiPl, hlr1, _⟩ := horder.2 hQ
-        have hiP_le_r0f : ctx.p ≤ r0_f := by rw [hctx_p]; dsimp only [inSeg] at hr0f_seg; omega
-        exact Or.inl ⟨hinc_pre hiP_le_r0f, by dsimp only [inSeg] at hzpre_l; omega⟩
+        exact Or.inl ⟨hinc_pre (hctx_p.symm ▸ (hr0f_seg.asc hiPl.le).1),
+          (hzpre_l.asc hiPl.le).2.trans hlr1.le⟩
     have hr1_H_le0 : SL.H q.1 ((r1 : ℤ) - (l : ℤ)) ≤ 0 := by
-      have hfd := firstLowerDist_spec (rfl : firstLowerDist (SL.H q.1) q.1.2.2 dirQ = dQ) (by omega)
+      have hfd := firstLowerDist_spec (rfl : firstLowerDist (SL.H q.1) q.1.2.2 dirQ = dQ) (le_trans (by decide) hdQ_bounds.1)
       have hr1_rel : (r1 : ℤ) - (l : ℤ) = dirQ * (dQ : ℤ) := by
         rcases hdirQ with hQ | hQ
         · have hdQl : dQ ≤ l := by simpa only [dQ, hQ] using hpk.1.2
@@ -432,13 +450,7 @@ theorem hasArmBlockChain_of_small_angle {d_plus d_minus h_mult b : ℝ → ℝ} 
       by_cases hir1 : i = r1
       · rw [hir1]
       · have hHi_nn : 0 ≤ SL.H q.1 ((i : ℤ) - (l : ℤ)) := by
-          have hl_bet : inSeg iP r1 l := by
-            rcases hdirQ with hQ | hQ
-            · obtain ⟨_, hr1l, hliP, _⟩ := horder.1 hQ; dsimp only [inSeg]; omega
-            · obtain ⟨_, hiPl, hlr1, _⟩ := horder.2 hQ; dsimp only [inSeg]; omega
-          have hsplit : inSeg iP l i ∨ (inSeg l r1 i ∧ i ≠ r1) := by
-            dsimp only [inSeg] at hi hl_bet ⊢; omega
-          rcases hsplit with hiP_side | ⟨hiQ_side, hiQ_ne⟩
+          rcases hi.split_at l with hiP_side | hiQ_side
           · have hdirP_or : valleyPDir (SL.H q.1) q.1.2.2 = -1 ∨ valleyPDir (SL.H q.1) q.1.2.2 = 1 :=
               valleyPDir_eq_neg_one_or_one _ _
             have hdP2 : 2 ≤ firstLowerDist (SL.H q.1) q.1.2.2 (valleyPDir (SL.H q.1) q.1.2.2) := by
@@ -453,19 +465,23 @@ theorem hasArmBlockChain_of_small_angle {d_plus d_minus h_mult b : ℝ → ℝ} 
               · have hiP_v : iP = l - sP := by
                   rw [hiP_def, hP]; simp only [↓reduceIte]
                   rw [show (sidePeakDate (SL.H q.1) q.1.2.2 (-1)).natAbs = sP by simpa [hP] using hsP_nat]
-                rw [hiP_v] at hiP_side; dsimp only [inSeg] at hiP_side; exact ⟨by rw [hP]; omega, by omega⟩
+                rw [hiP_v] at hiP_side
+                exact ⟨by rw [hP]; exact (left_offset hiP_side).1, (left_offset hiP_side).2.trans_lt hsPlt⟩
               · have hiP_v : iP = l + sP := by
                   rw [hiP_def, hP]; simp only [show (1 : ℤ) ≠ -1 by decide, ↓reduceIte]
                   rw [show (sidePeakDate (SL.H q.1) q.1.2.2 1).natAbs = sP by simpa [hP] using hsP_nat]
-                rw [hiP_v] at hiP_side; dsimp only [inSeg] at hiP_side; exact ⟨by rw [hP]; omega, by omega⟩
+                rw [hiP_v] at hiP_side
+                exact ⟨by rw [hP]; exact (right_offset hiP_side).1, (right_offset hiP_side).2.trans_lt hsPlt⟩
             rw [hi_eq.1]; exact side_height_nonneg SL hdP2 hi_eq.2
           · have hi_eq : (i : ℤ) - (l : ℤ) = dirQ * (((i : ℤ) - (l : ℤ)).natAbs : ℤ) ∧
                 ((i : ℤ) - (l : ℤ)).natAbs < dQ := by
               rcases hdirQ with hQ | hQ
               · have hr1_v : r1 = l - dQ := by dsimp only [r1]; rw [hQ]; simp
-                rw [hr1_v] at hiQ_side hiQ_ne; dsimp only [inSeg] at hiQ_side; exact ⟨by rw [hQ]; omega, by omega⟩
+                rw [hQ]
+                exact natAbs_sub_Q_left (hr1_v ▸ hiQ_side) (hr1_v ▸ hir1)
               · have hr1_v : r1 = l + dQ := by dsimp only [r1]; rw [hQ]; simp [show (1 : ℤ) ≠ -1 by decide]
-                rw [hr1_v] at hiQ_side hiQ_ne; dsimp only [inSeg] at hiQ_side; exact ⟨by rw [hQ]; omega, by omega⟩
+                rw [hQ]
+                exact natAbs_sub_Q_right (hr1_v ▸ hiQ_side) (hr1_v ▸ hir1)
             rw [hi_eq.1]; exact side_height_nonneg SL hdQ_bounds.1 hi_eq.2
         linarith only [hr1_H_le0, hHi_nn]
     have hr1_drop : ctx.Δ r1 ≤ ctx.Δ z_pre - 1 := by
@@ -478,40 +494,21 @@ theorem hasArmBlockChain_of_small_angle {d_plus d_minus h_mult b : ℝ → ℝ} 
       exact h1.trans (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right (by linarith only [hκ_η10]) hΔnn))
     let ch_mid := appendBlock ch_pre r1 hr1_j hmono_mid hr1_run hr1_drop hr1_norm hΔzpre_gt_cut.le
     have hch_mid_last : ch_mid.b (Fin.last ch_mid.K) = r1 := by simp [ch_mid, appendBlock]
-    have hdec_mid : b_end ≤ ctx.p → ∀ k : Fin ch_mid.K, ch_mid.b k.succ ≤ ch_mid.b k.castSucc := fun hdir k => by
-      rcases hdirQ with hQ | hQ
-      · obtain ⟨_, hr1l, hliP, _⟩ := horder.1 hQ
-        rcases ch_mid.monotone_arm with hinc' | hdec'
-        · exfalso; let kL : Fin ch_mid.K := ⟨ch_pre.K, Nat.lt_succ_self ch_pre.K⟩
-          have h1 := hinc' kL
-          have h2 : ch_mid.b kL.castSucc = z_pre := by
-            change (if hr : ch_pre.K < ch_pre.K + 1 then ch_pre.b ⟨ch_pre.K, hr⟩ else r1) = z_pre; simp [z_pre, Fin.last]
-          have h3 : ch_mid.b kL.succ = r1 := by
-            change (if hr : ch_pre.K + 1 < ch_pre.K + 1 then ch_pre.b ⟨ch_pre.K + 1, hr⟩ else r1) = r1; simp
-          rw [h2, h3] at h1; dsimp only [inSeg] at hzpre_l; omega
-        · exact hdec' k
-      · exfalso; obtain ⟨hb_lag, hiPl, hlr1, hr1lag⟩ := horder.2 hQ; rw [hctx_p] at hdir; omega
-    have hinc_mid : ctx.p ≤ b_end → ∀ k : Fin ch_mid.K, ch_mid.b k.castSucc ≤ ch_mid.b k.succ := fun hdir k => by
-      rcases hdirQ with hQ | hQ
-      · exfalso; obtain ⟨hb0, hr1l, hliP, _⟩ := horder.1 hQ; rw [hctx_p] at hdir; omega
-      · obtain ⟨_, hiPl, hlr1, _⟩ := horder.2 hQ
-        rcases ch_mid.monotone_arm with hinc' | hdec'
-        · exact hinc' k
-        · exfalso; let kL : Fin ch_mid.K := ⟨ch_pre.K, Nat.lt_succ_self ch_pre.K⟩
-          have h1 := hdec' kL
-          have h2 : ch_mid.b kL.castSucc = z_pre := by
-            change (if hr : ch_pre.K < ch_pre.K + 1 then ch_pre.b ⟨ch_pre.K, hr⟩ else r1) = z_pre; simp [z_pre, Fin.last]
-          have h3 : ch_mid.b kL.succ = r1 := by
-            change (if hr : ch_pre.K + 1 < ch_pre.K + 1 then ch_pre.b ⟨ch_pre.K + 1, hr⟩ else r1) = r1; simp
-          rw [h2, h3] at h1; dsimp only [inSeg] at hzpre_l; omega
-    have hseg_mid : inSeg ctx.p b_end (ch_mid.b (Fin.last ch_mid.K)) := by
+    have hseg_mid : inSeg ctx.p b_end (ch_mid.b (Fin.last ch_mid.K)) ∧
+        ch_mid.b (Fin.last ch_mid.K) ≠ ctx.p := by
       rw [hch_mid_last, hctx_p]
       rcases hdirQ with hQ | hQ
-      · obtain ⟨hb0, hr1l, hliP, _⟩ := horder.1 hQ; dsimp only [inSeg]; omega
-      · obtain ⟨hb_lag, hiPl, hlr1, hr1lag⟩ := horder.2 hQ; dsimp only [inSeg]; omega
+      · obtain ⟨hb0, hr1l, hliP, _⟩ := horder.1 hQ
+        have hr := hr1l.trans hliP
+        rw [hb0]; exact ⟨inSeg.of_desc (Nat.zero_le _) hr.le, hr.ne⟩
+      · obtain ⟨hb_lag, hiPl, hlr1, hr1lag⟩ := horder.2 hQ
+        have hr := hiPl.trans hlr1
+        rw [hb_lag]; exact ⟨inSeg.of_asc hr.le hr1lag, hr.ne'⟩
+    obtain ⟨hdec_mid, hinc_mid⟩ :=
+      directions_of_endpoint ch_mid.monotone_arm ch_mid.b_zero hseg_mid.1 hseg_mid.2
     -- Step 2c: Greedy suffix `r1 → b_end` in the `Q`-piece!
     obtain ⟨ch_fin, hdec_fin, hinc_fin, hseg_fin, hstop_fin⟩ :=
-      exists_greedy_largeBlockChain_from ctx hbj le_rfl ch_mid hdec_mid hinc_mid hseg_mid
+      exists_greedy_largeBlockChain_from ctx hbj le_rfl ch_mid hdec_mid hinc_mid hseg_mid.1
         fun a' c' ha hc _ hcut hdrop hfirst => by
           rw [hch_mid_last] at ha
           have haj : a' ≤ ctx.j := ha.2.trans (max_le hr1_j hbj)
@@ -526,18 +523,28 @@ theorem hasArmBlockChain_of_small_angle {d_plus d_minus h_mult b : ℝ → ℝ} 
           obtain ⟨sQ, _, hsQlt, hsQeq⟩ := hpkQ.1
           have hsQ_nat : (sidePeakDate (SL.H q.1) q.1.2.2 dirQ).natAbs = sQ := by
             rw [hsQeq]; rcases hdirQ with hQ | hQ <;> rw [hQ] <;> simp
+          have hi_b := inSeg_sub_of_mem_Icc hc hi
+          have ha_i := ha.between hi_b
+          have hi_arm := inSeg_trans_right ha hi_b
           rcases hdirQ with hQ | hQ
           · obtain ⟨hb0, hr1l, _, _⟩ := horder.1 hQ
             have hr1_v : r1 = l - dQ := by dsimp only [r1]; rw [hQ]; simp
             have hsQ_L : (sidePeakDate (SL.H q.1) q.1.2.2 (-1)).natAbs = sQ := by simpa [hQ] using hsQ_nat
-            have hdQl : dQ ≤ l := by simpa only [dQ, hQ] using hpk.1.2
-            dsimp only [inSeg] at ha hc hi
-            exact hsh.1 i hint.1 (by omega) a' (by rw [hsQ_L]; omega) (by rw [hsQ_L]; omega)
+            have hi_r := (hi_arm.desc (by rw [hb0]; exact Nat.zero_le _)).2
+            have ha_r := ha_i.desc hi_r
+            have hr_s : r1 ≤ l - sQ := by rw [hr1_v]; exact Nat.sub_le_sub_left hsQlt.le _
+            have ha' : inSeg (l - sQ) i a' := inSeg.of_desc ha_r.1 (ha_r.2.trans hr_s)
+            exact hsh.1 i hint.1 (hi_r.trans hr1l.le) a' (by rw [hsQ_L]; exact ha'.1)
+              (by rw [hsQ_L]; exact ha'.2)
           · obtain ⟨hb_lag, _, hlr1, _⟩ := horder.2 hQ
             have hr1_v : r1 = l + dQ := by dsimp only [r1]; rw [hQ]; simp [show (1 : ℤ) ≠ -1 by decide]
             have hsQ_R : (sidePeakDate (SL.H q.1) q.1.2.2 1).natAbs = sQ := by simpa [hQ] using hsQ_nat
-            dsimp only [inSeg] at ha hc hi
-            exact hsh.2 i (by omega) hint.2 a' (by rw [hsQ_R]; omega) (by rw [hsQ_R]; omega)
+            have hr_i := (hi_arm.asc (by rw [hb_lag]; exact (horder.2 hQ).2.2.2)).1
+            have hr_a := ha_i.asc hr_i
+            have hs_r : l + sQ ≤ r1 := by rw [hr1_v]; exact Nat.add_le_add_left hsQlt.le _
+            have ha' : inSeg (l + sQ) i a' := inSeg.of_asc (hs_r.trans hr_a.1) hr_a.2
+            exact hsh.2 i (hlr1.le.trans hr_i) hint.2 a' (by rw [hsQ_R]; exact ha'.1)
+              (by rw [hsQ_R]; exact ha'.2)
     exact hasArmBlockChain_of_largeBlockChain ctx ch_fin hdec_fin hinc_fin hseg_fin hstop_fin
 
 end

@@ -120,13 +120,13 @@ theorem eventually_sparseLQ_deriv (hks_pos : ∀ n, 0 < ks n) (hks_lim : Tendsto
       (tendsto_neg_atTop_atBot.comp (Real.tendsto_sqrt_atTop.comp hω.D_top))).const_mul B
   filter_upwards [qPeak_disks hks_pos hks_lim hω hidx hr em,eventually_ge_atTop n₀,
     ht.eventually (gt_mem_nhds zero_lt_one)] with n hQ hn hB
-  have hmain := (hlaw n hn).2.2.2.2.2.2.2.2.2
+  have hmain := (hlaw n hn).cell
   have h00 := hmain 0 (Nat.zero_le _) 0 (Nat.zero_le _)
   have hrc := hmain r hr (idx+1) hidx
-  have hSigma : valleySigma T ω n ≠ 0 := h00.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have hSigma : valleySigma T ω n ≠ 0 := h00.transverse
   have he : dot2 (valleyE0 T ω n) (T.mainVec n r (idx+1) ω 0) ≠ 0 :=
-    sparseQ_dot_ne (hQ.cons.2 0).2.2.2.2.1 (h00.1.2 0).2.2.2.2.1
-      (hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.1.trans hB.le)
+    sparseQ_dot_ne (hQ.cons.2 0).2.2.2.2.1 (h00.consistent.2 0).2.2.2.2.1
+      (hrc.vector_close.trans hB.le)
   have hd : dot2C (ofReal2 (valleyE0 T ω n)) (qPeakVec hω em n 0) ≠ 0 := by
     have hmul (u v : ℂ × ℂ) (c : ℂ) : dot2C u (c • v) = c * dot2C u v := by
       simp only [dot2C,Prod.smul_fst,Prod.smul_snd,smul_eq_mul]

@@ -268,6 +268,22 @@ private lemma sparse_rescale_peak (DR : Torus → Matrix (Fin 2) (Fin 2) ℝ)
 variable {T : TwoPeakArrayRealization d_plus d_minus h_mult b C F ks D_plus D_minus ℓ}
   {D_exc : Set ℝ} {deg : R22Degrees T.lam} {M_idx idx c K : ℕ} {ω : T.Ω}
 
+-- Both pieces of the row lie between the two outer dates and on
+-- the same side of the valley. Only their order matters here.
+private lemma row_ranges {oP oQ J a : ℤ} {p : Bool}
+    (h : if p then oP < a ∧ a < J ∧ J < 0 ∧ 0 < oQ
+         else oQ < 0 ∧ 0 < J ∧ J < a ∧ a < oP) :
+    let inside := fun u => min oP oQ ≤ min J u ∧ max J u ≤ max oP oQ ∧
+      min (min 0 J) oP ≤ min J u ∧ max J u ≤ max (max 0 J) oP
+    inside a ∧ inside 0 := by
+  dsimp only
+  split at h <;> omega
+
+private lemma row_date {J a : ℤ} {n : ℕ} {p : Bool}
+    (h : if p then a < J else J < a) (hn : n = (J-a).natAbs) :
+    (if p then J - (n : ℤ) else J + (n : ℤ)) = a := by
+  cases p <;> simp at h ⊢ <;> omega
+
 set_option maxHeartbeats 1500000 in
 /-- Exact row comparison through the peak, from the intermediate exterior to the valley.
 The target is any consistent orbit with the prescribed peak displacement. -/
@@ -290,79 +306,91 @@ theorem eventually_row_inner_motion (hω : GoodTwoPeakOmega T D_exc M_idx ω)
     (eventually_sparseDeepThreshold hB T.lam_ge_one T.lam_lt_two)
   filter_upwards [eventually_ge_atTop n₀,hth,anc.hmain_ev] with n hn hx hanc
   intro k r orb₀ J a
-  simp only [↓reduceIte] at hanc
   let oP := T.extP_x n r 0 ω
   let oQ := T.extQ_x n r 0 ω
   let H := T.mainH n r 0 ω
   let x := T.x_off n ω
   have hx0 : 0 < x := by linarith only [hx.1,hB]
-  have hrc := (hlaw n hn).2.2.2.2.2.2.2.2.2 r hi 0 (Nat.zero_le _)
-  have hco := hrc.1
+  have hrc := (hlaw n hn).cell r hi 0 (Nat.zero_le _)
+  have hco := hrc.consistent
   have hord : if T.pOnLeft then oP < a ∧ a < J ∧ J < 0 ∧ 0 < oQ
                 else oQ < 0 ∧ 0 < J ∧ J < a ∧ a < oP := by
-    have ho := hrc.2.2.1
+    have ho := hrc.order
     dsimp only [oP,oQ,J,a]
-    rcases Bool.eq_false_or_eq_true T.pOnLeft with hp | hp <;> simp only [hp,Bool.false_eq_true,↓reduceIte] at ho ⊢ <;> omega
-  have ha : |H a + 99/100*x| ≤ B := hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+    split at ho <;> rename_i hp
+    · rw [ite_eq_left hp]
+      exact ⟨ho.1, ho.2.1, ho.2.2.1, ho.2.2.2.1.trans (ho.2.2.2.2.1.trans ho.2.2.2.2.2)⟩
+    · rw [ite_eq_right hp]
+      exact ⟨ho.1.trans (ho.2.1.trans ho.2.2.1), ho.2.2.2⟩
+  have hrange := row_ranges hord
+  have ha : |H a + 99/100*x| ≤ B := hrc.innerP_height
   have hsb : ∀ i, (F.sec k).stepBound (orb₀ i) ≤
       B * (2 + min ((i-oP).natAbs : ℝ) ((i-oQ).natAbs : ℝ)) ^ B :=
-    fun i => (hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 i).1
+    fun i => (hrc.step_bounds i).1
   have hend : ∀ i : ℤ, min oP oQ ≤ i → i ≤ max oP oQ →
       min ((i-oP).natAbs : ℝ) ((i-oQ).natAbs : ℝ) ^ (4/5 : ℝ) / B - B ≤ x + H i :=
-    hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+    hrc.outer_ends
   have hshape : ∀ i : ℤ, min (min 0 J) oP ≤ i → i ≤ max (max 0 J) oP →
       ∀ j : ℤ, min J i ≤ j → j ≤ max J i → x + H i ≤ T.lam * (x + H j) + B :=
-    fun i h₁ h₂ => (hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 i h₁ h₂).2
-  have hb : 4 ≤ Real.exp (deg.c_disk*x)/2 := hanc.1
-  obtain ⟨out,sa,inn,La,Lz,hsa,hlast,_,hZ,hT,hblk⟩ := hanc.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+    fun i h₁ h₂ => (hrc.outerP_shape i h₁ h₂).2
+  have hb : 4 ≤ Real.exp (deg.c_disk*x)/2 := hanc.radius
+  have blocks := hanc.blocks
+  simp only [↓reduceIte] at blocks
+  obtain ⟨out,sa,inn,La,Lz,hsa,hlast,_,hZ,hT,hblk⟩ := blocks
   intro M₀ C₁ R orb h e hc t ht hpeak
   have hsa' : (if T.pOnLeft then J - (out.idx sa : ℤ) else J + (out.idx sa : ℤ)) = a := by
-    change out.idx sa = (J-a).natAbs at hsa
-    rcases Bool.eq_false_or_eq_true T.pOnLeft with hp | hp <;> simp only [hp,Bool.false_eq_true,↓reduceIte] at hord ⊢ <;> omega
+    apply row_date _ hsa
+    split at hord <;> rename_i hp
+    · rw [ite_eq_left hp]
+      exact hord.2.1
+    · rw [ite_eq_right hp]
+      exact hord.2.2.1
   have hlast' : (if !T.pOnLeft then J - (inn.idx (Fin.last inn.numBlocks) : ℤ)
         else J + (inn.idx (Fin.last inn.numBlocks) : ℤ)) = 0 := by
-    change inn.idx (Fin.last inn.numBlocks) = J.natAbs at hlast
-    rcases Bool.eq_false_or_eq_true T.pOnLeft with hp | hp <;>
-      simp only [hp,Bool.not_true,Bool.not_false,Bool.false_eq_true,↓reduceIte] at hord ⊢ <;> omega
+    apply row_date _ (by rw [sub_zero]; exact hlast)
+    rcases (Bool.eq_false_or_eq_true T.pOnLeft).symm with hp | hp <;>
+      simp only [hp,Bool.not_true,Bool.not_false,Bool.false_eq_true,↓reduceIte] at hord ⊢
+    · exact hord.2.1
+    · exact hord.2.2.1
   have hm : x / 200 ≤ H a + x := by linarith only [(abs_le.mp ha).1,hx.1,hB]
   have ho := sparse_deep_match R hco hc T.lam_ge_one T.lam_lt_two hB hx hsb hend hshape
-    (a := a) (by split at hord <;> omega) out sa hsa' hm (by linarith only [hm,hx0])
-    (t := t) (by linarith) (by erw [out.u_arm_peak];exact hpeak)
+    (a := a) hrange.1 out sa hsa' hm (by linarith only [hm,hx0])
+    (t := t) (by linarith only [ht]) (by erw [out.u_arm_peak];exact hpeak)
   let p := Real.exp (-(5/6 : ℝ)*x)
-  have hp1 : p ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
+  have hp1 : p ≤ 1 := Real.exp_le_one_iff.mpr (by linarith only [hx0])
   have hpt : |p*t| < 4 := by
     rw [abs_mul,abs_of_pos (show 0 < p from Real.exp_pos _)]
-    exact (mul_le_of_le_one_left (abs_nonneg t) hp1).trans_lt (by linarith)
+    exact (mul_le_of_le_one_left (abs_nonneg t) hp1).trans_lt (by linarith only [ht])
   have hinner := sparse_deep_match R hco hc T.lam_ge_one T.lam_lt_two hB hx hsb hend hshape
-    (a := 0) (by split at hord <;> omega) inn (Fin.last inn.numBlocks) hlast'
-    (by rw [hco.1];linarith) (by rw [hco.1];linarith) hpt
+    (a := 0) hrange.2 inn (Fin.last inn.numBlocks) hlast'
+    (by rw [hco.1]; linarith only [hx0]) (by rw [hco.1]; linarith only [hx0]) hpt
     (by erw [inn.u_arm_peak,sparse_rescale_peak]; exact hpeak)
   have hp_cast : ((p*t : ℝ) : ℂ) = (p : ℂ) * (t : ℂ) := Complex.ofReal_mul _ _
   rw [hp_cast] at hinner
   have hmem : (t : ℂ) ∈ ball (0 : ℂ) (Real.exp (2 * deg.c_disk * x)) := by
     rw [mem_ball_zero_iff,Complex.norm_real,Real.norm_eq_abs]
-    exact lt_of_lt_of_le (show |t| < Real.exp (deg.c_disk*x) by linarith)
+    exact lt_of_lt_of_le (show |t| < Real.exp (deg.c_disk*x) by linarith only [ht,hb])
       (Real.exp_le_exp.mpr (by nlinarith only [hx0,deg.hc_pos]))
   obtain ⟨hLa,hLz⟩ := hblk t hmem
   have hLa' : ∀ w, La t w = matAppComplex (transferMat (F.sec k).returnDeriv orb a J) w := by
     refine sparse_chain_transfer (A := fun i => fderiv ℂ (centeredSectionLiftStep F k (orb₀ i))
-      (out.u_arm i t)) hc (fun i h₁ h₂ => ho.2 i (by omega) (by omega)) ?_
-    rcases (show T.pOnLeft = false ∨ T.pOnLeft = true by cases T.pOnLeft <;> simp) with hp | hp
+      (out.u_arm i t)) hc (fun i h₁ h₂ => ho.2 i (by rwa [min_comm]) (by rwa [max_comm])) ?_
+    rcases (Bool.eq_false_or_eq_true T.pOnLeft).symm with hp | hp
     · simp only [hp,Bool.false_eq_true,↓reduceIte] at hord hLa
-      rw [ite_eq_right (by omega : ¬a ≤ J)]
+      rw [ite_eq_right (not_le.mpr hord.2.2.1)]
       exact hLa
     · simp only [hp,↓reduceIte] at hord hLa
-      rw [ite_eq_left (by omega : a ≤ J)]
+      rw [ite_eq_left hord.2.1.le]
       exact hLa
   have hLz' : ∀ w, Lz t w = matAppComplex (transferMat (F.sec k).returnDeriv orb J 0) w := by
     refine sparse_chain_transfer (A := fun i => fderiv ℂ (centeredSectionLiftStep F k (orb₀ i))
       (inn.u_arm i ((p : ℂ)*t))) hc hinner.2 ?_
-    rcases (show T.pOnLeft = false ∨ T.pOnLeft = true by cases T.pOnLeft <;> simp) with hp | hp
+    rcases (Bool.eq_false_or_eq_true T.pOnLeft).symm with hp | hp
     · simp only [hp,Bool.not_false,↓reduceIte,Bool.false_eq_true] at hord hLz
-      rw [ite_eq_right (by omega : ¬ J ≤ 0)]
+      rw [ite_eq_right (not_le.mpr hord.2.1)]
       simpa only [zero_add,sub_zero] using hLz
     · simp only [hp,Bool.not_true,Bool.false_eq_true,↓reduceIte] at hord hLz
-      rw [ite_eq_left (by omega : J ≤ 0), zero_sub]
+      rw [ite_eq_left hord.2.2.1.le, zero_sub]
       exact hLz.symm
   rw [hZ,hT]
   refine ⟨hinner.1,fun w => ?_⟩

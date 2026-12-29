@@ -204,6 +204,48 @@ private lemma exists_block_covering {N : ℕ} {idx : Fin (N + 1) → ℕ}
   have hmax := Finset.le_max' S (⟨s.val, by omega⟩ : Fin N).succ hmem
   exact Nat.not_succ_le_self s.val hmax
 
+namespace ArmDate
+
+/-- Each single step of the deep arm belongs to a block. Index it by
+the distance of the end closer to the peak, in either orientation. -/
+lemma step_block {N : ℕ} {idx : Fin (N + 1) → ℕ}
+    (hmono : StrictMono idx) {s₁ s₂ : Fin (N + 1)} (hs : s₁.val ≤ s₂.val)
+    (J : ℤ) (dir : Bool) {i : ℤ} :
+    let atIdx := fun r => if dir then J - (idx r : ℤ) else J + (idx r : ℤ)
+    min (atIdx s₁) (atIdx s₂) ≤ i → i < max (atIdx s₁) (atIdx s₂) →
+    ∃ r : Fin N, r.val < s₂.val ∧ min (atIdx r.castSucc) (atIdx r.succ) ≤ i ∧
+      i < max (atIdx r.castSucc) (atIdx r.succ) := by
+  intro atIdx hlo hhi
+  let m := if dir then (J - (i + 1)).toNat else (i - J).toNat
+  have hle := hmono.monotone (show s₁ ≤ s₂ from hs)
+  have hm : idx s₁ ≤ m ∧ m < idx s₂ := by
+    cases dir <;> simp only [m, atIdx, Bool.false_eq_true, ↓reduceIte] at hlo hhi ⊢ <;> omega
+  obtain ⟨r, _, hr, hr₁, hr₂⟩ := exists_block_covering hmono hs hm.1 hm.2
+  refine ⟨r, hr, ?_⟩
+  cases dir <;> simp only [m, atIdx, Bool.false_eq_true, ↓reduceIte] at hlo hhi hr₁ hr₂ ⊢ <;> omega
+
+lemma whole_block {N : ℕ} {idx : Fin (N + 1) → ℕ} (hzero : idx 0 = 0)
+    (hmono : StrictMono idx) {J last i : ℤ} {dir : Bool}
+    (he : (if dir then J - (idx (Fin.last N) : ℤ) else J + (idx (Fin.last N) : ℤ)) = last)
+    (hi : min J last ≤ i) (hi' : i < max J last) :
+    ∃ r : Fin N,
+      let u := if dir then J - (idx r.castSucc : ℤ) else J + (idx r.castSucc : ℤ)
+      let v := if dir then J - (idx r.succ : ℤ) else J + (idx r.succ : ℤ)
+      i ∈ Finset.Icc (min u v) (max u v) ∧ i + 1 ∈ Finset.Icc (min u v) (max u v) := by
+  have h := step_block hmono (s₁ := 0) (s₂ := Fin.last N) (Nat.zero_le _) J dir (i := i)
+  simp only [hzero, Nat.cast_zero, sub_zero, add_zero, ite_self, he] at h
+  obtain ⟨r, _, h₁, h₂⟩ := h hi hi'
+  exact ⟨r, Finset.mem_Icc.mpr ⟨h₁, h₂.le⟩,
+    Finset.mem_Icc.mpr ⟨h₁.trans (lt_add_one i).le, h₂⟩⟩
+
+lemma first {J a : ℤ} {dir : Bool} (h : if dir then a < J else J < a) :
+    (if !dir then min J a else max J a) = J := by
+  cases dir
+  · exact min_eq_left (show J < a from h).le
+  · exact max_eq_left (show a < J from h).le
+
+end ArmDate
+
 /-- Holomorphicity, vanishing at `0`, germ-disk containment, and one-step `centeredSectionLiftStep`
 recursion for `out.u_arm` across any subrange `[s₁, s₂]` of a `DeepArmMotionOutput`. -/
 lemma deepArm_u_arm_holo_and_step_on_subrange {d_plus d_minus h_mult b : ℝ → ℝ} {C κ C_tr C_adj M_cut R : ℝ}
@@ -242,15 +284,8 @@ lemma deepArm_u_arm_holo_and_step_on_subrange {d_plus d_minus h_mult b : ℝ →
         dsimp only [u₁, u₂] at hi; cases goNeg <;> simp only [Bool.false_eq_true, ↓reduceIte] at hi ⊢ <;> omega))
       have hRr := hblk_R r' hr2_lt
       exact ⟨hbi.2.1.mono (ball_subset_ball hRr), hbi.1, fun y hy => hbi.2.2.1 y (lt_of_lt_of_le hy hRr)⟩
-  · have hm1 : out.idx s₁ ≤ min (J - i).natAbs (J - (i + 1)).natAbs := by
-      dsimp only [u₁, u₂] at hi1 hi2; cases goNeg <;> simp only [Bool.false_eq_true, ↓reduceIte] at hi1 hi2 ⊢ <;> omega
-    have hm2 : min (J - i).natAbs (J - (i + 1)).natAbs < out.idx s₂ := by
-      dsimp only [u₁, u₂] at hi1 hi2; cases goNeg <;> simp only [Bool.false_eq_true, ↓reduceIte] at hi1 hi2 ⊢ <;> omega
-    obtain ⟨r', _, hr2_lt, hr1, hr2⟩ := exists_block_covering out.idx_strictMono hs hm1 hm2
-    exact (out.block_bounds r').2 i
-      (by dsimp only [u₁, u₂] at hi1 hi2; cases goNeg <;> simp only [Bool.false_eq_true, ↓reduceIte] at hi1 hi2 ⊢ <;> omega)
-      (by dsimp only [u₁, u₂] at hi1 hi2; cases goNeg <;> simp only [Bool.false_eq_true, ↓reduceIte] at hi1 hi2 ⊢ <;> omega)
-      w (ball_subset_ball (hblk_R r' hr2_lt) hw)
+  · obtain ⟨r', hr, hl, hu⟩ := ArmDate.step_block out.idx_strictMono hs J goNeg (i := i) hi1 hi2
+    exact (out.block_bounds r').2 i hl hu w (ball_subset_ball (hblk_R r' hr) hw)
 
 /-! ## 2. Unified `X`-Arm Curve `xArmCurve` (Deep + Terminal) -/
 
@@ -262,6 +297,54 @@ def xArmCurve (u_deep : ℤ → ℂ → ℂ × ℂ) (Ψ : ℕ → ℂ × ℂ →
     Ψ (i - a).natAbs (u_deep u_last w)
   else
     u_deep i w
+
+namespace ArmDate
+
+variable {dir : Bool} {J a i : ℤ} {K : ℕ}
+
+lemma deep_eq {m : ℕ} (u : ℤ → ℂ → ℂ × ℂ) (Ψ : ℕ → ℂ × ℂ → ℂ × ℂ)
+    (he : (if dir then J - (m : ℤ) else J + (m : ℤ)) = inwardDate a dir K)
+    (hi : i ∈ Set.Icc (min J (inwardDate a dir K)) (max J (inwardDate a dir K))) (w : ℂ) :
+    xArmCurve u Ψ a (inwardDate a dir K) K i w = u i w := by
+  unfold xArmCurve
+  refine ite_eq_right (fun h => ?_)
+  cases dir <;> simp only [inwardDate, Set.mem_Icc, Bool.false_eq_true, ↓reduceIte] at he hi h <;> omega
+
+lemma terminal_eq (u : ℤ → ℂ → ℂ × ℂ) {Ψ : ℕ → ℂ × ℂ → ℂ × ℂ}
+    (hid : Ψ K = id) {j : ℕ} (hj : j ≤ K) (w : ℂ) :
+    xArmCurve u Ψ a (inwardDate a dir K) K (inwardDate a dir j) w =
+      Ψ j (u (inwardDate a dir K) w) := by
+  have hd : (inwardDate a dir j - a).natAbs = j := by cases dir <;> simp [inwardDate]
+  unfold xArmCurve
+  rw [hd]
+  rcases hj.eq_or_lt with he | hlt
+  · subst j
+    simp only [lt_self_iff_false, and_false, ↓reduceIte, hid, id_eq]
+  · refine ite_eq_left ⟨?_, ?_, hlt⟩ <;>
+      cases dir <;> simp only [inwardDate, Bool.false_eq_true, ↓reduceIte] <;> omega
+
+/-- On either side of the peak the terminal steps have consecutive dates
+in the order dictated by the direction of the arm. -/
+lemma terminal_step (h : if dir then a < J else J < a)
+    (hi : min J a ≤ i) (hi' : i < max J a)
+    (hout : ¬(min J (inwardDate a dir K) ≤ i ∧ i + 1 ≤ max J (inwardDate a dir K))) :
+    ∃ j < K, i = inwardDate a dir (if dir then j else j + 1) ∧
+      i + 1 = inwardDate a dir (if dir then j + 1 else j) := by
+  cases dir
+  · refine ⟨(a - (i + 1)).toNat, ?_⟩
+    simp only [Bool.false_eq_true, ↓reduceIte, inwardDate] at h hout ⊢
+    omega
+  · refine ⟨(i - a).toNat, ?_⟩
+    simp only [↓reduceIte, inwardDate] at h hout ⊢
+    omega
+
+lemma terminal_point (h : if dir then a < J else J < a)
+    (hi : min J a ≤ i ∧ i ≤ max J a)
+    (hout : ¬(min J (inwardDate a dir K) ≤ i ∧ i ≤ max J (inwardDate a dir K))) :
+    (i - a).natAbs ≤ K ∧ i = inwardDate a dir (i - a).natAbs := by
+  cases dir <;> simp only [Bool.false_eq_true, ↓reduceIte, inwardDate] at h hout ⊢ <;> omega
+
+end ArmDate
 
 lemma xArmCurve_props {d_plus d_minus h_mult b : ℝ → ℝ} {C κ C_tr C_adj M_cut R_X R_in : ℝ}
     {F : ReturnGeomFamily d_plus d_minus h_mult b C} {k : ℝ} {orb : ℤ → Torus}
@@ -297,41 +380,14 @@ lemma xArmCurve_props {d_plus d_minus h_mult b : ℝ → ℝ} {C κ C_tr C_adj M
     (∀ i : ℤ, min J a ≤ i → i < max J a → ∀ w ∈ ball (0 : ℂ) (R_X + 1),
       γ (i + 1) w = centeredSectionLiftStep F k (orb i) (γ i w)) := by
   intro u_last γ
-  have hle_last := out_X.idx_le (Fin.last out_X.numBlocks)
-  have hord_u : if goNeg then a ≤ u_last ∧ u_last ≤ J else J ≤ u_last ∧ u_last ≤ a := by
-    dsimp only [u_last, inwardDate]
-    cases goNeg <;> simp only [Bool.false_eq_true, ↓reduceIte] at hord hu_last_eq ⊢ <;> omega
-  have hK_a : ∀ w, γ a w = Ψ 0 (out_X.u_arm u_last w) := fun w => by
-    unfold γ xArmCurve
-    by_cases hK0 : K_fix = 0
-    · subst hK0; simp only [sub_self, Int.natAbs_zero, Nat.not_lt_zero, and_false, ↓reduceIte, hΨ_id, id_eq]
-      have : u_last = a := by simp [u_last, inwardDate]
-      rw [this]
-    · have hlt : (a - a).natAbs < K_fix := by simp; omega
-      split_ifs with h
-      · simp
-      · exact absurd ⟨min_le_right _ _, le_max_right _ _, hlt⟩ h
-  have hdeep_eq : ∀ i ∈ Set.Icc (min J u_last) (max J u_last), ∀ w, γ i w = out_X.u_arm i w := fun i hi w => by
-    unfold γ xArmCurve; simp only [Set.mem_Icc] at hi
-    split_ifs with h
-    · exfalso; dsimp only [u_last, inwardDate] at hi h
-      cases goNeg <;> simp only [Bool.false_eq_true, ↓reduceIte] at hord_u hi h <;> omega
-    · rfl
+  have hdeep_eq : ∀ i ∈ Set.Icc (min J u_last) (max J u_last), ∀ w, γ i w = out_X.u_arm i w :=
+    fun i hi w => ArmDate.deep_eq out_X.u_arm Ψ hu_last_eq hi w
   have hJ_eq : ∀ w, γ J w = out_X.u_arm J w := fun w =>
     hdeep_eq J ⟨min_le_left _ _, le_max_left _ _⟩ w
-  have hterm_eq : ∀ j ≤ K_fix, ∀ w, γ (inwardDate a goNeg j) w = Ψ j (out_X.u_arm u_last w) := fun j hj w => by
-    unfold γ xArmCurve
-    have hnat : (inwardDate a goNeg j - a).natAbs = j := by cases goNeg <;> simp [inwardDate]
-    by_cases hlt : j < K_fix
-    · split_ifs with h
-      · rw [hnat]
-      · exfalso; apply h; rw [hnat]; dsimp only [u_last, inwardDate]
-        cases goNeg <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> omega
-    · have hjK : j = K_fix := by omega
-      subst hjK
-      split_ifs with h
-      · exfalso; rw [hnat] at h; omega
-      · rw [hΨ_id, id_eq]
+  have hterm_eq : ∀ j ≤ K_fix, ∀ w, γ (inwardDate a goNeg j) w = Ψ j (out_X.u_arm u_last w) :=
+    fun _ hj w => ArmDate.terminal_eq out_X.u_arm hΨ_id hj w
+  have hK_a : ∀ w, γ a w = Ψ 0 (out_X.u_arm u_last w) := by
+    simpa only [inwardDate_zero] using hterm_eq 0 (Nat.zero_le _)
   have hdeep_all := deepArm_u_arm_holo_and_step_on_subrange (R := R_X + 1) out_X 0 (Fin.last out_X.numBlocks) (Nat.zero_le _)
     hκ (by rw [hu_last_eq]; linarith)
   simp only [out_X.idx_zero, Nat.cast_zero, sub_zero, add_zero, ite_self, hu_last_eq] at hdeep_all
@@ -346,12 +402,7 @@ lemma xArmCurve_props {d_plus d_minus h_mult b : ℝ → ℝ} {C κ C_tr C_adj M
     · rw [show γ i = out_X.u_arm i from funext (hdeep_eq i hdeep)]
       exact hdeep_all.1 i hdeep
     · simp only [Set.mem_Icc] at hi hdeep
-      have hj_le : (i - a).natAbs ≤ K_fix := by
-        dsimp only [u_last, inwardDate] at hord_u hdeep ⊢
-        cases goNeg <;> simp only [Bool.false_eq_true, ↓reduceIte] at hord hord_u hi hdeep ⊢ <;> omega
-      have hi_eq : i = inwardDate a goNeg (i - a).natAbs := by
-        dsimp only [u_last, inwardDate] at hord_u hdeep ⊢
-        cases goNeg <;> simp only [Bool.false_eq_true, ↓reduceIte] at hord hord_u hi hdeep ⊢ <;> omega
+      obtain ⟨hj_le, hi_eq⟩ := ArmDate.terminal_point hord hi (K := K_fix) hdeep
       have heq : γ i = fun w => Ψ (i - a).natAbs (out_X.u_arm u_last w) := funext fun w => by
         conv_lhs => rw [hi_eq]; exact hterm_eq (i - a).natAbs hj_le w
       rw [heq]
@@ -366,30 +417,17 @@ lemma xArmCurve_props {d_plus d_minus h_mult b : ℝ → ℝ} {C κ C_tr C_adj M
       rw [hz_eq]
       exact hΨ_real _ hj_le _ _ (by rw [← hz_eq]; exact ball_subset_closedBall (hu_maps hy_ball))
   · by_cases hboth : min J u_last ≤ i ∧ i + 1 ≤ max J u_last
-    · rw [hdeep_eq i ⟨hboth.1, by omega⟩ w, hdeep_eq (i + 1) ⟨by omega, hboth.2⟩ w]
-      exact (hdeep_all.2 i hboth.1 (by omega) w hw).2
+    · rw [hdeep_eq i ⟨hboth.1, (lt_add_one i).le.trans hboth.2⟩ w,
+        hdeep_eq (i + 1) ⟨hboth.1.trans (lt_add_one i).le, hboth.2⟩ w]
+      exact (hdeep_all.2 i hboth.1 hboth.2 w hw).2
     · have hζ_cb : out_X.u_arm u_last w ∈ closedBall ((0 : ℂ), (0 : ℂ)) R_in := ball_subset_closedBall (hu_maps hw)
-      cases goNeg
-      · simp only [Bool.false_eq_true, ↓reduceIte] at hord hord_u hi1 hi2 hboth hΨ_step ⊢
-        rw [min_eq_left hord_u.1, max_eq_right hord_u.1] at hboth
-        rw [min_eq_left hord.le] at hi1; rw [max_eq_right hord.le] at hi2
-        have hu_def : u_last = a - (K_fix : ℤ) := by simp [u_last, inwardDate]
-        set j : ℕ := (a - (i + 1)).toNat
-        have hj_lt : j < K_fix := by dsimp only [j]; omega
-        have hi1_eq : i + 1 = inwardDate a false j := by simp only [inwardDate, Bool.false_eq_true, ↓reduceIte, j]; omega
-        have hi_eq : i = inwardDate a false (j + 1) := by simp only [inwardDate, Bool.false_eq_true, ↓reduceIte, j]; omega
-        rw [hi1_eq, hterm_eq j hj_lt.le w, hi_eq, hterm_eq (j + 1) (by omega) w]
-        exact hΨ_step j hj_lt _ hζ_cb
-      · simp only [↓reduceIte] at hord hord_u hi1 hi2 hboth hΨ_step ⊢
-        rw [min_eq_right hord_u.2, max_eq_left hord_u.2] at hboth
-        rw [min_eq_right hord.le] at hi1; rw [max_eq_left hord.le] at hi2
-        have hu_def : u_last = a + (K_fix : ℤ) := by simp [u_last, inwardDate]
-        set j : ℕ := (i - a).toNat
-        have hj_lt : j < K_fix := by dsimp only [j]; omega
-        have hi_eq : i = inwardDate a true j := by simp only [inwardDate, ↓reduceIte, j]; omega
-        have hi1_eq : i + 1 = inwardDate a true (j + 1) := by simp only [inwardDate, ↓reduceIte, j]; omega
-        rw [hi1_eq, hterm_eq (j + 1) (by omega) w, hi_eq, hterm_eq j hj_lt.le w]
-        exact (hΨ_step j hj_lt _ hζ_cb).symm
+      obtain ⟨j, hj, h₀, h₁⟩ := ArmDate.terminal_step hord hi1 hi2 (K := K_fix) hboth
+      have hstep := hΨ_step j hj _ hζ_cb
+      cases goNeg <;> simp only [Bool.false_eq_true, ↓reduceIte] at h₀ h₁ hstep
+      · rw [h₁, hterm_eq j hj.le w, h₀, hterm_eq (j + 1) hj w]
+        exact hstep
+      · rw [h₁, hterm_eq (j + 1) hj w, h₀, hterm_eq j hj.le w]
+        exact hstep.symm
 
 /-! ## 3. Bundled Pointwise `LambdaXAt` Predicate -/
 

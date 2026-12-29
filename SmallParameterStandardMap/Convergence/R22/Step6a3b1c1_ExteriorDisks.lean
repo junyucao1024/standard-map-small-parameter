@@ -173,10 +173,10 @@ private lemma step_inj_ev (hω : GoodTwoPeakOmega T D_exc M_idx ω) (hi : idx < 
   obtain ⟨_,_,n₀,_,_,hlaw⟩ := hω.array_laws
   filter_upwards [eventually_ge_atTop n₀] with n hn
   rw [anc.hEA_ks,anc.hEA_orb]
-  have hl := (hlaw n hn).2.2.2.2.2.2.2.2.2
+  have hl := (hlaw n hn).cell
   cases isP
-  · exact consistent_step_inj (hl 0 (Nat.zero_le _) (idx+1) hi).1
-  · exact consistent_step_inj (hl (idx+1) hi 0 (Nat.zero_le _)).1
+  · exact consistent_step_inj (hl 0 (Nat.zero_le _) (idx+1) hi).consistent
+  · exact consistent_step_inj (hl (idx+1) hi 0 (Nat.zero_le _)).consistent
 
 private lemma bound_prev (hC : 0 < C) (hω : GoodTwoPeakOmega T D_exc M_idx ω)
     (hi : idx < M_idx) {j : ℤ} (hl : -(K:ℤ) ≤ j) (hr : j < (K:ℤ))

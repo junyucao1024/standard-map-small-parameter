@@ -191,10 +191,11 @@ private lemma shearJet2Parts_norm_le {B : Matrix (Fin 2) (Fin 2) ℝ} {K K_max M
     jetNorm (shearJet2Parts B K q v Q R).1 ≤ M_all ∧
     jetNorm (shearJet2Parts B K q v Q R).2 ≤ M_all := by
   intro B_n Bi_n M_all
-  have hBn1 : 1 ≤ B_n := by dsimp only [B_n]; linarith only [matNorm2_nonneg B]
-  have hBin1 : 1 ≤ Bi_n := by dsimp only [Bi_n]; linarith only [matNorm2_nonneg B⁻¹]
-  have hB : ∀ i j, |B i j| ≤ B_n := fun i j => (abs_entry_le_matNorm2 B i j).trans (by dsimp only [B_n]; linarith only [])
-  have hBi : ∀ i j, |B⁻¹ i j| ≤ Bi_n := fun i j => (abs_entry_le_matNorm2 B⁻¹ i j).trans (by dsimp only [Bi_n]; linarith only [])
+  have hBn1 : 1 ≤ B_n := le_add_of_nonneg_left (matNorm2_nonneg _)
+  have hBin1 : 1 ≤ Bi_n := le_add_of_nonneg_left (matNorm2_nonneg _)
+  have hB : ∀ i j, |B i j| ≤ B_n := fun i j => (abs_entry_le_matNorm2 B i j).trans (le_add_of_nonneg_right zero_le_one)
+  have hBi : ∀ i j, |B⁻¹ i j| ≤ Bi_n := fun i j => (abs_entry_le_matNorm2 B⁻¹ i j).trans (le_add_of_nonneg_right zero_le_one)
+  clear_value B_n Bi_n
   have hm := shearJetM_norm_le hK hK1 hM q hv hQ
   have hd1 : jetNorm ⟨v.1, 2 * Q.1, 3 * R.1⟩ ≤ 6 * M_QR := by
     unfold jetNorm; dsimp only; simp only [abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2), abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 3)]
@@ -262,11 +263,11 @@ private lemma shearJet2Parts_diff_le {B : Matrix (Fin 2) (Fin 2) ℝ} {K K_max M
     jetDiff (shearJet2Parts B K q₁ v₁ Q₁ R₁).2 (shearJet2Parts B K q₂ v₂ Q₂ R₂).2 ≤
       (20000000 * K_max ^ 4 * B_n ^ 6 * Bi_n ^ 2) * M_QR ^ 6 * Δ := by
   intro B_n Bi_n Δ
-  have hBn1 : 1 ≤ B_n := by dsimp only [B_n]; linarith only [matNorm2_nonneg B]
-  have hBin1 : 1 ≤ Bi_n := by dsimp only [Bi_n]; linarith only [matNorm2_nonneg B⁻¹]
+  have hBn1 : 1 ≤ B_n := le_add_of_nonneg_left (matNorm2_nonneg _)
+  have hBin1 : 1 ≤ Bi_n := le_add_of_nonneg_left (matNorm2_nonneg _)
   have hΔ_nn : 0 ≤ Δ := add_nonneg (add_nonneg (add_nonneg dist_nonneg (norm2_nonneg' _)) (norm2_nonneg' _)) (norm2_nonneg' _)
-  have hB : ∀ i j, |B i j| ≤ B_n := fun i j => (abs_entry_le_matNorm2 B i j).trans (by dsimp only [B_n]; linarith only [])
-  have hBi : ∀ i j, |B⁻¹ i j| ≤ Bi_n := fun i j => (abs_entry_le_matNorm2 B⁻¹ i j).trans (by dsimp only [Bi_n]; linarith only [])
+  have hB : ∀ i j, |B i j| ≤ B_n := fun i j => (abs_entry_le_matNorm2 B i j).trans (le_add_of_nonneg_right zero_le_one)
+  have hBi : ∀ i j, |B⁻¹ i j| ≤ Bi_n := fun i j => (abs_entry_le_matNorm2 B⁻¹ i j).trans (le_add_of_nonneg_right zero_le_one)
   have hKM_le : M_QR ≤ K_max * M_QR ^ 2 := by
     have h1 : 1 ≤ K_max * M_QR := one_le_mul_of_one_le_of_one_le hK1 hM; nlinarith only [h1, hM]
   have h1_KM2 : 1 ≤ K_max * M_QR ^ 2 := one_le_mul_of_one_le_of_one_le hK1 (one_le_pow₀ hM)
@@ -284,12 +285,16 @@ private lemma shearJet2Parts_diff_le {B : Matrix (Fin 2) (Fin 2) ℝ} {K K_max M
     have hdv := abs_coord_le_norm2 (v₁ - v₂); have hdQ := abs_coord_le_norm2 (Q₁ - Q₂); have hdR := abs_coord_le_norm2 (R₁ - R₂)
     simp only [Prod.fst_sub, Prod.snd_sub] at hdv hdQ hdR
     constructor <;> (unfold jetDiff jetNorm Jet2.sub; dsimp only)
-    · rw [show 2 * Q₁.1 - 2 * Q₂.1 = 2 * (Q₁.1 - Q₂.1) by ring, show 3 * R₁.1 - 3 * R₂.1 = 3 * (R₁.1 - R₂.1) by ring,
+    · rw [← mul_sub, ← mul_sub,
         abs_mul, abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2), abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 3)]
       dsimp only [Δ]; linarith only [dist_nonneg (x := q₁) (y := q₂), hdv.1, hdQ.1, hdR.1, norm2_nonneg' (v₁ - v₂), norm2_nonneg' (Q₁ - Q₂)]
-    · rw [show 2 * Q₁.2 - 2 * Q₂.2 = 2 * (Q₁.2 - Q₂.2) by ring, show 3 * R₁.2 - 3 * R₂.2 = 3 * (R₁.2 - R₂.2) by ring,
+    · rw [← mul_sub, ← mul_sub,
         abs_mul, abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2), abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 3)]
       dsimp only [Δ]; linarith only [dist_nonneg (x := q₁) (y := q₂), hdv.2, hdQ.2, hdR.2, norm2_nonneg' (v₁ - v₂), norm2_nonneg' (Q₁ - Q₂)]
+  -- Retain the matrix bounds and the total displacement as scalars
+  -- throughout the products in the numerator and denominator.
+  change jetDiff (shearJetM K q₁ v₁ Q₁) (shearJetM K q₂ v₂ Q₂) ≤ 8 * K_max * M_QR * Δ at hm_d
+  clear_value B_n Bi_n Δ
   -- Layer norms (1 and 2) and diffs:
   have hdy11_1n : jetNorm (Jet2.sub (Jet2.mul (shearJetM K q₁ v₁ Q₁) ⟨v₁.1, 2 * Q₁.1, 3 * R₁.1⟩) ⟨v₁.2, 2 * Q₁.2, 3 * R₁.2⟩) ≤ 42 * K_max * M_QR ^ 2 := by
     have h1 := (jetNorm_mul_le _ _).trans (mul_le_mul hm1_n hd1_n.1 (jetNorm_nonneg _) (by positivity))
@@ -419,7 +424,7 @@ private lemma shearJet2Parts_den_c0_ge {B : Matrix (Fin 2) (Fin 2) ℝ} (hB : B.
       |(shearJet2Parts B K q v Q R).2.c0| := by
   set Bi_n : ℝ := matNorm2 B⁻¹ + 1
   set L_M : ℝ := 4 + |A| * scheduleMaxK d
-  have hBi_pos : 0 < Bi_n := by dsimp only [Bi_n]; linarith only [matNorm2_nonneg B⁻¹]
+  have hBi_pos : 0 < Bi_n := add_pos_of_nonneg_of_pos (matNorm2_nonneg _) zero_lt_one
   have hLM_pos : 0 < L_M := by have := one_le_scheduleMaxK d; dsimp only [L_M]; positivity
   set w0 := matApp B v
   set v1 : ℝ × ℝ := ((2 + K * cosRad q) * v.1 - v.2, v.1)
@@ -427,7 +432,7 @@ private lemma shearJet2Parts_den_c0_ge {B : Matrix (Fin 2) (Fin 2) ℝ} (hB : B.
   have hBw0 : Bi_n⁻¹ ≤ norm2 w0 := by
     have h1 : 1 = norm2 (matApp B⁻¹ w0) := by rw [← hv]; dsimp only [w0]; rw [matApp_inv_matApp hB]
     have h2 : norm2 (matApp B⁻¹ w0) ≤ Bi_n * norm2 w0 :=
-      (norm2_matApp_le B⁻¹ w0).trans (mul_le_mul_of_nonneg_right (by dsimp only [Bi_n]; linarith only []) (norm2_nonneg' _))
+      (norm2_matApp_le B⁻¹ w0).trans (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (norm2_nonneg' _))
     rw [← h1] at h2; exact (inv_le_iff_one_le_mul₀' hBi_pos).mpr h2
   have hv1_lo : L_M⁻¹ ≤ norm2 v1 := by
     set M_inv : Matrix (Fin 2) (Fin 2) ℝ := !![0, 1; -1, 2 + K * cosRad q]
@@ -447,7 +452,7 @@ private lemma shearJet2Parts_den_c0_ge {B : Matrix (Fin 2) (Fin 2) ℝ} (hB : B.
   have hBw1 : Bi_n⁻¹ * L_M⁻¹ ≤ norm2 w1 := by
     have h1 : norm2 v1 = norm2 (matApp B⁻¹ w1) := by dsimp only [w1]; rw [matApp_inv_matApp hB]
     have h2 : norm2 v1 ≤ Bi_n * norm2 w1 := by
-      rw [h1]; exact (norm2_matApp_le B⁻¹ w1).trans (mul_le_mul_of_nonneg_right (by dsimp only [Bi_n]; linarith only []) (norm2_nonneg' _))
+      rw [h1]; exact (norm2_matApp_le B⁻¹ w1).trans (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (norm2_nonneg' _))
     have h3 : L_M⁻¹ ≤ Bi_n * norm2 w1 := hv1_lo.trans h2
     calc Bi_n⁻¹ * L_M⁻¹ ≤ Bi_n⁻¹ * (Bi_n * norm2 w1) := mul_le_mul_of_nonneg_left h3 (by positivity)
       _ = norm2 w1 := by field_simp [hBi_pos.ne']
@@ -482,8 +487,8 @@ lemma shearJet2_c2_lip {B : Matrix (Fin 2) (Fin 2) ℝ} (hB : B.det ≠ 0) (A : 
   set C_0 : ℝ := 5000000 * K_max ^ 4 * B_n ^ 6 * Bi_n ^ 2
   set C_sh : ℝ := 24 * C_0 ^ 5 / δ_B ^ 6 * (20000000 * K_max ^ 4 * B_n ^ 6 * Bi_n ^ 2)
   have hK1 : 1 ≤ K_max := by have := one_le_scheduleMaxK d; dsimp only [K_max]; nlinarith [abs_nonneg A]
-  have hBn1 : 1 ≤ B_n := by dsimp only [B_n]; linarith only [matNorm2_nonneg B]
-  have hBin1 : 1 ≤ Bi_n := by dsimp only [Bi_n]; linarith only [matNorm2_nonneg B⁻¹]
+  have hBn1 : 1 ≤ B_n := le_add_of_nonneg_left (matNorm2_nonneg _)
+  have hBin1 : 1 ≤ Bi_n := le_add_of_nonneg_left (matNorm2_nonneg _)
   have hLM_pos : 0 < L_M := by have := one_le_scheduleMaxK d; dsimp only [L_M]; positivity
   have hδB_pos : 0 < δ_B := by dsimp only [δ_B]; positivity
   have hC0_ge1 : 1 ≤ C_0 := by

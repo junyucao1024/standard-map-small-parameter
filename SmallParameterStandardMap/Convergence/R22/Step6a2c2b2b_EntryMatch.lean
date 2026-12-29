@@ -119,7 +119,7 @@ lemma valley_velocity_real (hω : GoodTwoPeakOmega T D_exc M_idx ω)
     ∀ᶠ n in atTop, ∀ s : ℝ, |s| ≤ 7/2 → realPair (anc.Z_in n s) := by
   filter_upwards [anchor_N_Z_regular T hω deg hi anc, anc.hmain_ev] with n h h' s hs
   exact (h.2.2 s (by rw [mem_ball_zero_iff,Complex.norm_real,Real.norm_eq_abs]
-                     linarith only [hs,h'.1])).1
+                     linarith only [hs,h'.radius])).1
 
 
 private lemma small_at_valley {w : At T ω idx m n B} {p : ℝ × ℝ}
@@ -163,8 +163,8 @@ theorem level_ev
   let j := chartIndex o (!T.pOnLeft) o'
   let orb₀ := T.mainOrb n 0 c ω
   let orb := T.mainOrb n m c ω
-  have hz := (hlaw n hn).2.2.2.2.2.2.2.2.2 m hm c hi
-  have hj : |j| ≤ (K:ℤ) := chartIndex_shift_le (hz.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1.trans (Int.ofNat_le.mpr hK))
+  have hz := (hlaw n hn).cell m hm c hi
+  have hj : |j| ≤ (K:ℤ) := chartIndex_shift_le (hz.outerQ_index.trans (Int.ofNat_le.mpr hK))
   have hu'' := hu' j (Finset.mem_Icc.mpr (abs_le.mp hj))
   have hq₀ := correction_small w.large w.b_le hp
   have hq : ∀ᶠ s : ℝ in 𝓝 s₀, |s| ≤ 7/2 ∧ norm2 (q s) < Real.exp (-24*D) :=
@@ -179,7 +179,7 @@ theorem level_ev
     have he := correctionLine_lift hpeak s
     have houter := hout w s hs.1 (q s) hs.2.le he
     have hinner := hin w.disk w.hrad w.ha s hs.1 (q s) hs.2 he
-    refine ⟨by linarith only [hs.1],hs.2.le,w.mem hs.2.le,hds,?_,w.det_one R hz.1 hs.2.le,
+    refine ⟨by linarith only [hs.1],hs.2.le,w.mem hs.2.le,hds,?_,w.det_one R hz.consistent hs.2.le,
       houter.2.2.1,houter.2.2.2,hinner.2.2⟩
     rw [anc.hY_def]
     exact valley_position h₀ h₁ (hZ s hs.1) (w.real hs.2.le w.hz)
@@ -277,8 +277,8 @@ theorem build_column_entry
   · intro _
     filter_upwards [eventually_ge_atTop N,hg] with n hn hn'
     obtain ⟨d,he⟩ := hn'
-    have hL := (hlaw n hn).2.2.2.2.2.2.2.2.2
-    have hJ := (hL m hm _ hi).2.1.trans (hL 0 (Nat.zero_le _) _ hi).2.1.symm
+    have hL := (hlaw n hn).cell
+    have hJ := (hL m hm _ hi).dateQ_eq.trans (hL 0 (Nat.zero_le _) _ hi).dateQ_eq.symm
     dsimp only
     rw [he,hJ,anc.hEA_fwd]
     exact ⟨d.w.hJ,d.w.ha,d.w.ho,d.w.ho',d.w.hz,d.w.hrad,d.w.disk.hΦ_id,

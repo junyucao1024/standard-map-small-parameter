@@ -521,7 +521,7 @@ private lemma eq12_along_subseq {d_plus d_minus h_mult b : ℝ → ℝ} {C D_plu
   let o_other := if isP then T.extQ_x n r c ω else T.extP_x n r c ω
   let v := if isP then T.axisP n ω else T.axisQ n ω
   let d_J := det2 (e J) v
-  have hL := hlaw n hn; have hrc := hL.2.2.2.2.2.2.2.2.2 r hr c hc
+  have hL := hlaw n hn; have hrc := hL.cell r hr c hc
   rcases hrc with ⟨hcons, _, hord, _, _, hdP_ge, hdQ_ge, _, _, _, _, _, _, _, _, _, _, _, _, _,
     hhaP, hhaQ, _, _, _, _, _, _, _, _, hsb_all, hshP_x, hshQ_x, _, _, _, _, hend_x_raw, _, _, _, _, _, _, _, hprobes, _, _, _⟩
   have hκ_pos : 0 < deg.κ := deg.hκ_pos

@@ -24,64 +24,28 @@ open Filter Set Topology
 
 section BirkhoffNormalForm
 
-lemma matApp_mul_jet (A B : Matrix (Fin 2) (Fin 2) ℝ) (v : ℝ × ℝ) :
-    matApp (A * B) v = matApp A (matApp B v) := by
-  ext <;> simp [matApp, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
+-- A product of two jets without constant term contributes no linear term.
+lemma Jet3.subst_c10 (p : Poly3) (B : Jet3) :
+    (Jet3.substPoly3 p B).c10 = p.c10 * B.p1.c10 + p.c01 * B.p2.c10 := by
+  change _ + _ + p.c20 * 0 + p.c11 * 0 + p.c02 * 0 + p.c30 * 0 + p.c21 * 0 +
+    p.c12 * 0 + p.c03 * 0 = _
+  simp only [mul_zero, add_zero, Poly3.smul]
+
+lemma Jet3.subst_c01 (p : Poly3) (B : Jet3) :
+    (Jet3.substPoly3 p B).c01 = p.c10 * B.p1.c01 + p.c01 * B.p2.c01 := by
+  change _ + _ + p.c20 * 0 + p.c11 * 0 + p.c02 * 0 + p.c30 * 0 + p.c21 * 0 +
+    p.c12 * 0 + p.c03 * 0 = _
+  simp only [mul_zero, add_zero, Poly3.smul]
+
+lemma Jet3.jac_zero (J : Jet3) : J.jac 0 = !![J.p1.c10, J.p1.c01; J.p2.c10, J.p2.c01] := by
+  dsimp only [Jet3.jac, Poly3.dx, Poly3.dy]
+  simp
 
 lemma jac_comp3_zero (A B : Jet3) : (A.comp3 B).jac 0 = A.jac 0 * B.jac 0 := by
+  rw [Jet3.jac_zero, Jet3.jac_zero, Jet3.jac_zero]
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [Jet3.comp3, Jet3.substPoly3, Jet3.jac, Poly3.dx, Poly3.dy, Poly3.add, Poly3.smul,
-      Poly3.mul3, Matrix.mul_apply, Fin.sum_univ_two]
-
-/-- If `|a1 * t + a2 * t^2| ≤ M * |t|^3` near `0`, then `a1 = 0` and `a2 = 0`. -/
-private lemma eq_zero_of_quad_O3 {a1 a2 M : ℝ} (hM0 : 0 ≤ M)
-    (hcomb : ∀ᶠ t in 𝓝 (0 : ℝ), |a1 * t + a2 * t ^ 2| ≤ M * |t| ^ 3) :
-    a1 = 0 ∧ a2 = 0 := by
-  have ha1 : a1 = 0 := eq_zero_of_pow_O_succ (k := 1) (B := |a2| + M) (by
-    filter_upwards [hcomb, Metric.closedBall_mem_nhds (0 : ℝ) zero_lt_one] with t ht h1
-    have ht1 : |t| ≤ 1 := by simpa [Metric.mem_closedBall, dist_zero_right, Real.norm_eq_abs] using h1
-    have htri : |a1 * t ^ 1| ≤ |a1 * t + a2 * t ^ 2| + |a2| * |t| ^ 2 := by
-      rw [show a1 * t ^ 1 = (a1 * t + a2 * t ^ 2) - a2 * t ^ 2 by ring]
-      exact (abs_sub _ _).trans_eq (by rw [abs_mul, abs_pow])
-    have ht3 : |t| ^ 3 ≤ |t| ^ 2 := pow_le_pow_of_le_one (abs_nonneg t) ht1 (by omega)
-    have hM_le : M * |t| ^ 3 ≤ M * |t| ^ 2 := mul_le_mul_of_nonneg_left ht3 hM0
-    rw [show (1 : ℕ) + 1 = 2 from rfl]; linarith only [htri, ht, hM_le])
-  have ha2 : a2 = 0 := eq_zero_of_pow_O_succ (k := 2) (B := M) (by
-    filter_upwards [hcomb] with t ht
-    rw [ha1, zero_mul, zero_add] at ht; exact ht)
-  exact ⟨ha1, ha2⟩
-
-/-- Abstract polynomial remainder identity used to avoid unfolding `let`-bound jet coefficients. -/
-private lemma poly_det_rem_eq
-    (lam c1 c2 u v t τ10 τ01 τ20 τ11 τ02 qH1 cH1 qH2 cH2 dA dB rH r0 Tdet : ℝ)
-    (hlam0 : lam ≠ 0) :
-    let aH := lam * u + t * qH1 + t ^ 2 * cH1
-    let bH := lam⁻¹ * v + t * qH2 + t ^ 2 * cH2
-    let aT := u + t * dA
-    let bT := v + t * dB
-    let a1 := τ10 * (lam - 1) * u + τ01 * (lam⁻¹ - 1) * v
-    let a2 := τ10 * qH1 + τ01 * qH2 + τ20 * (lam ^ 2 - 1) * u ^ 2 +
-      (-2 * (lam⁻¹ * c1 + lam * c2)) * u * v + τ02 * (lam⁻¹ ^ 2 - 1) * v ^ 2
-    let rem :=
-      (τ10 * cH1 + τ01 * cH2 +
-       τ20 * (2 * lam * u * (qH1 + t * cH1) + t * (qH1 + t * cH1) ^ 2) +
-       τ11 * (lam * u * (qH2 + t * cH2) + lam⁻¹ * v * (qH1 + t * cH1) +
-         t * (qH1 + t * cH1) * (qH2 + t * cH2)) +
-       τ02 * (2 * lam⁻¹ * v * (qH2 + t * cH2) + t * (qH2 + t * cH2) ^ 2) + rH) -
-      (r0 +
-       2 * (lam⁻¹ * c1 + lam * c2) * (u * dB + v * dA + t * dA * dB) +
-       2 * (lam⁻¹ * c1 + lam * c2) * (aT * bT) *
-         (τ10 * u + τ01 * v + t * (τ20 * u ^ 2 + τ11 * u * v + τ02 * v ^ 2) + t ^ 2 * r0) +
-       3 * c1 * c2 * t * (aT ^ 2 * bT ^ 2) * Tdet)
-    (1 + τ10 * (t * aH) + τ01 * (t * bH) +
-      τ20 * (t * aH) ^ 2 + τ11 * (t * aH) * (t * bH) + τ02 * (t * bH) ^ 2 + t ^ 3 * rH) -
-    ((1 + 2 * (lam⁻¹ * c1 + lam * c2) * (t ^ 2 * (aT * bT))) *
-      (1 + τ10 * (t * u) + τ01 * (t * v) +
-        τ20 * (t * u) ^ 2 + τ11 * (t * u) * (t * v) + τ02 * (t * v) ^ 2 + t ^ 3 * r0) +
-      3 * c1 * c2 * (t ^ 4 * (aT ^ 2 * bT ^ 2)) * Tdet) =
-    a1 * t + a2 * t ^ 2 + rem * t ^ 3 := by
-  dsimp only; field_simp [hlam0]; ring
+    simp [Jet3.comp3, Jet3.subst_c10, Jet3.subst_c01, Matrix.mul_apply, Fin.sum_univ_two]
 
 /-- Abstract Birkhoff conjugation identity over free coefficient variables (zero `let` unfolding). -/
 private lemma birkhoff_conj_of_coeffs (H : Jet3) (lam : ℝ) (hlam0 : lam ≠ 0)
@@ -117,8 +81,8 @@ private lemma birkhoff_conj_of_coeffs (H : Jet3) (lam : ℝ) (hlam0 : lam ≠ 0)
   dsimp only
   have hl : lam * lam⁻¹ = 1 := mul_inv_cancel₀ hlam0
   ext <;>
-    simp only [Jet3.comp3, Jet3.substPoly3, Poly3.add, Poly3.smul, Poly3.mul3,
-      h10, h01, h20, h21, zero_mul, mul_zero, add_zero, zero_add, one_mul, mul_one]
+    dsimp only [Jet3.comp3, Jet3.substPoly3, Poly3.add, Poly3.smul, Poly3.mul3] <;>
+    simp only [h10, h01, h20, h21, zero_mul, mul_zero, add_zero, zero_add, one_mul, mul_one]
   · linarith
   · have : lam * lam⁻¹ * q1_11 = q1_11 := by rw [hl, one_mul]
     linarith
@@ -151,39 +115,23 @@ theorem exists_birkhoff_normal_form (H : Jet3) {lam : ℝ}
       let H_nf : Jet3 :=
         ⟨⟨lam, 0, 0, 0, 0, 0, c1, 0, 0⟩, ⟨0, lam⁻¹, 0, 0, 0, 0, 0, c2, 0⟩⟩
       T.comp3 H = H_nf.comp3 T := by
-  have hlam_ne1 : lam ≠ 1 := fun h => by rw [h] at hlam_lt; norm_num at hlam_lt
-  have hlam_sq_ne1 : lam ^ 2 ≠ 1 := fun h => by
-    have : |lam| ^ 2 = 1 := by rw [sq_abs, h]
-    nlinarith [abs_nonneg lam]
-  have hlam_cu_ne1 : lam ^ 3 ≠ 1 := fun h => by
-    have : |lam| ^ 3 = 1 := by rw [← abs_pow, h]; norm_num
-    nlinarith [abs_nonneg lam, sq_nonneg |lam|]
-  have hlam_fo_ne1 : lam ^ 4 ≠ 1 := fun h => by
-    have h4 : |lam| ^ 4 = 1 := by rw [← abs_pow, h]; norm_num
-    have h2 : |lam| ^ 2 < 1 := by nlinarith [abs_nonneg lam]
-    have h2' : (|lam| ^ 2) ^ 2 < 1 := by nlinarith [sq_nonneg |lam|]
-    linarith [show (|lam| ^ 2) ^ 2 = |lam| ^ 4 by ring]
-  have hd1 : lam ^ 2 - lam ≠ 0 := fun h => hlam_ne1 (mul_left_cancel₀ hlam0 (by linarith))
-  have hd2 : 1 - lam ≠ 0 := sub_ne_zero.mpr hlam_ne1.symm
-  have hd3 : lam⁻¹ ^ 2 - lam ≠ 0 := fun h => hlam_cu_ne1 (by
-    have := congrArg (· * lam ^ 2) h; field_simp at this; linarith)
-  have hd4 : lam ^ 2 - lam⁻¹ ≠ 0 := fun h => hlam_cu_ne1 (by
-    have := congrArg (· * lam) h; field_simp at this; linarith)
-  have hd5 : 1 - lam⁻¹ ≠ 0 := fun h => hlam_ne1 (by
-    have := congrArg (· * lam) h; field_simp at this; linarith)
-  have hd6 : lam⁻¹ ^ 2 - lam⁻¹ ≠ 0 := fun h => hlam_ne1 (by
-    have := congrArg (· * lam ^ 2) h; field_simp at this; linarith)
-  have hd7 : lam ^ 3 - lam ≠ 0 := fun h => hlam_sq_ne1 (mul_left_cancel₀ hlam0 (by linarith))
-  have hd8 : lam⁻¹ - lam ≠ 0 := fun h => hlam_sq_ne1 (by
-    have := congrArg (· * lam) h; field_simp at this; linarith)
-  have hd9 : lam⁻¹ ^ 3 - lam ≠ 0 := fun h => hlam_fo_ne1 (by
-    have := congrArg (· * lam ^ 3) h; field_simp at this; linarith)
-  have hd10 : lam ^ 3 - lam⁻¹ ≠ 0 := fun h => hlam_fo_ne1 (by
-    have := congrArg (· * lam) h; field_simp at this; linarith)
-  have hd11 : lam - lam⁻¹ ≠ 0 := fun h => hlam_sq_ne1 (by
-    have := congrArg (· * lam) h; field_simp at this; linarith)
-  have hd12 : lam⁻¹ ^ 3 - lam⁻¹ ≠ 0 := fun h => hlam_sq_ne1 (by
-    have := congrArg (· * lam ^ 3) h; field_simp at this; linarith)
+  -- Separate the multipliers by absolute value. This certifies all
+  -- nonresonant denominators without clearing any inverse powers.
+  have hl := abs_pos.mpr hlam0
+  have hi : 1 < |lam⁻¹| := by rw [abs_inv]; exact (one_lt_inv₀ hl).mpr hlam_lt
+  have hl2 : |lam ^ 2| < |lam| := by
+    rw [abs_pow]; exact pow_lt_self_of_lt_one₀ hl hlam_lt (by decide)
+  have hl3 : |lam ^ 3| < |lam| := by
+    rw [abs_pow]; exact pow_lt_self_of_lt_one₀ hl hlam_lt (by decide)
+  have hi2 : |lam⁻¹| < |lam⁻¹ ^ 2| := by
+    rw [abs_pow]; exact lt_self_pow₀ hi (by decide)
+  have hi3 : |lam⁻¹| < |lam⁻¹ ^ 3| := by
+    rw [abs_pow]; exact lt_self_pow₀ hi (by decide)
+  have hli := hlam_lt.trans hi
+  have hne {x y : ℝ} (h : |x| < |y|) : x - y ≠ 0 :=
+    sub_ne_zero.mpr (fun eq => h.ne (congrArg abs eq))
+  have hne' {x y : ℝ} (h : |x| < |y|) : y - x ≠ 0 :=
+    sub_ne_zero.mpr (fun eq => h.ne (congrArg abs eq.symm))
   set q1_20 := -H.p1.c20 / (lam ^ 2 - lam)
   set q1_11 := -H.p1.c11 / (1 - lam)
   set q1_02 := -H.p1.c02 / (lam⁻¹ ^ 2 - lam)
@@ -222,20 +170,131 @@ theorem exists_birkhoff_normal_form (H : Jet3) {lam : ℝ}
       2 * q2_20 * q1_11 + q2_11 * q1_20 + q2_11 * q2_11 + 2 * q2_02 * q2_20 - q2_21,
       2 * q2_20 * q1_02 + q2_11 * q1_11 + q2_11 * q2_02 + 2 * q2_02 * q2_11,
       q2_11 * q1_02 + 2 * q2_02 ^ 2 - q2_03⟩⟩
-  have hcancel : ∀ a d : ℝ, d ≠ 0 → a + (-a / d) * d = 0 := fun a d hd => by field_simp [hd]; ring
+  have hcancel : ∀ a d : ℝ, d ≠ 0 → a + (-a / d) * d = 0 := fun a d hd => by
+    rw [div_mul_cancel₀ _ hd, add_neg_cancel]
   refine ⟨T, Tinv, c1, c2, rfl, rfl, rfl, rfl, ?_, ?_, ?_⟩
-  · ext <;> simp only [Jet3.comp3, Jet3.substPoly3, Jet3.id, Poly3.coord1, Poly3.coord2,
-      Poly3.add, Poly3.smul, Poly3.mul3, T, Tinv, zero_mul, mul_zero, add_zero, zero_add,
+  · ext <;> dsimp only [Jet3.comp3, Jet3.substPoly3, Jet3.id, Poly3.coord1, Poly3.coord2,
+      Poly3.add, Poly3.smul, Poly3.mul3, T, Tinv] <;>
+      simp only [zero_mul, mul_zero, add_zero, zero_add,
       one_mul, mul_one] <;> ring
-  · ext <;> simp only [Jet3.comp3, Jet3.substPoly3, Jet3.id, Poly3.coord1, Poly3.coord2,
-      Poly3.add, Poly3.smul, Poly3.mul3, T, Tinv, zero_mul, mul_zero, add_zero, zero_add,
+  · ext <;> dsimp only [Jet3.comp3, Jet3.substPoly3, Jet3.id, Poly3.coord1, Poly3.coord2,
+      Poly3.add, Poly3.smul, Poly3.mul3, T, Tinv] <;>
+      simp only [zero_mul, mul_zero, add_zero, zero_add,
       one_mul, mul_one] <;> ring
   · exact birkhoff_conj_of_coeffs H lam hlam0 hH_lin.1 hH_lin.2.1 hH_lin.2.2.1 hH_lin.2.2.2
       q1_20 q1_11 q1_02 q2_20 q2_11 q2_02 q1_30 q1_12 q1_03 q2_30 q2_21 q2_03 c1 c2
-      (hcancel _ _ hd1) (hcancel _ _ hd2) (hcancel _ _ hd3)
-      (hcancel _ _ hd4) (hcancel _ _ hd5) (hcancel _ _ hd6)
-      (hcancel r1_30 _ hd7) rfl (hcancel r1_12 _ hd8) (hcancel r1_03 _ hd9)
-      (hcancel r2_30 _ hd10) (hcancel r2_21 _ hd11) rfl (hcancel r2_03 _ hd12)
+      (hcancel _ _ (hne hl2)) (hcancel _ _ (hne' (by rwa [abs_one])))
+      (hcancel _ _ (hne' (hli.trans hi2))) (hcancel _ _ (hne (hl2.trans hli)))
+      (hcancel _ _ (hne (by rwa [abs_one]))) (hcancel _ _ (hne' hi2))
+      (hcancel r1_30 _ (hne hl3)) rfl (hcancel r1_12 _ (hne' hli))
+      (hcancel r1_03 _ (hne' (hli.trans hi3))) (hcancel r2_30 _ (hne (hl3.trans hli)))
+      (hcancel r2_21 _ (hne hli)) rfl (hcancel r2_03 _ (hne' hi3))
+
+/-- If `|a1 * t + a2 * t^2| ≤ M * |t|^3` near `0`, then `a1 = 0` and `a2 = 0`. -/
+private lemma eq_zero_of_quad_O3 {a1 a2 M : ℝ} (hM0 : 0 ≤ M)
+    (hcomb : ∀ᶠ t in 𝓝 (0 : ℝ), |a1 * t + a2 * t ^ 2| ≤ M * |t| ^ 3) :
+    a1 = 0 ∧ a2 = 0 := by
+  have ha1 : a1 = 0 := eq_zero_of_pow_O_succ (k := 1) (B := |a2| + M) (by
+    filter_upwards [hcomb, Metric.closedBall_mem_nhds (0 : ℝ) zero_lt_one] with t ht h1
+    have ht1 : |t| ≤ 1 := by simpa [Metric.mem_closedBall, dist_zero_right, Real.norm_eq_abs] using h1
+    have htri : |a1 * t ^ 1| ≤ |a1 * t + a2 * t ^ 2| + |a2| * |t| ^ 2 := by
+      conv_lhs => rw [pow_one, ← add_sub_cancel_right (a1 * t) (a2 * t ^ 2)]
+      exact (abs_sub _ _).trans_eq (by rw [abs_mul, abs_pow])
+    have ht3 : |t| ^ 3 ≤ |t| ^ 2 := pow_le_pow_of_le_one (abs_nonneg t) ht1 (by omega)
+    have hM_le : M * |t| ^ 3 ≤ M * |t| ^ 2 := mul_le_mul_of_nonneg_left ht3 hM0
+    rw [show (1 : ℕ) + 1 = 2 from rfl]; linarith only [htri, ht, hM_le])
+  have ha2 : a2 = 0 := eq_zero_of_pow_O_succ (k := 2) (B := M) (by
+    filter_upwards [hcomb] with t ht
+    rw [ha1, zero_mul, zero_add] at ht; exact ht)
+  exact ⟨ha1, ha2⟩
+
+-- On a line the four entries of the Jacobian are quadratic polynomials.
+-- Keep the coefficients independent of the jet when taking the determinant.
+private lemma det_coeffs {l m a b c d e f g h C : ℝ} (hlm : l * m = 1)
+    (hdet : ∀ᶠ t in 𝓝 (0 : ℝ),
+      |(l + a * t + b * t ^ 2) * (m + c * t + d * t ^ 2) -
+        (e * t + f * t ^ 2) * (g * t + h * t ^ 2) - 1| ≤ C * |t| ^ 3) :
+    m * a + l * c = 0 ∧ m * b + l * d + a * c - e * g = 0 := by
+  let r (t : ℝ) := a * d + b * c - e * h - f * g + t * (b * d - f * h)
+  have hr : ∀ᶠ t in 𝓝 (0 : ℝ), |r t| ≤ |r 0| + 1 :=
+    ((show ContinuousAt r 0 by unfold r; fun_prop).abs.eventually
+      (gt_mem_nhds (lt_add_one _))).mono fun _ h => h.le
+  apply eq_zero_of_quad_O3 (M := |C| + (|r 0| + 1)) (by positivity)
+  filter_upwards [hdet, hr] with t ht ht'
+  rw [show (m * a + l * c) * t + (m * b + l * d + a * c - e * g) * t ^ 2 =
+      ((l + a * t + b * t ^ 2) * (m + c * t + d * t ^ 2) -
+        (e * t + f * t ^ 2) * (g * t + h * t ^ 2) - 1) - r t * t ^ 3 by
+    dsimp only [r]
+    linear_combination -hlm]
+  rw [add_mul |C|]
+  refine (abs_sub _ _).trans (add_le_add
+    (ht.trans (mul_le_mul_of_nonneg_right (le_abs_self _) (by positivity))) ?_)
+  rw [abs_mul, abs_pow]
+  exact mul_le_mul_of_nonneg_right ht' (by positivity)
+
+/-- The x, y and xy coefficients of the area defect vanish. -/
+private lemma area_coeffs {H : Jet3} {l m : ℝ} (hlm : l * m = 1)
+    (hlin : H.p1.c10 = l ∧ H.p1.c01 = 0 ∧ H.p2.c10 = 0 ∧ H.p2.c01 = m)
+    (hdet : ∃ C : ℝ, ∀ᶠ z in 𝓝 (0 : ℝ × ℝ), |(H.jac z).det - 1| ≤ C * ‖z‖ ^ 3) :
+    2 * m * H.p1.c20 + l * H.p2.c11 = 0 ∧
+    m * H.p1.c11 + 2 * l * H.p2.c02 = 0 ∧
+    m * H.p1.c21 + l * H.p2.c12 + 2 * (H.p1.c20 * H.p2.c02 - H.p1.c02 * H.p2.c20) = 0 := by
+  obtain ⟨C, hC⟩ := hdet
+  obtain ⟨h10, h01, h20, h21⟩ := hlin
+  have along (u v : ℝ) := det_coeffs hlm
+    (a := 2 * H.p1.c20 * u + H.p1.c11 * v)
+    (b := 3 * H.p1.c30 * u ^ 2 + 2 * H.p1.c21 * u * v + H.p1.c12 * v ^ 2)
+    (c := H.p2.c11 * u + 2 * H.p2.c02 * v)
+    (d := H.p2.c21 * u ^ 2 + 2 * H.p2.c12 * u * v + 3 * H.p2.c03 * v ^ 2)
+    (e := H.p1.c11 * u + 2 * H.p1.c02 * v)
+    (f := H.p1.c21 * u ^ 2 + 2 * H.p1.c12 * u * v + 3 * H.p1.c03 * v ^ 2)
+    (g := 2 * H.p2.c20 * u + H.p2.c11 * v)
+    (h := 3 * H.p2.c30 * u ^ 2 + 2 * H.p2.c21 * u * v + H.p2.c12 * v ^ 2)
+    (C := C * ‖(u, v)‖ ^ 3) (by
+      have ht : Tendsto (fun t : ℝ => t • (u, v)) (𝓝 0) (𝓝 0) := by
+        simpa only [zero_smul] using (show ContinuousAt (fun t : ℝ => t • (u, v)) 0 by fun_prop).tendsto
+      filter_upwards [ht.eventually hC] with t ht'
+      rw [Jet3.jac, Matrix.det_fin_two_of, norm_smul, Real.norm_eq_abs, mul_pow,
+        mul_comm (|t| ^ 3), ← mul_assoc] at ht'
+      dsimp only [Poly3.dx, Poly3.dy, Prod.smul_fst, Prod.smul_snd, smul_eq_mul] at ht'
+      rw [h10, h01, h20, h21] at ht'
+      refine le_trans (le_of_eq ?_) ht'
+      congr 4 <;> ring)
+  have hx := along 1 0
+  have hy := along 0 1
+  have hz := (along 1 1).2
+  simp only [one_pow, zero_pow (by decide : 2 ≠ 0), mul_one, mul_zero, zero_add, add_zero] at hx hy hz
+  exact ⟨by linear_combination hx.1, by linear_combination hy.1,
+    by linear_combination (hz - hx.2 - hy.2) / 2⟩
+
+-- The quadratic part of a change of coordinates tangent to the identity
+-- has zero divergence here. Its two remaining contributions to the mixed
+-- area coefficient cancel using lm = 1.
+private lemma resonance_area {l m a b c A B C e F p q r u v w c₁ c₂ : ℝ}
+    (hlm : l * m = 1) (hl : l ≠ 1) (hm : m ≠ 1)
+    (hx : 2 * m * a + l * B = 0) (hy : m * b + 2 * l * C = 0)
+    (hxy : m * e + l * F + 2 * (a * C - c * A) = 0)
+    (ha : a + p * (l * l) = l * p) (hb : b + q = l * q) (hc : c + r * (m * m) = l * r)
+    (hA : A + u * (l * l) = m * u) (hB : B + v = m * v) (hC : C + w * (m * m) = m * w)
+    (he : e + p * (l * b + b * l) + q * (l * B + a * m) + r * (m * A + A * m) = c₁)
+    (hF : F + u * (l * c + c * l) + v * (l * C + b * m) + w * (m * B + B * m) = c₂) :
+    m * c₁ + l * c₂ = 0 := by
+  have hx' : 2 * p + v = 0 := by
+    apply mul_right_cancel₀ (sub_ne_zero.mpr hl.symm)
+    linear_combination hx - 2 * m * ha - l * hB + (2 * p * (l - 1) - v) * hlm
+  have hy' : 2 * w + q = 0 := by
+    apply mul_right_cancel₀ (sub_ne_zero.mpr hm.symm)
+    linear_combination hy - 2 * l * hC - m * hb + (2 * w * (m - 1) - q) * hlm
+  have hdiag : 4 * a * C - b * B = 0 := by
+    linear_combination 2 * l * C * hx - l * B * hy - (4 * a * C - b * B) * hlm
+  have hmix : q * B + b * v + b * B = 0 := by
+    linear_combination (B + v) * hb + l * q * hB + q * v * hlm
+  have h₁ : m ^ 2 * q * a + l ^ 2 * v * C - 2 * a * C = 0 := by
+    linear_combination (m * q * hx + l * v * hy - hmix - hdiag - (q * B + b * v) * hlm) / 2
+  have h₂ : m ^ 2 * r * A + l ^ 2 * u * c + c * A = 0 := by
+    linear_combination (A + l ^ 2 * u) * hc + l * r * hA - l * m * r * u * hlm
+  linear_combination hxy + b * hx' + B * hy' + h₁ + 2 * h₂ +
+    (2 * p * b + q * B + v * b + 2 * w * B) * hlm - m * he - l * hF
 
 /-- Area preservation (`det DH(z) = 1 + O(‖z‖³)`) forces `lam⁻¹ * c1 + lam * c2 = 0` in the
 degree-3 Birkhoff normal form. -/
@@ -247,261 +306,53 @@ theorem birkhoff_area_preserving {H T : Jet3} {lam c1 c2 : ℝ}
     (hconj : T.comp3 H =
       (⟨⟨lam, 0, 0, 0, 0, 0, c1, 0, 0⟩, ⟨0, lam⁻¹, 0, 0, 0, 0, 0, c2, 0⟩⟩ : Jet3).comp3 T) :
     lam⁻¹ * c1 + lam * c2 = 0 := by
-  let Hnf : Jet3 := ⟨⟨lam, 0, 0, 0, 0, 0, c1, 0, 0⟩, ⟨0, lam⁻¹, 0, 0, 0, 0, 0, c2, 0⟩⟩
-  have hO4 : ∃ C : ℝ, ∀ᶠ z in 𝓝 (0 : ℝ × ℝ),
-      ‖T.eval (H.eval z) - Hnf.eval (T.eval z)‖ ≤ C * ‖z‖ ^ 4 := by
-    obtain ⟨C1, h1⟩ := T.comp3_eval_O4 H
-    obtain ⟨C2, h2⟩ := Hnf.comp3_eval_O4 T
-    refine ⟨C1 + C2, ?_⟩
-    filter_upwards [h1, h2] with z hz1 hz2
-    calc ‖T.eval (H.eval z) - Hnf.eval (T.eval z)‖
-        = ‖-((T.comp3 H).eval z - T.eval (H.eval z)) + ((Hnf.comp3 T).eval z - Hnf.eval (T.eval z))‖ := by
-            rw [hconj]; congr 1; abel
-      _ ≤ ‖(T.comp3 H).eval z - T.eval (H.eval z)‖ + ‖(Hnf.comp3 T).eval z - Hnf.eval (T.eval z)‖ :=
-            (norm_add_le _ _).trans (by rw [norm_neg])
-      _ ≤ _ := by linarith
-  have hF_an : AnalyticAt ℝ (fun z => T.eval (H.eval z)) 0 :=
-    (show AnalyticAt ℝ T.eval (H.eval 0) by rw [show H.eval 0 = 0 from H.eval_zero]; exact T.analyticAt_eval 0).comp
-      (H.analyticAt_eval 0)
-  have hG_an : AnalyticAt ℝ (fun z => Hnf.eval (T.eval z)) 0 :=
-    (show AnalyticAt ℝ Hnf.eval (T.eval 0) by rw [show T.eval 0 = 0 from T.eval_zero]; exact Hnf.analyticAt_eval 0).comp
-      (T.analyticAt_eval 0)
-  obtain ⟨Cd, hCd⟩ := fderiv_sub_O3_of_eval_O4 hF_an (by simp [Prod.zero_eq_mk])
-    hG_an (by simp [Prod.zero_eq_mk]) hO4
-  have hmat_O3 : ∃ C : ℝ, ∀ᶠ z in 𝓝 (0 : ℝ × ℝ),
-      |((T.jac (H.eval z)).det) - ((Hnf.jac (T.eval z)).det * (T.jac z).det)| ≤ C * ‖z‖ ^ 3 := by
-    obtain ⟨Chd, hChd⟩ := hH_det
-    have hcontM : Continuous (fun z => T.jac (H.eval z) * H.jac z) := by
-      unfold Jet3.jac Jet3.eval Poly3.eval Poly3.dx Poly3.dy
-      apply continuous_pi; intro i; apply continuous_pi; intro j
-      fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two] <;> fun_prop
-    have hcontN : Continuous (fun z => Hnf.jac (T.eval z) * T.jac z) := by
-      unfold Jet3.jac Jet3.eval Poly3.eval Poly3.dx Poly3.dy
-      apply continuous_pi; intro i; apply continuous_pi; intro j
-      fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two] <;> fun_prop
-    have hcontT : Continuous (fun z => (T.jac (H.eval z)).det) := by
-      unfold Jet3.jac Jet3.eval Poly3.eval Poly3.dx Poly3.dy
-      simp only [Matrix.det_fin_two]; fun_prop
-    have hent : ∀ᶠ z in 𝓝 (0 : ℝ × ℝ),
-        let M := T.jac (H.eval z) * H.jac z
-        let N := Hnf.jac (T.eval z) * T.jac z
-        |M 0 0 - N 0 0| ≤ Cd * ‖z‖ ^ 3 ∧ |M 1 0 - N 1 0| ≤ Cd * ‖z‖ ^ 3 ∧
-        |M 0 1 - N 0 1| ≤ Cd * ‖z‖ ^ 3 ∧ |M 1 1 - N 1 1| ≤ Cd * ‖z‖ ^ 3 := by
-      filter_upwards [hCd] with z hz
-      have hchain : ∀ v : ℝ × ℝ,
-          fderiv ℝ (fun w => T.eval (H.eval w)) z v = matApp (T.jac (H.eval z) * H.jac z) v ∧
-          fderiv ℝ (fun w => Hnf.eval (T.eval w)) z v = matApp (Hnf.jac (T.eval z) * T.jac z) v := by
-        intro v
-        have h1 : fderiv ℝ (fun w => T.eval (H.eval w)) z =
-            (fderiv ℝ T.eval (H.eval z)).comp (fderiv ℝ H.eval z) :=
-          fderiv_comp z (T.analyticAt_eval _).differentiableAt (H.analyticAt_eval _).differentiableAt
-        have h2 : fderiv ℝ (fun w => Hnf.eval (T.eval w)) z =
-            (fderiv ℝ Hnf.eval (T.eval z)).comp (fderiv ℝ T.eval z) :=
-          fderiv_comp z (Hnf.analyticAt_eval _).differentiableAt (T.analyticAt_eval _).differentiableAt
-        refine ⟨?_, ?_⟩
-        · rw [h1, ContinuousLinearMap.comp_apply, H.fderiv_eval_apply, T.fderiv_eval_apply, ← matApp_mul_jet]
-        · rw [h2, ContinuousLinearMap.comp_apply, T.fderiv_eval_apply, Hnf.fderiv_eval_apply, ← matApp_mul_jet]
-      have hb1 := hz (1, 0); have hb2 := hz (0, 1)
-      rw [(hchain (1, 0)).1, (hchain (1, 0)).2] at hb1
-      rw [(hchain (0, 1)).1, (hchain (0, 1)).2] at hb2
-      have hn1 : ‖((1 : ℝ), (0 : ℝ))‖ = 1 := by simp [Prod.norm_def]
-      have hn2 : ‖((0 : ℝ), (1 : ℝ))‖ = 1 := by simp [Prod.norm_def]
-      rw [hn1, mul_one] at hb1; rw [hn2, mul_one] at hb2
-      have he1 : ∀ A B : Matrix (Fin 2) (Fin 2) ℝ,
-          matApp A (1, 0) - matApp B (1, 0) = (A 0 0 - B 0 0, A 1 0 - B 1 0) := fun A B => by
-        ext <;> simp [matApp]
-      have he2 : ∀ A B : Matrix (Fin 2) (Fin 2) ℝ,
-          matApp A (0, 1) - matApp B (0, 1) = (A 0 1 - B 0 1, A 1 1 - B 1 1) := fun A B => by
-        ext <;> simp [matApp]
-      rw [he1, Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs] at hb1
-      rw [he2, Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs] at hb2
-      exact ⟨(le_max_left _ _).trans hb1, (le_max_right _ _).trans hb1,
-        (le_max_left _ _).trans hb2, (le_max_right _ _).trans hb2⟩
-    have hbdM : ∃ B : ℝ, 0 ≤ B ∧ ∀ᶠ z in 𝓝 (0 : ℝ × ℝ),
-        let M := T.jac (H.eval z) * H.jac z
-        let N := Hnf.jac (T.eval z) * T.jac z
-        |M 0 0| ≤ B ∧ |M 0 1| ≤ B ∧ |N 1 1| ≤ B ∧ |N 1 0| ≤ B ∧ |(T.jac (H.eval z)).det| ≤ B := by
-      let M0 := T.jac (H.eval 0) * H.jac 0
-      let N0 := Hnf.jac (T.eval 0) * T.jac 0
-      let B := |M0 0 0| + |M0 0 1| + |N0 1 1| + |N0 1 0| + |(T.jac (H.eval 0)).det| + 1
-      refine ⟨B, by positivity, ?_⟩
-      have hc1 : ContinuousAt (fun z => |(T.jac (H.eval z) * H.jac z) 0 0|) 0 :=
-        ((continuous_apply 0).comp ((continuous_apply 0).comp hcontM)).abs.continuousAt
-      have hc2 : ContinuousAt (fun z => |(T.jac (H.eval z) * H.jac z) 0 1|) 0 :=
-        ((continuous_apply 1).comp ((continuous_apply 0).comp hcontM)).abs.continuousAt
-      have hc3 : ContinuousAt (fun z => |(Hnf.jac (T.eval z) * T.jac z) 1 1|) 0 :=
-        ((continuous_apply 1).comp ((continuous_apply 1).comp hcontN)).abs.continuousAt
-      have hc4 : ContinuousAt (fun z => |(Hnf.jac (T.eval z) * T.jac z) 1 0|) 0 :=
-        ((continuous_apply 0).comp ((continuous_apply 1).comp hcontN)).abs.continuousAt
-      have hc5 : ContinuousAt (fun z => |(T.jac (H.eval z)).det|) 0 := hcontT.abs.continuousAt
-      have hB1 : |M0 0 0| < B := by dsimp only [B]; linarith [abs_nonneg (M0 0 1), abs_nonneg (N0 1 1), abs_nonneg (N0 1 0), abs_nonneg (T.jac (H.eval 0)).det]
-      have hB2 : |M0 0 1| < B := by dsimp only [B]; linarith [abs_nonneg (M0 0 0), abs_nonneg (N0 1 1), abs_nonneg (N0 1 0), abs_nonneg (T.jac (H.eval 0)).det]
-      have hB3 : |N0 1 1| < B := by dsimp only [B]; linarith [abs_nonneg (M0 0 0), abs_nonneg (M0 0 1), abs_nonneg (N0 1 0), abs_nonneg (T.jac (H.eval 0)).det]
-      have hB4 : |N0 1 0| < B := by dsimp only [B]; linarith [abs_nonneg (M0 0 0), abs_nonneg (M0 0 1), abs_nonneg (N0 1 1), abs_nonneg (T.jac (H.eval 0)).det]
-      have hB5 : |(T.jac (H.eval 0)).det| < B := by dsimp only [B]; linarith [abs_nonneg (M0 0 0), abs_nonneg (M0 0 1), abs_nonneg (N0 1 1), abs_nonneg (N0 1 0)]
-      filter_upwards [hc1.eventually (gt_mem_nhds hB1), hc2.eventually (gt_mem_nhds hB2),
-        hc3.eventually (gt_mem_nhds hB3), hc4.eventually (gt_mem_nhds hB4),
-        hc5.eventually (gt_mem_nhds hB5)] with z h1 h2 h3 h4 h5
-      exact ⟨h1.le, h2.le, h3.le, h4.le, h5.le⟩
-    obtain ⟨B, hB0, hB⟩ := hbdM
-    refine ⟨4 * B * |Cd| + B * |Chd|, ?_⟩
-    filter_upwards [hent, hB, hChd] with z ⟨e00, e10, e01, e11⟩ ⟨b1, b2, b3, b4, b5⟩ hdet
-    set M := T.jac (H.eval z) * H.jac z
-    set N := Hnf.jac (T.eval z) * T.jac z
-    have hn3 : 0 ≤ ‖z‖ ^ 3 := pow_nonneg (norm_nonneg z) 3
-    have hdetMN : |M.det - N.det| ≤ 4 * B * |Cd| * ‖z‖ ^ 3 := by
-      have hid : M.det - N.det =
-          (M 0 0 - N 0 0) * N 1 1 + M 0 0 * (M 1 1 - N 1 1) -
-          (M 0 1 - N 0 1) * N 1 0 - M 0 1 * (M 1 0 - N 1 0) := by
-        simp only [Matrix.det_fin_two]; ring
-      rw [hid]
-      have hCd_le : Cd * ‖z‖ ^ 3 ≤ |Cd| * ‖z‖ ^ 3 := mul_le_mul_of_nonneg_right (le_abs_self _) hn3
-      calc _ ≤ |(M 0 0 - N 0 0) * N 1 1 + M 0 0 * (M 1 1 - N 1 1) - (M 0 1 - N 0 1) * N 1 0| +
-              |M 0 1 * (M 1 0 - N 1 0)| := abs_sub _ _
-        _ ≤ |(M 0 0 - N 0 0) * N 1 1 + M 0 0 * (M 1 1 - N 1 1)| + |(M 0 1 - N 0 1) * N 1 0| +
-              |M 0 1 * (M 1 0 - N 1 0)| := by gcongr; exact abs_sub _ _
-        _ ≤ |(M 0 0 - N 0 0) * N 1 1| + |M 0 0 * (M 1 1 - N 1 1)| + |(M 0 1 - N 0 1) * N 1 0| +
-              |M 0 1 * (M 1 0 - N 1 0)| := by gcongr; exact abs_add_le _ _
-        _ = |M 0 0 - N 0 0| * |N 1 1| + |M 0 0| * |M 1 1 - N 1 1| +
-              |M 0 1 - N 0 1| * |N 1 0| + |M 0 1| * |M 1 0 - N 1 0| := by simp only [abs_mul]
-        _ ≤ (|Cd| * ‖z‖ ^ 3) * B + B * (|Cd| * ‖z‖ ^ 3) + (|Cd| * ‖z‖ ^ 3) * B + B * (|Cd| * ‖z‖ ^ 3) := by
-              gcongr <;> linarith
-        _ = 4 * B * |Cd| * ‖z‖ ^ 3 := by ring
-    have hdetM : M.det = (T.jac (H.eval z)).det * (H.jac z).det := Matrix.det_mul _ _
-    have hdetN : N.det = (Hnf.jac (T.eval z)).det * (T.jac z).det := Matrix.det_mul _ _
-    have hsplit : (T.jac (H.eval z)).det - N.det =
-        (M.det - N.det) - (T.jac (H.eval z)).det * ((H.jac z).det - 1) := by rw [hdetM]; ring
-    rw [← hdetN, hsplit]
-    have h2 : |(T.jac (H.eval z)).det * ((H.jac z).det - 1)| ≤ B * |Chd| * ‖z‖ ^ 3 := by
-      rw [abs_mul]
-      calc _ ≤ B * (Chd * ‖z‖ ^ 3) := mul_le_mul b5 hdet (abs_nonneg _) hB0
-        _ ≤ B * (|Chd| * ‖z‖ ^ 3) := mul_le_mul_of_nonneg_left
-            (mul_le_mul_of_nonneg_right (le_abs_self _) hn3) hB0
-        _ = _ := by ring
-    exact (abs_sub _ _).trans (by linarith)
-  obtain ⟨Cdet, hCdet⟩ := hmat_O3
-  rcases hH_lin with ⟨hH10, hH01, hH20, hH21⟩
-  rcases hT_lin with ⟨hT10, hT01, hT20, hT21⟩
-  let τ10 := 2 * T.p1.c20 + T.p2.c11
-  let τ01 := T.p1.c11 + 2 * T.p2.c02
-  let τ20 := 3 * T.p1.c30 + 2 * T.p1.c20 * T.p2.c11 + T.p2.c21 - 2 * T.p1.c11 * T.p2.c20
-  let τ11 := 2 * T.p1.c21 + 4 * T.p1.c20 * T.p2.c02 + 2 * T.p2.c12 - 4 * T.p1.c02 * T.p2.c20
-  let τ02 := T.p1.c12 + 2 * T.p1.c11 * T.p2.c02 + 3 * T.p2.c03 - 2 * T.p1.c02 * T.p2.c11
-  let rT : ℝ → ℝ → ℝ → ℝ := fun a b t =>
-    (3 * T.p1.c30 * a ^ 2 + 2 * T.p1.c21 * a * b + T.p1.c12 * b ^ 2) *
-      (T.p2.c11 * a + 2 * T.p2.c02 * b + t * (T.p2.c21 * a ^ 2 + 2 * T.p2.c12 * a * b + 3 * T.p2.c03 * b ^ 2)) +
-    (2 * T.p1.c20 * a + T.p1.c11 * b) * (T.p2.c21 * a ^ 2 + 2 * T.p2.c12 * a * b + 3 * T.p2.c03 * b ^ 2) -
-    (T.p1.c21 * a ^ 2 + 2 * T.p1.c12 * a * b + 3 * T.p1.c03 * b ^ 2) *
-      (2 * T.p2.c20 * a + T.p2.c11 * b + t * (3 * T.p2.c30 * a ^ 2 + 2 * T.p2.c21 * a * b + T.p2.c12 * b ^ 2)) -
-    (T.p1.c11 * a + 2 * T.p1.c02 * b) * (3 * T.p2.c30 * a ^ 2 + 2 * T.p2.c21 * a * b + T.p2.c12 * b ^ 2)
-  have hTdet_scale : ∀ a b t : ℝ, (T.jac (t * a, t * b)).det =
-      1 + τ10 * (t * a) + τ01 * (t * b) +
-      τ20 * (t * a) ^ 2 + τ11 * (t * a) * (t * b) + τ02 * (t * b) ^ 2 + t ^ 3 * rT a b t := fun a b t => by
-    simp only [Jet3.jac, Matrix.det_fin_two, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val_fin_one, Poly3.dx, Poly3.dy,
-      τ10, τ01, τ20, τ11, τ02, rT, hT10, hT01, hT20, hT21]; ring
-  have hdeg1_2 : ∀ u v : ℝ,
-      τ10 * (lam - 1) * u + τ01 * (lam⁻¹ - 1) * v = 0 ∧
-      (τ10 = 0 → τ01 = 0 →
-        τ20 * (lam ^ 2 - 1) * u ^ 2 + (-2 * (lam⁻¹ * c1 + lam * c2)) * u * v +
-          τ02 * (lam⁻¹ ^ 2 - 1) * v ^ 2 = 0) := by
-    intro u v
-    let g : ℝ → ℝ := fun t =>
-      (T.jac (H.eval (t * u, t * v))).det -
-        (Hnf.jac (T.eval (t * u, t * v))).det * (T.jac (t * u, t * v)).det
-    have hcont : ContinuousAt (fun t : ℝ => (t * u, t * v)) 0 := by fun_prop
-    have htend : Tendsto (fun t : ℝ => (t * u, t * v)) (𝓝 0) (𝓝 (0 : ℝ × ℝ)) := by
-      simpa [Prod.zero_eq_mk] using hcont.tendsto
-    have hg_O3 : ∀ᶠ t in 𝓝 (0 : ℝ), |g t| ≤ (Cdet * ‖(u, v)‖ ^ 3) * |t| ^ 3 := by
-      filter_upwards [htend.eventually hCdet] with t ht
-      have hnorm : ‖(t * u, t * v)‖ = |t| * ‖(u, v)‖ := by
-        rw [show (t * u, t * v) = t • (u, v) from rfl, norm_smul, Real.norm_eq_abs]
-      rw [hnorm, mul_pow] at ht; dsimp only [g]; linarith
-    let qH1 := H.p1.c20 * u ^ 2 + H.p1.c11 * u * v + H.p1.c02 * v ^ 2
-    let cH1 := H.p1.c30 * u ^ 3 + H.p1.c21 * u ^ 2 * v + H.p1.c12 * u * v ^ 2 + H.p1.c03 * v ^ 3
-    let qH2 := H.p2.c20 * u ^ 2 + H.p2.c11 * u * v + H.p2.c02 * v ^ 2
-    let cH2 := H.p2.c30 * u ^ 3 + H.p2.c21 * u ^ 2 * v + H.p2.c12 * u * v ^ 2 + H.p2.c03 * v ^ 3
-    let aH : ℝ → ℝ := fun t => lam * u + t * qH1 + t ^ 2 * cH1
-    let bH : ℝ → ℝ := fun t => lam⁻¹ * v + t * qH2 + t ^ 2 * cH2
-    let dA : ℝ → ℝ := fun t => (T.p1.c20 * u ^ 2 + T.p1.c11 * u * v + T.p1.c02 * v ^ 2) +
-      t * (T.p1.c30 * u ^ 3 + T.p1.c21 * u ^ 2 * v + T.p1.c12 * u * v ^ 2 + T.p1.c03 * v ^ 3)
-    let dB : ℝ → ℝ := fun t => (T.p2.c20 * u ^ 2 + T.p2.c11 * u * v + T.p2.c02 * v ^ 2) +
-      t * (T.p2.c30 * u ^ 3 + T.p2.c21 * u ^ 2 * v + T.p2.c12 * u * v ^ 2 + T.p2.c03 * v ^ 3)
-    let aT : ℝ → ℝ := fun t => u + t * dA t
-    let bT : ℝ → ℝ := fun t => v + t * dB t
-    let a1 := τ10 * (lam - 1) * u + τ01 * (lam⁻¹ - 1) * v
-    let a2 := τ10 * qH1 + τ01 * qH2 + τ20 * (lam ^ 2 - 1) * u ^ 2 +
-      (-2 * (lam⁻¹ * c1 + lam * c2)) * u * v + τ02 * (lam⁻¹ ^ 2 - 1) * v ^ 2
-    let rem : ℝ → ℝ := fun t =>
-      (τ10 * cH1 + τ01 * cH2 +
-       τ20 * (2 * lam * u * (qH1 + t * cH1) + t * (qH1 + t * cH1) ^ 2) +
-       τ11 * (lam * u * (qH2 + t * cH2) + lam⁻¹ * v * (qH1 + t * cH1) +
-         t * (qH1 + t * cH1) * (qH2 + t * cH2)) +
-       τ02 * (2 * lam⁻¹ * v * (qH2 + t * cH2) + t * (qH2 + t * cH2) ^ 2) +
-       rT (aH t) (bH t) t) -
-      (rT u v t +
-       2 * (lam⁻¹ * c1 + lam * c2) * (u * dB t + v * dA t + t * dA t * dB t) +
-       2 * (lam⁻¹ * c1 + lam * c2) * (aT t * bT t) *
-         (τ10 * u + τ01 * v + t * (τ20 * u ^ 2 + τ11 * u * v + τ02 * v ^ 2) + t ^ 2 * rT u v t) +
-       3 * c1 * c2 * t * (aT t ^ 2 * bT t ^ 2) * (T.jac (t * u, t * v)).det)
-    have hrem_eq : ∀ t : ℝ, g t = a1 * t + a2 * t ^ 2 + rem t * t ^ 3 := fun t => by
-      have hHpair : H.eval (t * u, t * v) = (t * aH t, t * bH t) := by
-        ext <;> simp only [Jet3.eval, Poly3.eval, aH, bH, qH1, cH1, qH2, cH2, hH10, hH01, hH20, hH21] <;> ring
-      have hTpair : T.eval (t * u, t * v) = (t * aT t, t * bT t) := by
-        ext <;> simp only [Jet3.eval, Poly3.eval, aT, bT, dA, dB, hT10, hT01, hT20, hT21] <;> ring
-      have hHnf_det : (Hnf.jac (T.eval (t * u, t * v))).det =
-          1 + 2 * (lam⁻¹ * c1 + lam * c2) * (t ^ 2 * (aT t * bT t)) +
-            3 * c1 * c2 * (t ^ 4 * (aT t ^ 2 * bT t ^ 2)) := by
-        rw [hTpair]
-        -- Keep the coordinates atomic while normalizing the determinant.
-        generalize aT t = a, bT t = b
-        simp only [Hnf, Jet3.jac, Matrix.det_fin_two, Matrix.of_apply, Matrix.cons_val',
-          Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, Poly3.dx, Poly3.dy]
-        field_simp [hlam0]; ring
-      dsimp only [g]; rw [hHpair, hTdet_scale (aH t) (bH t) t, hHnf_det]
-      have hprod : (1 + 2 * (lam⁻¹ * c1 + lam * c2) * (t ^ 2 * (aT t * bT t)) +
-          3 * c1 * c2 * (t ^ 4 * (aT t ^ 2 * bT t ^ 2))) * (T.jac (t * u, t * v)).det =
-          (1 + 2 * (lam⁻¹ * c1 + lam * c2) * (t ^ 2 * (aT t * bT t))) *
-            (1 + τ10 * (t * u) + τ01 * (t * v) +
-              τ20 * (t * u) ^ 2 + τ11 * (t * u) * (t * v) + τ02 * (t * v) ^ 2 + t ^ 3 * rT u v t) +
-          3 * c1 * c2 * (t ^ 4 * (aT t ^ 2 * bT t ^ 2)) * (T.jac (t * u, t * v)).det := by
-        conv_lhs => rw [add_mul]; lhs; rw [hTdet_scale u v t]
-      rw [hprod]
-      exact poly_det_rem_eq lam c1 c2 u v t τ10 τ01 τ20 τ11 τ02 qH1 cH1 qH2 cH2 (dA t) (dB t)
-        (rT (aH t) (bH t) t) (rT u v t) (T.jac (t * u, t * v)).det hlam0
-    have hrem_c : ContinuousAt rem 0 := by
-      dsimp only [rem, rT, aH, bH, aT, bT, dA, dB, Jet3.jac, Matrix.det_fin_two, Poly3.dx, Poly3.dy]
-      fun_prop
-    have hM : ∀ᶠ t in 𝓝 (0 : ℝ), |rem t| ≤ |rem 0| + 1 :=
-      (hrem_c.abs.eventually (gt_mem_nhds (by linarith : |rem 0| < |rem 0| + 1))).mono fun _ h => h.le
-    set M := |Cdet * ‖(u, v)‖ ^ 3| + (|rem 0| + 1)
-    have hM0 : 0 ≤ M := by positivity
-    have hcomb : ∀ᶠ t in 𝓝 (0 : ℝ), |a1 * t + a2 * t ^ 2| ≤ M * |t| ^ 3 := by
-      filter_upwards [hg_O3, hM] with t ht hmt
-      rw [eq_sub_of_add_eq (hrem_eq t).symm]
-      have h1' : |g t - rem t * t ^ 3| ≤ |g t| + |rem t| * |t| ^ 3 :=
-        (abs_sub _ _).trans_eq (by rw [abs_mul, abs_pow])
-      have h2' : |rem t| * |t| ^ 3 ≤ (|rem 0| + 1) * |t| ^ 3 :=
-        mul_le_mul_of_nonneg_right hmt (pow_nonneg (abs_nonneg t) 3)
-      have h3' : Cdet * ‖(u, v)‖ ^ 3 * |t| ^ 3 ≤ |Cdet * ‖(u, v)‖ ^ 3| * |t| ^ 3 :=
-        mul_le_mul_of_nonneg_right (le_abs_self _) (pow_nonneg (abs_nonneg t) 3)
-      exact h1'.trans (by linarith only [ht, h2', h3'])
-    obtain ⟨ha1, ha2⟩ := eq_zero_of_quad_O3 hM0 hcomb
-    refine ⟨ha1, fun h10 h01 => ?_⟩
-    dsimp only [a2] at ha2
-    rw [h10, h01, zero_mul, zero_mul, zero_add, zero_add] at ha2
-    exact ha2
-  have hlam_ne1 : lam ≠ 1 := fun h => by rw [h] at hlam_lt; norm_num at hlam_lt
-  have hτ10 : τ10 = 0 := by
-    have h := (hdeg1_2 1 0).1; simp only [mul_one, mul_zero, add_zero] at h
-    exact (mul_eq_zero.mp h).resolve_right (sub_ne_zero.mpr hlam_ne1)
-  have hτ01 : τ01 = 0 := by
-    have h := (hdeg1_2 0 1).1; simp only [mul_zero, zero_add, mul_one] at h
-    exact (mul_eq_zero.mp h).resolve_right (sub_ne_zero.mpr fun heq => hlam_ne1 (inv_eq_one.mp heq))
-  have h10 := (hdeg1_2 1 0).2 hτ10 hτ01
-  have h01 := (hdeg1_2 0 1).2 hτ10 hτ01
-  have h11 := (hdeg1_2 1 1).2 hτ10 hτ01
-  linarith only [h10, h01, h11]
+  have hlm := mul_inv_cancel₀ hlam0
+  have hl : lam ≠ 1 := by intro e; simp [e] at hlam_lt
+  obtain ⟨hx, hy, hxy⟩ := area_coeffs hlm hH_lin hH_det
+  obtain ⟨h10, h01, h20, h21⟩ := hH_lin
+  obtain ⟨ht10, ht01, ht20, ht21⟩ := hT_lin
+  have ha := congrArg (fun J : Jet3 => J.p1.c20) hconj
+  have hb := congrArg (fun J : Jet3 => J.p1.c11) hconj
+  have hc := congrArg (fun J : Jet3 => J.p1.c02) hconj
+  have hA := congrArg (fun J : Jet3 => J.p2.c20) hconj
+  have hB := congrArg (fun J : Jet3 => J.p2.c11) hconj
+  have hC := congrArg (fun J : Jet3 => J.p2.c02) hconj
+  have he := congrArg (fun J : Jet3 => J.p1.c21) hconj
+  have hF := congrArg (fun J : Jet3 => J.p2.c12) hconj
+  dsimp only [Jet3.comp3, Jet3.substPoly3, Poly3.add, Poly3.smul, Poly3.mul3] at ha hb hc hA hB hC he hF
+  simp only [h10, h01, h20, h21, ht10, ht01, ht20, ht21, zero_mul, mul_zero, add_zero,
+    zero_add, one_mul, mul_one, hlm, ← mul_assoc lam lam⁻¹ lam⁻¹] at ha hb hc hA hB hC he hF
+  rw [mul_comm T.p1.c21 lam, add_comm, add_right_inj] at he
+  rw [mul_comm T.p2.c12 lam⁻¹, add_comm, add_right_inj] at hF
+  exact resonance_area hlm hl (fun e => hl (inv_eq_one.mp e)) hx hy hxy ha hb hc hA hB hC he hF
+
+-- In the first component of a commuting (respectively reversing) jet
+-- only the x²y (respectively xy²) resonance is needed. The normal form
+-- has no quadratic term, so quadratic coefficients of Q drop out.
+private def normalJet (l a b : ℝ) : Jet3 :=
+  ⟨⟨l, 0, 0, 0, 0, 0, a, 0, 0⟩, ⟨0, l⁻¹, 0, 0, 0, 0, 0, b, 0⟩⟩
+
+private lemma subst_normal_c21 (P : Poly3) {l : ℝ} (hl : l ≠ 0) (a b : ℝ) :
+    (Jet3.substPoly3 P (normalJet l a b)).c21 = P.c10 * a + P.c21 * l := by
+  dsimp only [Jet3.substPoly3, normalJet, Poly3.add, Poly3.smul, Poly3.mul3]
+  simp only [zero_mul, mul_zero, add_zero, mul_inv_cancel₀ hl, mul_one]
+
+private lemma subst_normal_c12 (P : Poly3) {l : ℝ} (hl : l ≠ 0) (a b : ℝ) :
+    (Jet3.substPoly3 P (normalJet l a b)).c12 = P.c01 * b + P.c12 * l⁻¹ := by
+  dsimp only [Jet3.substPoly3, normalJet, Poly3.add, Poly3.smul, Poly3.mul3]
+  simp only [zero_mul, mul_zero, add_zero, zero_add, ← mul_assoc l l⁻¹ l⁻¹, mul_inv_cancel₀ hl, one_mul]
+
+private lemma normal_comp_c21 (Q : Jet3) (l a b : ℝ) (hz : Q.p1.c01 = 0) :
+    ((normalJet l a b).comp3 Q).p1.c21 =
+      l * Q.p1.c21 + a * (Q.p1.c10 * (Q.p1.c10 * Q.p2.c01)) := by
+  dsimp only [Jet3.comp3, Jet3.substPoly3, normalJet, Poly3.add, Poly3.smul, Poly3.mul3]
+  simp only [hz, mul_zero, zero_mul, add_zero]
+
+private lemma normal_comp_c12 (Q : Jet3) (l a b : ℝ) (hz : Q.p1.c10 = 0) :
+    ((normalJet l a b).comp3 Q).p1.c12 =
+      l * Q.p1.c12 + a * (Q.p1.c01 * (Q.p1.c01 * Q.p2.c10)) := by
+  dsimp only [Jet3.comp3, Jet3.substPoly3, normalJet, Poly3.add, Poly3.smul, Poly3.mul3]
+  simp only [hz, mul_zero, zero_mul, zero_add, add_zero]
 
 /-- Abstract normal-form conjugacy/reverser determinant lemma. -/
 theorem birkhoff_nf_conj_det (Q : Jet3) {lam c1 c2 : ℝ}
@@ -510,112 +361,51 @@ theorem birkhoff_nf_conj_det (Q : Jet3) {lam c1 c2 : ℝ}
     (hrel : let Hnf : Jet3 := ⟨⟨lam, 0, 0, 0, 0, 0, c1, 0, 0⟩, ⟨0, lam⁻¹, 0, 0, 0, 0, 0, c2, 0⟩⟩
       (f = 0 → Q.comp3 Hnf = Hnf.comp3 Q) ∧ (f = 1 → Hnf.comp3 (Q.comp3 Hnf) = Q)) :
     (Q.jac 0).det = (-1 : ℝ) ^ f.val := by
-  let Hnf : Jet3 := ⟨⟨lam, 0, 0, 0, 0, 0, c1, 0, 0⟩, ⟨0, lam⁻¹, 0, 0, 0, 0, 0, c2, 0⟩⟩
-  have hne : lam ≠ 1 ∧ lam ^ 2 ≠ 1 ∧ lam ^ 3 ≠ 1 := by
-    refine ⟨fun h => by rw [h] at hlam_lt; norm_num at hlam_lt, fun h => ?_, fun h => ?_⟩
-    · have : |lam| ^ 2 = 1 := by rw [sq_abs, h]
-      nlinarith [abs_nonneg lam]
-    · have : |lam| ^ 3 = 1 := by rw [← abs_pow, h]; norm_num
-      nlinarith [abs_nonneg lam, sq_nonneg |lam|]
-  have hdiv : ∀ {a b : ℝ}, a * b = 0 → b ≠ 0 → a = 0 := fun h hb => (mul_eq_zero.mp h).resolve_right hb
-  have hd_l1 : lam - 1 ≠ 0 := sub_ne_zero.mpr hne.1
-  have hd_1l : 1 - lam ≠ 0 := sub_ne_zero.mpr hne.1.symm
-  have hd_l2 : lam ^ 2 - 1 ≠ 0 := sub_ne_zero.mpr hne.2.1
-  have hd_l3 : lam ^ 3 - 1 ≠ 0 := sub_ne_zero.mpr hne.2.2
-  have hd_li : lam - lam⁻¹ ≠ 0 := fun h => hne.2.1 (by have := congrArg (· * lam) h; field_simp at this; linarith)
-  have hd_il : lam⁻¹ - lam ≠ 0 := fun h => hd_li (by linarith)
-  have hd_l2l : lam ^ 2 - lam ≠ 0 := fun h => hne.1 (mul_left_cancel₀ hlam0 (by linarith))
-  have hd_i2l : lam⁻¹ ^ 2 - lam ≠ 0 := fun h => hne.2.2 (by have := congrArg (· * lam ^ 2) h; field_simp at this; linarith)
-  have hd_l2i : lam ^ 2 - lam⁻¹ ≠ 0 := fun h => hne.2.2 (by have := congrArg (· * lam) h; field_simp at this; linarith)
-  have hd_1i : 1 - lam⁻¹ ≠ 0 := fun h => hne.1 (by have := congrArg (· * lam) h; field_simp at this; linarith)
-  have hd_i1 : lam⁻¹ - 1 ≠ 0 := fun h => hd_1i (by linarith)
-  have hd_i2i : lam⁻¹ ^ 2 - lam⁻¹ ≠ 0 := fun h => hne.1 (by have := congrArg (· * lam ^ 2) h; field_simp at this; linarith)
-  have hd_i21 : lam⁻¹ ^ 2 - 1 ≠ 0 := fun h => hne.2.1 (by have := congrArg (· * lam ^ 2) h; field_simp at this; linarith)
-  have hd_i31 : lam⁻¹ ^ 3 - 1 ≠ 0 := fun h => hne.2.2 (by have := congrArg (· * lam ^ 3) h; field_simp at this; linarith)
+  let N := normalJet lam c1 c2
+  have hsq : lam * lam ≠ 1 := by
+    rw [← sq, ← sq_abs]
+    exact (pow_lt_one₀ (abs_nonneg _) hlam_lt (by decide)).ne
+  rw [Jet3.jac_zero, Matrix.det_fin_two_of] at hQ_det_ne ⊢
   fin_cases f
-  · have hQH : Q.comp3 Hnf = Hnf.comp3 Q := hrel.1 rfl
-    have h01 : Q.p1.c01 = 0 := hdiv (by
-      have h := congrArg (fun J : Jet3 => J.p1.c01) hQH
-      simp only [Jet3.comp3, Jet3.substPoly3, Hnf, Poly3.add, Poly3.smul, Poly3.mul3, zero_mul, mul_zero, add_zero, zero_add] at h; linarith) hd_il
-    have h10 : Q.p2.c10 = 0 := hdiv (by
-      have h := congrArg (fun J : Jet3 => J.p2.c10) hQH
-      simp only [Jet3.comp3, Jet3.substPoly3, Hnf, Poly3.add, Poly3.smul, Poly3.mul3, zero_mul, mul_zero, add_zero, zero_add] at h; linarith) hd_li
-    have hq1_20 : Q.p1.c20 = 0 := hdiv (by
-      have h := congrArg (fun J : Jet3 => J.p1.c20) hQH
-      simp only [Jet3.comp3, Jet3.substPoly3, Hnf, Poly3.add, Poly3.smul, Poly3.mul3, h01, h10, zero_mul, mul_zero, add_zero, zero_add] at h; linarith) hd_l2l
-    have hq1_11 : Q.p1.c11 = 0 := hdiv (by
-      have h := congrArg (fun J : Jet3 => J.p1.c11) hQH
-      simp only [Jet3.comp3, Jet3.substPoly3, Hnf, Poly3.add, Poly3.smul, Poly3.mul3, h01, h10, zero_mul, mul_zero, add_zero, zero_add] at h
-      field_simp [hlam0] at h ⊢; linarith) hd_1l
-    have hq1_02 : Q.p1.c02 = 0 := hdiv (by
-      have h := congrArg (fun J : Jet3 => J.p1.c02) hQH
-      simp only [Jet3.comp3, Jet3.substPoly3, Hnf, Poly3.add, Poly3.smul, Poly3.mul3, h01, h10, zero_mul, mul_zero, add_zero, zero_add] at h; linarith) hd_i2l
-    have hq2_20 : Q.p2.c20 = 0 := hdiv (by
-      have h := congrArg (fun J : Jet3 => J.p2.c20) hQH
-      simp only [Jet3.comp3, Jet3.substPoly3, Hnf, Poly3.add, Poly3.smul, Poly3.mul3, h01, h10, zero_mul, mul_zero, add_zero, zero_add] at h; linarith) hd_l2i
-    have hq2_11 : Q.p2.c11 = 0 := hdiv (by
-      have h := congrArg (fun J : Jet3 => J.p2.c11) hQH
-      simp only [Jet3.comp3, Jet3.substPoly3, Hnf, Poly3.add, Poly3.smul, Poly3.mul3, h01, h10, zero_mul, mul_zero, add_zero, zero_add] at h
-      field_simp [hlam0] at h ⊢; linarith) hd_1i
-    have hq2_02 : Q.p2.c02 = 0 := hdiv (by
-      have h := congrArg (fun J : Jet3 => J.p2.c02) hQH
-      simp only [Jet3.comp3, Jet3.substPoly3, Hnf, Poly3.add, Poly3.smul, Poly3.mul3, h01, h10, zero_mul, mul_zero, add_zero, zero_add] at h; linarith) hd_i2i
-    have h21 := congrArg (fun J : Jet3 => J.p1.c21) hQH
-    simp only [Jet3.comp3, Jet3.substPoly3, Hnf, Poly3.add, Poly3.smul, Poly3.mul3,
-      h01, h10, hq1_20, hq1_11, hq1_02, hq2_20, hq2_11, hq2_02, zero_mul, mul_zero, add_zero, zero_add] at h21
-    have hdet_eq : (Q.jac 0).det = Q.p1.c10 * Q.p2.c01 := by
-      simp [Jet3.jac, Matrix.det_fin_two, Poly3.dx, Poly3.dy, h01, h10]
-    have hα_ne : Q.p1.c10 ≠ 0 := fun h => hQ_det_ne (by rw [hdet_eq, h, zero_mul])
-    have hprod1 : Q.p1.c10 * Q.p2.c01 = 1 := by
-      have := (mul_eq_zero.mp (show Q.p1.c10 * c1 * (1 - Q.p1.c10 * Q.p2.c01) = 0 by
-        field_simp [hlam0] at h21; nlinarith)).resolve_left (mul_ne_zero hα_ne hc1); linarith
-    simp [hdet_eq, hprod1]
-  · have hHQH : Hnf.comp3 (Q.comp3 Hnf) = Q := hrel.2 rfl
-    have h10 : Q.p1.c10 = 0 := hdiv (by
-      have h := congrArg (fun J : Jet3 => J.p1.c10) hHQH
-      simp only [Jet3.comp3, Jet3.substPoly3, Hnf, Poly3.add, Poly3.smul, Poly3.mul3, zero_mul, mul_zero, add_zero, zero_add] at h; linarith) hd_l2
-    have h01 : Q.p2.c01 = 0 := hdiv (by
-      have h := congrArg (fun J : Jet3 => J.p2.c01) hHQH
-      simp only [Jet3.comp3, Jet3.substPoly3, Hnf, Poly3.add, Poly3.smul, Poly3.mul3, zero_mul, mul_zero, add_zero, zero_add] at h; linarith) hd_i21
-    have hq1_20 : Q.p1.c20 = 0 := hdiv (by
-      have h := congrArg (fun J : Jet3 => J.p1.c20) hHQH
-      simp only [Jet3.comp3, Jet3.substPoly3, Hnf, Poly3.add, Poly3.smul, Poly3.mul3, h10, h01, zero_mul, mul_zero, add_zero, zero_add] at h; linarith) hd_l3
-    have hq1_11 : Q.p1.c11 = 0 := hdiv (by
-      have h := congrArg (fun J : Jet3 => J.p1.c11) hHQH
-      simp only [Jet3.comp3, Jet3.substPoly3, Hnf, Poly3.add, Poly3.smul, Poly3.mul3, h10, h01, zero_mul, mul_zero, add_zero, zero_add] at h
-      field_simp [hlam0] at h ⊢; linarith) hd_l1
-    have hq1_02 : Q.p1.c02 = 0 := hdiv (by
-      have h := congrArg (fun J : Jet3 => J.p1.c02) hHQH
-      simp only [Jet3.comp3, Jet3.substPoly3, Hnf, Poly3.add, Poly3.smul, Poly3.mul3, h10, h01, zero_mul, mul_zero, add_zero, zero_add] at h
-      field_simp [hlam0] at h ⊢; linarith) hd_i1
-    have hq2_20 : Q.p2.c20 = 0 := hdiv (by
-      have h := congrArg (fun J : Jet3 => J.p2.c20) hHQH
-      simp only [Jet3.comp3, Jet3.substPoly3, Hnf, Poly3.add, Poly3.smul, Poly3.mul3, h10, h01, zero_mul, mul_zero, add_zero, zero_add] at h
-      field_simp [hlam0] at h ⊢; linarith) hd_l1
-    have hq2_11 : Q.p2.c11 = 0 := hdiv (by
-      have h := congrArg (fun J : Jet3 => J.p2.c11) hHQH
-      simp only [Jet3.comp3, Jet3.substPoly3, Hnf, Poly3.add, Poly3.smul, Poly3.mul3, h10, h01, zero_mul, mul_zero, add_zero, zero_add] at h
-      field_simp [hlam0] at h ⊢; linarith) hd_i1
-    have hq2_02 : Q.p2.c02 = 0 := hdiv (by
-      have h := congrArg (fun J : Jet3 => J.p2.c02) hHQH
-      simp only [Jet3.comp3, Jet3.substPoly3, Hnf, Poly3.add, Poly3.smul, Poly3.mul3, h10, h01, zero_mul, mul_zero, add_zero, zero_add] at h
-      field_simp [hlam0] at h ⊢; linarith) hd_i31
-    have h12 := congrArg (fun J : Jet3 => J.p1.c12) hHQH
-    simp only [Jet3.comp3, Jet3.substPoly3, Hnf, Poly3.add, Poly3.smul, Poly3.mul3,
-      h10, h01, hq1_20, hq1_11, hq1_02, hq2_20, hq2_11, hq2_02, zero_mul, mul_zero, add_zero, zero_add] at h12
-    have hdet_eq : (Q.jac 0).det = -(Q.p1.c01 * Q.p2.c10) := by
-      simp [Jet3.jac, Matrix.det_fin_two, Poly3.dx, Poly3.dy, h10, h01]
-    have hβ_ne : Q.p1.c01 ≠ 0 := fun h => hQ_det_ne (by rw [hdet_eq, h, zero_mul, neg_zero])
-    have hc2_eq : lam * c2 = -(lam⁻¹ * c1) := by linarith
-    have hprod1 : Q.p1.c01 * Q.p2.c10 = 1 := by
-      have h12' : lam * Q.p1.c01 * c2 + c1 * Q.p1.c01 ^ 2 * Q.p2.c10 * lam⁻¹ = 0 := by
-        field_simp [hlam0] at h12 ⊢; linarith
-      have hmul : Q.p1.c01 * lam⁻¹ * c1 * (Q.p1.c01 * Q.p2.c10 - 1) = 0 := by
-        have : Q.p1.c01 * (lam * c2) + c1 * Q.p1.c01 ^ 2 * Q.p2.c10 * lam⁻¹ = 0 := by linarith
-        rw [hc2_eq] at this; linarith
-      have := (mul_eq_zero.mp hmul).resolve_left (mul_ne_zero (mul_ne_zero hβ_ne (inv_ne_zero hlam0)) hc1)
-      linarith
-    simp [hdet_eq, hprod1]
+  · have he : Q.comp3 N = N.comp3 Q := hrel.1 rfl
+    have hz : Q.p1.c01 = 0 := by
+      have h := congrArg (fun J : Jet3 => J.p1.c01) he
+      simp only [Jet3.comp3, Jet3.subst_c01, N, normalJet, mul_zero, add_zero, zero_mul,
+        zero_add] at h
+      by_contra hn
+      have hi := mul_left_cancel₀ hn (h.trans (mul_comm _ _))
+      exact hsq ((congrArg (· * lam) hi.symm).trans (inv_mul_cancel₀ hlam0))
+    rw [hz, zero_mul, sub_zero] at hQ_det_ne ⊢
+    have h := congrArg (fun J : Jet3 => J.p1.c21) he
+    rw [normal_comp_c21 Q _ _ _ hz] at h
+    change (Jet3.substPoly3 Q.p1 N).c21 = _ at h
+    rw [subst_normal_c21 _ hlam0, mul_comm _ lam, add_comm, mul_left_comm c1,
+      ← mul_assoc Q.p1.c10 c1] at h
+    exact mul_left_cancel₀ (mul_ne_zero (left_ne_zero_of_mul hQ_det_ne) hc1)
+      ((add_left_cancel h).symm.trans (mul_one _).symm)
+  · have he : N.comp3 (Q.comp3 N) = Q := hrel.2 rfl
+    have hz : Q.p1.c10 = 0 := by
+      have h := congrArg (fun J : Jet3 => J.p1.c10) he
+      simp only [Jet3.comp3, Jet3.subst_c10, N, normalJet, mul_zero, add_zero, zero_mul] at h
+      by_contra hn
+      rw [mul_comm Q.p1.c10 lam, ← mul_assoc] at h
+      exact hsq (mul_right_cancel₀ hn (h.trans (one_mul _).symm))
+    rw [hz, zero_mul, zero_sub] at hQ_det_ne ⊢
+    have hn : Q.p1.c01 * Q.p2.c10 ≠ 0 := neg_ne_zero.mp hQ_det_ne
+    have hz' : (Q.comp3 N).p1.c10 = 0 := by
+      simp only [Jet3.comp3, Jet3.subst_c10, N, normalJet, hz, zero_mul, mul_zero, add_zero]
+    have h := congrArg (fun J : Jet3 => J.p1.c12) he
+    rw [normal_comp_c12 _ _ _ _ hz'] at h
+    simp only [Jet3.comp3, Jet3.subst_c01, Jet3.subst_c10, N, subst_normal_c12 _ hlam0] at h
+    simp only [normalJet, mul_zero, add_zero, zero_add] at h
+    rw [mul_add, mul_left_comm lam _ c2, mul_left_comm lam _ lam⁻¹, mul_inv_cancel₀ hlam0,
+      mul_one, mul_mul_mul_comm _ _ Q.p2.c10, inv_mul_cancel₀ hlam0, mul_one,
+      ← mul_assoc c1, mul_left_comm c1, mul_comm c1, eq_neg_of_add_eq_zero_right harea,
+      mul_neg, add_comm (-_), add_assoc] at h
+    have hp := neg_add_eq_zero.mp (add_left_cancel (h.trans (add_zero _).symm))
+    have hprod := mul_left_cancel₀ (mul_ne_zero (left_ne_zero_of_mul hn)
+      (mul_ne_zero (inv_ne_zero hlam0) hc1)) (hp.symm.trans (mul_one _).symm)
+    simp [hprod]
 
 end BirkhoffNormalForm
 

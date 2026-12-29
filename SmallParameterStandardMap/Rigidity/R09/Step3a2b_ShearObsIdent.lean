@@ -272,7 +272,7 @@ lemma shearObs_eq_half_secondDeriv {A : ℝ} {d : SineSchedule} (hA : 0 < A)
       have hne : normSq2 (matApp B (matApp (scheduleDerivMat A d z) Y')) * normSq2 (matApp B Y') ≠ 0 :=
         (mul_pos h1_pos h0_pos).ne'
       convert hne using 1
-      simp [Jet2.mul, Jet2.add, Jet2.sub, Jet2.smul, Jet2.const, normSq2, matApp, scheduleDerivMat, K]; ring)
+      simp [Jet2.mul, Jet2.add, Jet2.sub, Jet2.smul, Jet2.const, normSq2, matApp, scheduleDerivMat, K, pow_two, sub_eq_add_neg])
     have hfun_eq : curveShearStep B C' 0 = fun t =>
         ((-1 * (B 1 0 * ((2 + K * Real.cos (f0_1 t)) * deriv f0_1 t - deriv f0_2 t) + B 1 1 * deriv f0_1 t)) *
           (B 1 0 * ((2 + K * Real.cos (f0_1 t)) * (B⁻¹ 0 0 * (-1 * (B 1 0 * deriv f0_1 t + B 1 1 * deriv f0_2 t)) +
@@ -321,13 +321,15 @@ lemma shearObs_eq_half_secondDeriv {A : ℝ} {d : SineSchedule} (hA : 0 < A)
         rw [matApp_inv_matApp hB, det_inv_of_det_ne_zero hB] at h1
         rw [h1, ← mul_assoc, mul_inv_cancel₀ hB, one_mul]
       rw [hdet_B]
-      have heuc : ∀ w : ℝ × ℝ, eucComp w = (normSq2 w)⁻¹ • (w.2, -w.1) := fun w => by
+      -- Use the same signed perpendicular as in the jet numerator.
+      -- The two minus signs cancel by bilinearity, before any coordinates expand.
+      have heuc (w : ℝ × ℝ) : eucComp w = (-(normSq2 w)⁻¹) • (-1 * w.2, w.1) := by
         unfold eucComp; apply Prod.ext <;> simp [div_eq_inv_mul]
-      rw [heuc (matApp B v1), heuc (matApp B v0), matApp_smul, matApp_smul, matApp_smul]
-      have hdet_smul : ∀ (a b : ℝ) (x y : ℝ × ℝ), det2 (a • x) (b • y) = det2 x y / (a⁻¹ * b⁻¹) := fun a b x y => by
-        unfold det2; simp; rw [div_eq_mul_inv, mul_inv, inv_inv, inv_inv]; ring
-      rw [hdet_smul, inv_inv, inv_inv]
-      simp [M_t, scheduleLiftDeriv, det2, matApp, normSq2, v0, v1, f0_1, K]; ring
+      have hdet_smul (a b : ℝ) (x y : ℝ × ℝ) :
+          det2 ((-a⁻¹) • x) ((-b⁻¹) • y) = det2 x y / (a * b) := by
+        unfold det2; simp [div_eq_mul_inv]; ring
+      rw [heuc (matApp B v1), heuc (matApp B v0), matApp_smul, matApp_smul, matApp_smul, hdet_smul]
+      simp [M_t, scheduleLiftDeriv, det2, matApp, normSq2, v0, v1, f0_1, K, pow_two, sub_eq_add_neg]
     rw [hfun_eq]
     simpa only [shearJet2, K] using hJ_div
   have hz_reg : z ∈ scheduleRegSet A d := ⟨E, Y, χ, hreg⟩

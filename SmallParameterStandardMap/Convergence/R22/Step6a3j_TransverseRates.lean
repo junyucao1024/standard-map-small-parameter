@@ -91,9 +91,9 @@ private lemma motion_bounds (hω : GoodTwoPeakOmega T D_exc M_idx ω) (hidx : id
     refine tendsto_atTop_mono' atTop ?_
       (tendsto_atTop_add_const_right atTop (-B) (hx.atTop_div_const (by norm_num : (0:ℝ) < 100)))
     filter_upwards [eventually_ge_atTop n₀] with n hn
-    have hr := (hlaw n hn).2.2.2.2.2.2.2.2.2 0 (Nat.zero_le _) (idx + 1) hidx
+    have hr := (hlaw n hn).cell 0 (Nat.zero_le _) (idx + 1) hidx
     have hb : |h n (a n) + 99 / 100 * x n| ≤ B :=
-      hr.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      hr.innerQ_height
     linarith only [(abs_le.mp hb).1]
   have hκ : 0 < (2 - T.lam) / 1000 := deg.hκ_eq ▸ deg.hκ_pos
   have ho := ha.eventually (boundary_threshold (majorant Q.C_tr_out) hκ zero_lt_one)
@@ -102,9 +102,9 @@ private lemma motion_bounds (hω : GoodTwoPeakOmega T D_exc M_idx ω) (hidx : id
       (mul_pos (by norm_num : (0:ℝ) < 3) deg.hc_pos))
   filter_upwards [Q.hmain_ev, eventually_ge_atTop n₀, hx.eventually_ge_atTop 0, ho, hi]
     with n hQ hn hxn h₁ h₂
-  have hr := (hlaw n hn).2.2.2.2.2.2.2.2.2 0 (Nat.zero_le _) (idx + 1) hidx
-  have hord := hr.2.2.1
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, hdeep, _⟩ := hQ
+  have hr := (hlaw n hn).cell 0 (Nat.zero_le _) (idx + 1) hidx
+  have hord := hr.order
+  have hdeep := hQ.blocks
   obtain ⟨out, r, inn, _, _, hr₁, hr₂, hu, hZ, _⟩ := hdeep
   let J := T.dateQ n 0 (idx + 1) ω
   have h₃ : (if !T.pOnLeft then J - (out.idx r : ℤ) else J + (out.idx r : ℤ)) = a n := by
@@ -120,7 +120,7 @@ private lemma motion_bounds (hω : GoodTwoPeakOmega T D_exc M_idx ω) (hidx : id
     dsimp [J]
     cases hp : T.pOnLeft <;>
       simp only [hp, Bool.false_eq_true, ↓reduceIte] at hord ⊢ <;> omega
-  have hzero : h n 0 + x n / 6 = x n / 6 := by rw [show h n 0 = 0 from hr.1.1, zero_add]
+  have hzero : h n 0 + x n / 6 = x n / 6 := by rw [show h n 0 = 0 from hr.consistent.1, zero_add]
   intro z hz
   change Q.u_a n = out.u_arm (a n) at hu
   rw [hu, hZ]
@@ -236,7 +236,9 @@ private lemma sampled_estimates (hω : GoodTwoPeakOmega T D_exc M_idx ω)
   have hr := Real.tendsto_exp_atTop.comp (hx.const_mul_atTop deg.hccol_pos)
   filter_upwards [Q.hmain_ev, jet.hframe, motion_bounds hω hidx Q, ColumnBounds.frame_identity hω,
     hx.eventually_ge_atTop 1000, hr.eventually_ge_atTop 4, hs] with n hQ hf hm he hxn hrn hsn
-  obtain ⟨hR, _, _, _, _, _, _, _, _, hD, _, _, hN, _⟩ := hQ
+  have hR := hQ.radius
+  have hD := hQ.column_bound
+  have hN := hQ.transfer
   have hz : (s n : ℂ) ∈ closedBall (0 : ℂ) 4 := by
     rw [mem_closedBall_zero_iff, Complex.norm_real, Real.norm_eq_abs]
     linarith only [hsn]

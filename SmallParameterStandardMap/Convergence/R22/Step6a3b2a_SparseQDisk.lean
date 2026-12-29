@@ -353,23 +353,30 @@ theorem eventually_sparseQDisk {ks : ℕ → ℝ} {D_plus D_minus ℓ : ℝ}
   let d := fun i => min ((i-p).natAbs : ℝ) ((i-o).natAbs : ℝ)
   let I := Set.Icc (min 0 o) (max 0 o)
   have hL := hlaw n hn
-  rcases hL.2.2.2.2.2.2.2.2.2 r hr c hc with
-    ⟨hcons,_,hord',hQ,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,ho,
-     _,_,_,_,_,_,_,_,_,_,hsb,_,hsh,_,_,_,hin,hend,_,_,hdisk,_⟩
+  have hcell := hL.cell r hr c hc
+  have hcons := hcell.consistent
+  have hord' := hcell.order
+  have hQ := hcell.heightQ
+  have ho := hcell.outerQ_height
+  have hsb := hcell.step_bounds
+  have hsh := hcell.outerQ_shape
+  have hin := hcell.inwardQ
+  have hend := hcell.outer_ends
+  have hdisk := hcell.outerQ_disks
   have hord : (p < 0 ∧ 0 < J ∧ J < o) ∨ (o < J ∧ J < 0 ∧ 0 < p) := by
     dsimp only [p,o,J]
     split at hord'
     · exact .inl (by omega)
     · exact .inr (by omega)
-  have hD : 1 ≤ D := hL.2.1
+  have hD : 1 ≤ D := hL.band_lower
   have hx : 0 ≤ x := by
-    have hx' : 1/32 * D ≤ x := hL.2.2.2.2.1.trans (min_le_left _ _)
+    have hx' : 1/32 * D ≤ x := hL.width.trans (min_le_left _ _)
     linarith only [hx',hD]
   have hde : D / 32 ≤ ell := by
-    have hl := hL.2.2.2.2.1.trans (min_le_right _ _)
+    have hl := hL.width.trans (min_le_right _ _)
     dsimp only [D,ell,x]
     linarith only [hl]
-  have hbe : x + ell < 2 * D := by simpa [ell] using hL.2.2.2.1
+  have hbe : x + ell < 2 * D := by simpa [ell] using hL.edge_upper
   have hBm : 8 * D ≤ m := by unfold m; nlinarith only [hD,hB]
   have hB' : B ≤ D := hDB
   have hm : B ≤ m := by linarith only [hBm,hB',hD]

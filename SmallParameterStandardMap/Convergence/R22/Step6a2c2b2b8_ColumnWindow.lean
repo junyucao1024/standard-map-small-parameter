@@ -251,38 +251,38 @@ theorem ready_ev (hω : GoodTwoPeakOmega T D_exc M_idx ω) (hi : idx < M_idx) (h
   let orb := T.mainOrb n m c ω
   let orb₀ := T.mainOrb n 0 c ω
   have hl := hlaw n hn
-  have h₀ := hl.2.2.2.2.2.2.2.2.2 0 (Nat.zero_le _) c hi
-  have hz := hl.2.2.2.2.2.2.2.2.2 m hm c hi
-  have hj : T.dateQ n m c ω = J := hz.2.1.trans h₀.2.1.symm
+  have h₀ := hl.cell 0 (Nat.zero_le _) c hi
+  have hz := hl.cell m hm c hi
+  have hj : T.dateQ n m c ω = J := hz.dateQ_eq.trans h₀.dateQ_eq.symm
   obtain ⟨h20,h5,hsub,hsize,hsmall,_⟩ := hth'
   obtain ⟨htQ,ha,_,ho,ho',hzero,_,_,_,_,htr',_⟩ := ht
   have hJ : J ∈ dates o o' := hj ▸ htQ
   have hord : (P < 0 ∧ 0 < o') ∨ (o' < 0 ∧ 0 < P) := by
-    have ht' := hz.2.2.1
+    have ht' := hz.order
     dsimp only [P,o']
     split at ht'
     · exact Or.inl (by omega)
     · exact Or.inr (by omega)
-  have hshift : |o'-o| ≤ (⌈B⌉₊:ℤ) := hz.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have hshift : |o'-o| ≤ (⌈B⌉₊:ℤ) := hz.outerQ_index
   have hside : ∀ i, min o' 0 ≤ i → i ≤ max o' 0 →
       min ((i-P).natAbs:ℝ) ((i-o').natAbs:ℝ) ^ (4/5:ℝ) / B - B ≤ 4*D+B := by
     intro i h₁ h₂
     have hend : min ((i-P).natAbs:ℝ) ((i-o').natAbs:ℝ) ^ (4/5:ℝ) / B - B ≤ x + h i :=
-      hz.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 i (by rcases hord with h | h <;> dsimp only [P,o'] at * <;> omega)
+      hz.outer_ends i (by rcases hord with h | h <;> dsimp only [P,o'] at * <;> omega)
         (by rcases hord with h | h <;> dsimp only [P,o'] at * <;> omega)
     have hshape : h i ≤ h (T.dateQ n m c ω) + B :=
-      (hz.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 i (by dsimp only [o'] at *; omega) (by dsimp only [o'] at *; omega)).1
-    have hpeak : |h (T.dateQ n m c ω) - T.b_edge n ω| ≤ D⁻¹ := hz.2.2.2.1
-    have hx : D/32 ≤ T.b_edge n ω - x := by linarith only [(le_min_iff.mp hl.2.2.2.2.1).2]
-    have hd : D⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hl.2.1
-    exact hend.trans (by linarith only [hd, (abs_le.mp hpeak).2, hx, hshape, hl.2.2.2.1,h100])
+      (hz.outerQ_shape i (by dsimp only [o'] at *; omega) (by dsimp only [o'] at *; omega)).1
+    have hpeak : |h (T.dateQ n m c ω) - T.b_edge n ω| ≤ D⁻¹ := hz.heightQ
+    have hx : D/32 ≤ T.b_edge n ω - x := by linarith only [(le_min_iff.mp hl.width).2]
+    have hd : D⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hl.band_lower
+    exact hend.trans (by linarith only [hd, (abs_le.mp hpeak).2, hx, hshape, hl.edge_upper,h100])
   have hw := window_size h20 hB hord hshift hside hsize
   have hW : 1 ≤ ((M_idx+1:ℕ):ℝ) := by exact_mod_cast Nat.succ_pos M_idx
   have htrans : ∀ i ∈ dates o o',
       eucOpNorm (transferMat (F.sec k).returnDeriv orb J i) ≤ Real.exp (8*D) :=
     htr' J hJ
   obtain ⟨disk⟩ := build_disk h20 hB h5 hW hsub hsmall hJ
-    (fun i hi => (hw i hi).1) htrans hz.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+    (fun i hi => (hw i hi).1) htrans hz.outerQ_disks
   refine ⟨⟨disk,h100,hbd,hJ,ha,ho,ho',hzero,radius_lower h20 hsub,?_⟩⟩
   intro i hi
   have hbp : 0 < B := lt_of_lt_of_le zero_lt_one hB
@@ -332,10 +332,10 @@ lemma correction_ev (hω : GoodTwoPeakOmega T D_exc M_idx ω) (hi : idx < M_idx)
         ((T.s_move n m (idx+1) ω:ℂ) • ofReal2 (colPeakVel T ω idx n)) (ofReal2 p) := by
   obtain ⟨_,N,_,_,hlaw⟩ := hω.array_laws.choose_spec
   filter_upwards [eventually_ge_atTop N] with n hn
-  have h := (hlaw n hn).2.2.2.2.2.2.2.2.2
+  have h := (hlaw n hn).cell
   have hz := h m hm (idx+1) hi
-  have hc := hz.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have he := hz.2.1.trans (h 0 (Nat.zero_le _) (idx+1) hi).2.1.symm
+  have hc := hz.moveQ
+  have he := hz.dateQ_eq.trans (h 0 (Nat.zero_le _) (idx+1) hi).dateQ_eq.symm
   dsimp only at hc
   rw [he] at hc
   simp only [colPeakVel,centralVel,transferMat_self,matApp_one]

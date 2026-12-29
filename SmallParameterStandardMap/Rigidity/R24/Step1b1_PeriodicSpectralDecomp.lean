@@ -3,8 +3,7 @@ module
 public import SmallParameterStandardMap.Rigidity.R09.Step2c3b2a_TailGronwall
 public import Mathlib.Algebra.Module.Torsion.Prod
 public import Mathlib.Algebra.Ring.IsFormallyReal
-public import Mathlib.RingTheory.Etale.Weakly
-public import Mathlib.RingTheory.Flat.TorsionFree
+public import Mathlib.Algebra.Module.Torsion.Field
 
 @[expose] public section
 

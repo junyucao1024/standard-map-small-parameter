@@ -1,9 +1,8 @@
 module
 
 public import SmallParameterStandardMap.TwoPeak.R18.Step6e2c2a1_InwardShift
+public import Mathlib.Algebra.Module.Torsion.Field
 public import Mathlib.Algebra.Module.Torsion.Prod
-public import Mathlib.RingTheory.Etale.Weakly
-public import Mathlib.RingTheory.Flat.TorsionFree
 
 @[expose] public section
 

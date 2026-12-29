@@ -25,17 +25,27 @@ noncomputable def liftShortfall (k : ℝ) (z : ℝ × ℝ) (a : ℤ) (n : ℕ) :
   1-Real.log ‖liftSegmentTransfer k z a n‖/((n:ℝ)*Real.log (growthBase k))
 lemma liftSegmentCoefficient_bound (k : ℝ) (hk : 0 ≤ k) (z : ℝ × ℝ) (a : ℤ) (i : ℕ) :
     |liftSegmentCoefficient k z a i|+1 ≤ growthBase k := potential_bound k _ hk
+
+/-- The product starts at index one. Keep the two coefficient sequences
+abstract during induction so the base case does not unfold their orbits. -/
+private lemma transferProduct_congr_succ {v w : ℕ → ℝ}
+    (h : ∀ i, v (i + 1) = w (i + 1)) (n : ℕ) :
+    transferProduct v n = transferProduct w n := by
+  induction n with
+  | zero => rfl
+  | succ i ih => exact congrArg₂ (fun x T => (transferStep x).comp T) (h i) ih
+
 lemma liftSegmentTransfer_eq (k : ℝ) (z : ℝ × ℝ) (a : ℤ) (n : ℕ) :
     liftSegmentTransfer k z a n=transferProduct
       (orbitCoefficient k (liftIter k a z).2 (liftIter k a z).1) n := by
-  unfold liftSegmentTransfer
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    simp only [transferProduct,ih]
-    congr 2
-    unfold liftSegmentCoefficient orbitCoefficient
-    rw [show a+((n+1:ℕ):ℤ)-1=(n:ℤ)+a by push_cast; ring,liftIter_add,liftIter_nat]
+  apply transferProduct_congr_succ
+  intro i
+  have he : a + ((i + 1 : ℕ) : ℤ) - 1 = i + a := by
+    rw [Nat.cast_add, Nat.cast_one, ← add_assoc, add_sub_cancel_right, add_comm]
+  exact congrArg (fun q : ℝ × ℝ => potential k q.1)
+    (((congrArg (fun j => liftIter k j z) he).trans (liftIter_add k i a z)).trans
+      (liftIter_nat k i (liftIter k a z)))
+
 lemma liftSegmentCoefficient_near (k : ℝ) (hk : 0 ≤ k) (z w : ℝ × ℝ) (a b : ℤ)
     (i r : ℕ) (hwin : (a+(i:ℤ)-1-b).natAbs ≤ r) :
     |liftSegmentCoefficient k z a i-liftSegmentCoefficient k w a i| ≤

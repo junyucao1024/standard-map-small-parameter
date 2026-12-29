@@ -212,47 +212,92 @@ theorem forcePair_mean_cancellations (A B : ℂ) :
       (Complex.I / 6) * (A ^ 3 - B ^ 3) ∧
     avg3 (fun r => fp1 A B r * vf3 A B r + fp2 A B r * vf1 A B r * vf2 A B r +
       (1 / 6 : ℂ) * fp3 A B r * (vf1 A B r) ^ 3) = 0 := by
-  obtain ⟨e0, e1, e2⟩ := eMode3_vals
-  set rt3 : ℂ := ((Real.sqrt 3 : ℝ) : ℂ)
-  have hrt3 : rt3 ^ 2 = 3 := by dsimp [rt3]; exact_mod_cast Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)
-  have hrt3_4 : rt3 ^ 4 = 9 := by calc rt3 ^ 4 = (rt3 ^ 2) ^ 2 := by ring
-    _ = 9 := by rw [hrt3]; norm_num
-  have hisq : Complex.I ^ 2 = -1 := Complex.I_sq
-  have hi3 : Complex.I ^ 3 = -Complex.I := by calc Complex.I ^ 3 = Complex.I ^ 2 * Complex.I := by ring
-    _ = -Complex.I := by rw [hisq]; ring
-  have hi5 : Complex.I ^ 5 = Complex.I := by
-    calc Complex.I ^ 5 = (Complex.I ^ 2) ^ 2 * Complex.I := by ring
-      _ = Complex.I := by rw [hisq]; ring
-  have hi7 : Complex.I ^ 7 = -Complex.I := by
-    calc Complex.I ^ 7 = (Complex.I ^ 2) ^ 3 * Complex.I := by ring
-      _ = -Complex.I := by rw [hisq]; ring
-  have hd1 : avg3 (fp0 A B) = 0 := by
+  -- The two modes have constant product, and their cubes are constant.
+  -- Reduce each homogeneous term to its mean and zero-mean modes before
+  -- evaluating any trigonometric constants.
+  have hzero (a b : ℂ) : avg3 (fp0 a b) = 0 := by
+    obtain ⟨e0, e1, e2⟩ := eMode3_vals
     dsimp [avg3, fp0]
-    simp only [show (-0 : ZMod 3) = 0 by decide, show (-1 : ZMod 3) = 2 by decide,
-      show (-2 : ZMod 3) = 1 by decide, e0, e1, e2]; ring
-  have hv1 : ∀ r, vf1 A B r = -fp0 A B r / 3 := fun r => by
-    dsimp [vf1, projP]; rw [hd1]; ring
+    simp only [neg_zero, show (-1 : ZMod 3) = 2 by decide,
+      show (-2 : ZMod 3) = 1 by decide, e0, e1, e2]
+    ring
+  have hcube (r : ZMod 3) : eMode3 r ^ 3 = 1 := by
+    rw [eMode3, ← Complex.exp_natCast_mul]
+    convert Complex.exp_nat_mul_two_pi_mul_I r.val using 2
+    unfold omega3
+    push_cast
+    ring
+  have hprod (r : ZMod 3) : eMode3 r * eMode3 (-r) = 1 := by
+    rw [eMode3_neg_eq_exp_neg, neg_mul, neg_mul, eMode3, ← Complex.exp_add,
+      add_neg_cancel, Complex.exp_zero]
+  have hsquare (r : ZMod 3) : eMode3 r ^ 2 = eMode3 (-r) := by
+    calc
+      _ = eMode3 r ^ 2 * (eMode3 r * eMode3 (-r)) := by rw [hprod, mul_one]
+      _ = _ := by rw [← mul_assoc, ← pow_succ, hcube, one_mul]
+  let x := fun r => eMode3 r * A
+  let y := fun r => eMode3 (-r) * B
+  have hxy (r) : x r * y r = A * B := by
+    dsimp only [x, y]
+    rw [mul_mul_mul_comm, hprod, one_mul]
+  have hc (r : ZMod 3) (a : ℂ) : (eMode3 r * a) ^ 3 = a ^ 3 := by
+    rw [mul_pow, hcube, one_mul]
+  have hf₂ (r) : fp0 (B ^ 2) (A ^ 2) r = Complex.I * (y r ^ 2 - x r ^ 2) := by
+    dsimp only [x, y, fp0]
+    rw [mul_pow, mul_pow, hsquare, hsquare, neg_neg]
+  have hf₄ (r) : fp0 (A ^ 4) (B ^ 4) r = Complex.I * (x r ^ 4 - y r ^ 4) := by
+    dsimp only [x, y, fp0]
+    rw [mul_pow, mul_pow, pow_succ (eMode3 r), pow_succ (eMode3 (-r)),
+      hcube, hcube, one_mul, one_mul]
+  have hv1 (r) : vf1 A B r = -fp0 A B r / 3 := by
+    rw [vf1, projP, hzero, sub_zero, neg_div]
+  have hquad (r) : fp1 A B r * vf1 A B r = (-1 / 3 : ℂ) * fp0 (B ^ 2) (A ^ 2) r := by
+    rw [hv1, hf₂]
+    change -(x r + y r) * (- (Complex.I * (x r - y r)) / 3) = _
+    generalize x r = X, y r = Y
+    ring
   have hd2 : avg3 (fun r => fp1 A B r * vf1 A B r) = 0 := by
-    simp_rw [hv1]; dsimp [avg3, fp0, fp1]
-    simp only [show (-0 : ZMod 3) = 0 by decide, show (-1 : ZMod 3) = 2 by decide,
-      show (-2 : ZMod 3) = 1 by decide, e0, e1, e2]
-    ring_nf; simp only [hrt3, hi3]; ring
-  have hv2 : ∀ r, vf2 A B r = -(fp1 A B r * vf1 A B r) / 3 := fun r => by
-    dsimp [vf2, projP]; rw [hd2]; ring
-  have hd3 : avg3 (fun r => fp1 A B r * vf2 A B r + (1 / 2 : ℂ) * fp2 A B r * (vf1 A B r) ^ 2) =
-      (Complex.I / 6) * (A ^ 3 - B ^ 3) := by
-    simp_rw [hv2, hv1]; dsimp [avg3, fp0, fp1, fp2]
-    simp only [show (-0 : ZMod 3) = 0 by decide, show (-1 : ZMod 3) = 2 by decide,
-      show (-2 : ZMod 3) = 1 by decide, e0, e1, e2]
-    ring_nf; simp only [hrt3, hi3, hi5]; ring
-  have hv3 : ∀ r, vf3 A B r = -((fp1 A B r * vf2 A B r + (1 / 2 : ℂ) * fp2 A B r * (vf1 A B r) ^ 2) -
-      (Complex.I / 6) * (A ^ 3 - B ^ 3)) / 3 := fun r => by
-    dsimp [vf3, projP]; rw [hd3]; ring
-  refine ⟨hd1, hv1, hd2, hd3, ?_⟩
-  simp_rw [hv3, hv2, hv1]; dsimp [avg3, fp0, fp1, fp2, fp3]
-  simp only [show (-0 : ZMod 3) = 0 by decide, show (-1 : ZMod 3) = 2 by decide,
-    show (-2 : ZMod 3) = 1 by decide, e0, e1, e2]
-  ring_nf; simp only [hrt3, hrt3_4, hi3, hi5, hi7]; ring
+    simp_rw [hquad]
+    rw [avg3_const_mul, hzero, mul_zero]
+  have hv2 (r) : vf2 A B r = Complex.I * (y r ^ 2 - x r ^ 2) / 9 := by
+    rw [vf2, projP, hd2, sub_zero, hquad, hf₂]
+    ring
+  have hi3 : Complex.I ^ 3 = -Complex.I := by
+    rw [pow_succ, Complex.I_sq, neg_one_mul]
+  let c := (Complex.I / 6) * (A ^ 3 - B ^ 3)
+  have hthird (r) : fp1 A B r * vf2 A B r + (1 / 2 : ℂ) * fp2 A B r * (vf1 A B r) ^ 2 =
+      c - (A * B / 18) * fp0 A B r := by
+    rw [hv2, hv1]
+    change -(x r + y r) * _ + (1 / 2 : ℂ) * (-Complex.I * (x r - y r)) *
+      (-(Complex.I * (x r - y r)) / 3) ^ 2 =
+      (Complex.I / 6) * (A ^ 3 - B ^ 3) - (A * B / 18) * (Complex.I * (x r - y r))
+    rw [← show x r ^ 3 = A ^ 3 from hc r A, ← show y r ^ 3 = B ^ 3 from hc (-r) B, ← hxy r]
+    generalize x r = X, y r = Y
+    ring_nf
+    rw [hi3]
+    ring
+  have hd3 : avg3 (fun r => fp1 A B r * vf2 A B r + (1 / 2 : ℂ) * fp2 A B r * (vf1 A B r) ^ 2) = c := by
+    simp_rw [hthird]
+    rw [avg3_sub, avg3_const_mul (A * B / 18), hzero, mul_zero, sub_zero]
+    dsimp only [avg3]
+    ring
+  have hv3 (r) : vf3 A B r = A * B / 54 * fp0 A B r := by
+    rw [vf3, projP, hd3, hthird]
+    generalize c = C, fp0 A B r = F
+    ring
+  refine ⟨hzero A B, hv1, hd2, hd3, ?_⟩
+  have hfourth (r) : fp1 A B r * vf3 A B r + fp2 A B r * vf1 A B r * vf2 A B r +
+      (1 / 6 : ℂ) * fp3 A B r * (vf1 A B r) ^ 3 =
+        (7 / 162 : ℂ) * fp0 (A ^ 4) (B ^ 4) r + (17 * (A * B) / 162) * fp0 (B ^ 2) (A ^ 2) r := by
+    rw [hv3, hv2, hv1, hf₄, hf₂, ← hxy r]
+    change -(x r + y r) * (x r * y r / 54 * (Complex.I * (x r - y r))) +
+      -Complex.I * (x r - y r) * (-(Complex.I * (x r - y r)) / 3) * _ +
+      (1 / 6 : ℂ) * (x r + y r) * (-(Complex.I * (x r - y r)) / 3) ^ 3 = _
+    generalize x r = X, y r = Y
+    ring_nf
+    rw [hi3]
+    ring
+  simp_rw [hfourth]
+  rw [avg3_add, avg3_const_mul, avg3_const_mul, hzero, hzero, mul_zero, mul_zero, add_zero]
 
 lemma complex_exp_bounds_taylor3 :
     (∀ {z : ℂ}, ‖z‖ ≤ 1 → ‖Complex.exp z‖ ≤ 4) ∧

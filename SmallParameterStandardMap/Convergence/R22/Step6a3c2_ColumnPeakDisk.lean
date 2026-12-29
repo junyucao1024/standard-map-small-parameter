@@ -264,7 +264,7 @@ theorem peak_disks (hω : GoodTwoPeakOmega T D_exc M_idx ω) (deg : R22Degrees T
   let l := min a 0
   let u := max a 0
   have hL := hlaw n hn
-  have hmin : (1/32 : ℝ)*D ≤ min x (T.b_edge n ω - x) := hL.2.2.2.2.1
+  have hmin : (1/32 : ℝ)*D ≤ min x (T.b_edge n ω - x) := hL.width
   have hd1 : (1/32 : ℝ)*D ≤ x := hmin.trans (min_le_left _ _)
   have hd2 := hmin.trans (min_le_right _ _)
   have hd0 : 0 < D := by linarith only [hD]
@@ -272,14 +272,14 @@ theorem peak_disks (hω : GoodTwoPeakOmega T D_exc M_idx ω) (deg : R22Degrees T
   have hBg : B ≤ g := (le_max_right _ _).trans hg'
   have hg1 : g ≤ x/1000 := by
     unfold g; rw [deg.hκ_eq]; nlinarith only [T.lam_ge_one,hx']
-  have hg2 : g ≤ D := by linarith only [hg1,hd2,hL.2.2.2.1,hD]
+  have hg2 : g ≤ D := by linarith only [hg1,hd2,hL.edge_upper,hD]
   have he : ε*(5*D) ≤ g := by
     unfold ε g; nlinarith only [deg.hκ_pos,hd1]
   have hm9 : (5*D) ^ (9/10 : ℝ) ≤ g := by
     change (5*D) ^ (-(1/10 : ℝ)) < ε at hsub
     rw [show -(1/10 : ℝ) = 9/10 - 1 by norm_num, Real.rpow_sub (by positivity), Real.rpow_one] at hsub
     exact ((div_lt_iff₀ (by positivity : 0 < 5*D)).mp hsub).le.trans he
-  have hrc := hL.2.2.2.2.2.2.2.2.2 0 (Nat.zero_le _) c hidx
+  have hrc := hL.cell 0 (Nat.zero_le _) c hidx
   rcases hrc with ⟨hcons,_,hord,hQ,_,_,hd,_,_,_,_,_,_,_,_,_,_,_,_,_,_,ha,_,_,_,hminA,
     _,_,_,_,hsb,_,hshape,_,_,_,hin,hend,_,_,hdisk,_⟩
   have ho : (oP < 0 ∧ 0 < J ∧ J < a ∧ a < oQ) ∨
@@ -297,12 +297,12 @@ theorem peak_disks (hω : GoodTwoPeakOmega T D_exc M_idx ω) (deg : R22Degrees T
   have hq : H ≤ 4*D := by
     unfold H
     have hdi : D⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith)
-    linarith only [hdi,(abs_le.mp hQ).2,hD,hd2,hL.2.2.2.1]
+    linarith only [hdi,(abs_le.mp hQ).2,hD,hd2,hL.edge_upper]
   have hq' : H ≤ 66*x := by
-    linarith only [(abs_le.mp hQ).2, inv_le_one_of_one_le₀ (show 1 ≤ D by linarith),hd1,hL.2.2.2.1,hx']
+    linarith only [(abs_le.mp hQ).2, inv_le_one_of_one_le₀ (show 1 ≤ D by linarith),hd1,hL.edge_upper,hx']
   have hax := axis_in_disk (F := F) (k := k) (orb := orb) (J := J) (c := deg.c_disk)
     hq' hg10 (mul_le_mul_of_nonneg_right
-      (by linarith [c_disk_lt_kappa_div_640 deg,deg.hκ_pos]) (by linarith)) hL.2.2.2.2.2.2.1 hd
+      (by linarith [c_disk_lt_kappa_div_640 deg,deg.hκ_pos]) (by linarith)) hL.axisQ_unit hd
   have hside (i : ℤ) (hi : min oQ 0 ≤ i) (hi' : i ≤ max oQ 0) : h i + x ≤ 4*D+B := by
     have hb := (hshape i (by unfold oQ at hi; omega) (by unfold oQ at hi'; omega)).1
     linarith only [hb,hq]
@@ -370,15 +370,15 @@ theorem peak_disks (hω : GoodTwoPeakOmega T D_exc M_idx ω) (deg : R22Degrees T
     (hwin' l le_rfl (hJ.1.trans hJ.2)) (hwin' u (hJ.1.trans hJ.2) le_rfl) htr'
   refine ⟨⟨_,Φ,hx',hg10,hg2,hord',by linarith only [ha',hBg,hg1,hx'],hax.1,hax.2,hfam,hs,?_⟩⟩
   intro m hm i hi
-  have hrc' := hL.2.2.2.2.2.2.2.2.2 m hm c hidx
+  have hrc' := hL.cell m hm c hidx
   have ho' : |(T.extQ_x n m c ω - oQ : ℤ)| ≤ (K : ℤ) :=
-    hrc'.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+    hrc'.outerQ_index
   have hiq : (i - T.extQ_x n m c ω).natAbs ≤ (i-oQ).natAbs + K := by
     rw [abs_le] at ho'; omega
   have hiq' : ((i - T.extQ_x n m c ω).natAbs : ℝ) ≤ (5*D) ^ (4/3 : ℝ) :=
     (show ((i - T.extQ_x n m c ω).natAbs : ℝ) ≤ ((i-oQ).natAbs : ℝ) + K by exact_mod_cast hiq).trans
       (hdist i hi.1 hi.2)
-  have hs' := (hrc'.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 i).1
+  have hs' := (hrc'.step_bounds i).1
   refine hs'.trans ((mul_le_mul_of_nonneg_left
     (Real.rpow_le_rpow (by positivity) ?_ hB0.le) hB0.le).trans (hpoly.trans (exp_le_exp.mpr he)))
   exact add_le_add_right ((min_le_right _ _).trans hiq') _

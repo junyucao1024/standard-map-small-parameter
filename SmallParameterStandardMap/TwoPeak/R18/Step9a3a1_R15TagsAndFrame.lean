@@ -883,7 +883,10 @@ theorem r15Tag_finset_cover_and_card {d_plus d_minus h_mult b : ℝ → ℝ}
             ← Real.rpow_add (by linarith only [hDb100])]; congr 1; push_cast; ring
         have hexp6 : Real.exp (6 * L_D) = E ^ (6 : ℕ) := by
           dsimp only [E]; rw [← Real.exp_natCast_mul]; norm_num
-        rw [hCT4', hD29, hexp6]; ring
+        rw [hCT4', hD29, hexp6]
+        -- Only collect powers of the four common factors.
+        generalize B = b', P = p', E = e', A = a'
+        ring
       rw [hrew]
       refine mul_le_mul_of_nonneg_right (mul_le_mul
         (Real.rpow_le_rpow_of_exponent_le (by linarith only [hCT2]) (by linarith only [hCT2]))
@@ -897,7 +900,7 @@ theorem r15Tag_finset_cover_and_card {d_plus d_minus h_mult b : ℝ → ℝ}
           rw [Real.log_mul (by positivity) (Real.exp_pos _).ne',
             Real.log_mul (by positivity) (by positivity),
             Real.log_rpow (by linarith only [hCT2]), Real.log_rpow (by linarith only [hDb100]),
-            Real.log_exp]; ring
+            Real.log_exp, mul_add]
 
 /-! ## 4. Rounded Valley Frame `U` & `U⁻¹` From `R15Tag` (`R15` L50, L81) -/
 

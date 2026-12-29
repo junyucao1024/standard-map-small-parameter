@@ -109,6 +109,235 @@ def mkR22Degrees {lam : ℝ} (hlam1 : 1 ≤ lam) (hlam2 : lam < 2) : R22Degrees 
 
 /-! ## 2. Good Realization Event `GoodTwoPeakOmega` -/
 
+/-! The prelimit hypothesis is a long conjunction. Package it once so
+that the estimates below can use individual entries without repeatedly
+eliminating all the unrelated bounds. -/
+
+section ArrayEntry
+
+variable {d_plus d_minus h_mult b : ℝ → ℝ} {C : ℝ}
+    {F : ReturnGeomFamily d_plus d_minus h_mult b C} {ks : ℕ → ℝ} {D_plus D_minus ℓ : ℝ}
+    (T : TwoPeakArrayRealization d_plus d_minus h_mult b C F ks D_plus D_minus ℓ)
+    (M_idx : ℕ) (ω : T.Ω) (C_B c_vel : ℝ) (n r c : ℕ)
+
+local notation "k" => ks (T.sub n)
+local notation "orb" => T.mainOrb n r c ω
+local notation "h" => T.mainH n r c ω
+local notation "e" => T.mainVec n r c ω
+local notation "tP" => T.dateP n r c ω
+local notation "tQ" => T.dateQ n r c ω
+local notation "oP" => T.extP_x n r c ω
+local notation "oQ" => T.extQ_x n r c ω
+local notation "aP" => T.extP_X n r c ω
+local notation "aQ" => T.extQ_X n r c ω
+local notation "X_off" => (99 / 100 : ℝ) * T.x_off n ω
+local notation "ℓ_n" => T.b_edge n ω - T.x_off n ω
+local notation "W_zP" => matApp (transferMat (ReturnSection.returnDeriv (F.sec k)) orb tP 0)
+    ((Real.exp (-(h tP)) / det2 (e tP) (T.axisP n ω)) • T.axisP n ω)
+local notation "W_zQ" => matApp (transferMat (ReturnSection.returnDeriv (F.sec k)) orb tQ 0)
+    ((Real.exp (-(h tQ)) / det2 (e tQ) (T.axisQ n ω)) • T.axisQ n ω)
+local notation "orb00" => T.mainOrb n 0 0 ω
+local notation "h00" => T.mainH n 0 0 ω
+local notation "e00" => T.mainVec n 0 0 ω
+local notation "tP00" => T.dateP n 0 0 ω
+local notation "tQ00" => T.dateQ n 0 0 ω
+local notation "W_zP00" => matApp (transferMat (ReturnSection.returnDeriv (F.sec k)) orb00 tP00 0)
+    ((Real.exp (-(h00 tP00)) / det2 (e00 tP00) (T.axisP n ω)) • T.axisP n ω)
+local notation "W_zQ00" => matApp (transferMat (ReturnSection.returnDeriv (F.sec k)) orb00 tQ00 0)
+    ((Real.exp (-(h00 tQ00)) / det2 (e00 tQ00) (T.axisQ n ω)) • T.axisQ n ω)
+
+section Tiny
+variable (l : Fin 216)
+
+local notation "tOrb" => T.tinyOrbP n r c l ω
+local notation "th" => T.tinyH n r c l ω
+local notation "te" => T.tinyVecP n r c l ω
+local notation "toP" => T.tinyExtP n r c l ω
+local notation "toQ" => T.tinyExtQ n r c l ω
+
+/-- Bounds for the small displacement experiments at a single grid entry. -/
+structure TinyEntry : Prop where
+  consistent : IsConsistentSectionOrbit F k tOrb th te
+  param_lower : Real.exp (-1.8 * ℓ_n) ≤ |T.tinyParam n r c l ω|
+  param_upper : |T.tinyParam n r c l ω| ≤ Real.exp (-1.6 * ℓ_n)
+  heightP_close : |th tP - h tP| ≤ (T.D_band n ω)⁻¹
+  detP_close : |det2 (te tP) (T.axisP n ω) - det2 (e tP) (T.axisP n ω)| ≤ (T.D_band n ω)⁻¹
+  heightQ_close : |th tQ - h tQ| ≤ (T.D_band n ω)⁻¹
+  detQ_close : |det2 (te tQ) (T.axisQ n ω) - det2 (e tQ) (T.axisQ n ω)| ≤ (T.D_band n ω)⁻¹
+  outerP_index : |(toP - oP : ℤ)| ≤ (⌈C_B⌉₊ : ℤ)
+  outerQ_index : |(toQ - oQ : ℤ)| ≤ (⌈C_B⌉₊ : ℤ)
+  outerP_height : |th toP + T.x_off n ω| ≤ C_B
+  outerQ_height : |th toQ + T.x_off n ω| ≤ C_B
+  vector_close : norm2 (te 0 - e 0) ≤ C_B * Real.exp (-Real.sqrt (T.D_band n ω))
+  step_bound :
+    ∀ t : ℤ, (F.sec k).stepBound (tOrb t) ≤ C_B * (2 + (min (t - toP).natAbs (t - toQ).natAbs : ℝ)) ^ C_B
+  outerP_shape :
+    ∀ t : ℤ, min (min 0 tP) toP ≤ t → t ≤ max (max 0 tP) toP →
+        th t ≤ th tP + C_B ∧ ∀ s : ℤ, min tP t ≤ s → s ≤ max tP t →
+          T.x_off n ω + th t ≤ T.lam * (T.x_off n ω + th s) + C_B
+  outerQ_shape :
+    ∀ t : ℤ, min (min 0 tQ) toQ ≤ t → t ≤ max (max 0 tQ) toQ →
+        th t ≤ th tQ + C_B ∧ ∀ s : ℤ, min tQ t ≤ s → s ≤ max tQ t →
+          T.x_off n ω + th t ≤ T.lam * (T.x_off n ω + th s) + C_B
+  outer_ends :
+    ∀ t : ℤ, min toP toQ ≤ t → t ≤ max toP toQ →
+        ((min (t - toP).natAbs (t - toQ).natAbs : ℝ) ^ (4 / 5 : ℝ)) / C_B - C_B ≤ T.x_off n ω + th t
+  sheetP : (F.sec k).sheet (tOrb tP) = (F.sec k).sheet (orb tP)
+  moveP :
+    ∃ m_turn : ℤ,
+        let dP := det2 (e tP) (T.axisP n ω)
+        let disp := (Real.exp (-(h tP) - T.x_off n ω) * T.tinyParam n r c l ω / dP) • T.axisP n ω
+        (F.phaseLift k (tOrb tP) + (m_turn : ℝ) - F.phaseLift k (orb tP),
+          (F.sec k).energy (tOrb tP) - (F.sec k).energy (orb tP)) = disp
+  decayQ :
+    ∀ t : ℤ, min tQ toQ ≤ t → t ≤ max tQ toQ →
+        let dQ := det2 (te tQ) (T.axisQ n ω)
+        let T_Qt := transferMat ((F.sec k).returnDeriv) tOrb tQ t
+        norm2 (matApp T_Qt ((Real.exp (-(th tQ) - T.x_off n ω) / dQ) • T.axisQ n ω)) ≤
+          C_B * Real.exp (-c_vel * (T.x_off n ω + th t))
+  recordP : IsOutwardRecordAt F k tOrb (te toP) toP T.pOnLeft ℓ_n C_B
+  recordQ : IsOutwardRecordAt F k tOrb (te toQ) toQ (!T.pOnLeft) ℓ_n C_B
+  mainRecordP : IsOutwardRecordAt F k tOrb (te oP) oP T.pOnLeft ℓ_n C_B
+  mainRecordQ : IsOutwardRecordAt F k tOrb (te oQ) oQ (!T.pOnLeft) ℓ_n C_B
+
+end Tiny
+
+/-- All prelimit estimates for one row and column of the grid. -/
+structure ArrayEntry : Prop where
+  consistent : IsConsistentSectionOrbit F k orb h e
+  dateQ_eq : tQ = tQ00
+  order :
+    (if T.pOnLeft then oP < aP ∧ aP < tP ∧ tP < 0 ∧ 0 < tQ ∧ tQ < aQ ∧ aQ < oQ
+      else oQ < aQ ∧ aQ < tQ ∧ tQ < 0 ∧ 0 < tP ∧ tP < aP ∧ aP < oP)
+  heightQ : |h tQ - T.b_edge n ω| ≤ (T.D_band n ω)⁻¹
+  heightQP : h tQ ≤ h tP
+  detP : (1 / Real.sqrt 2 : ℝ) ≤ det2 (e tP) (T.axisP n ω)
+  detQ : (1 / Real.sqrt 2 : ℝ) ≤ det2 (e tQ) (T.axisQ n ω)
+  detP_close :
+    |det2 (e tP) (T.axisP n ω) - det2 (T.mainVec n r 0 ω (T.dateP n r 0 ω)) (T.axisP n ω)| ≤ (T.D_band n ω)⁻¹
+  heightP_close : |h tP - T.mainH n r 0 ω (T.dateP n r 0 ω)| ≤ (T.D_band n ω)⁻¹
+  detQ_close :
+    |det2 (e tQ) (T.axisQ n ω) - det2 (T.mainVec n 0 c ω tQ) (T.axisQ n ω)| ≤ (T.D_band n ω)⁻¹
+  heightQ_close : |h tQ - T.mainH n 0 c ω tQ| ≤ (T.D_band n ω)⁻¹
+  sheet_zero : (F.sec k).sheet (orb 0) = (F.sec k).sheet (orb00 0)
+  base_close :
+    ∃ m_val : ℤ, norm2 ((F.phaseLift k (orb 0) + (m_val : ℝ) - F.phaseLift k (orb00 0),
+      (F.sec k).energy (orb 0) - (F.sec k).energy (orb00 0))) ≤ (T.D_band n ω)⁻¹
+  vector_close : norm2 (e 0 - e00 0) ≤ C_B * Real.exp (-Real.sqrt (T.D_band n ω))
+  transportP_close : norm2 (W_zP - W_zP00) ≤ C_B * Real.exp (-Real.sqrt (T.D_band n ω))
+  transportQ_close : norm2 (W_zQ - W_zQ00) ≤ C_B * Real.exp (-Real.sqrt (T.D_band n ω))
+  transverse : det2 W_zP W_zQ ≠ 0
+  det_bound : |Real.log (|det2 W_zP W_zQ|)| ≤ T.x_off n ω / (M_idx + 1000 : ℝ) + C_B
+  outerP_height : |h oP + T.x_off n ω| ≤ C_B
+  outerQ_height : |h oQ + T.x_off n ω| ≤ C_B
+  innerP_height : |h aP + X_off| ≤ C_B
+  innerQ_height : |h aQ + X_off| ≤ C_B
+  outerP_min : ∀ s : ℤ, min tP oP ≤ s → s ≤ max tP oP → h oP ≤ h s
+  outerQ_min : ∀ s : ℤ, min tQ oQ ≤ s → s ≤ max tQ oQ → h oQ ≤ h s
+  innerP_min : ∀ s : ℤ, min tP aP ≤ s → s ≤ max tP aP → h aP ≤ h s
+  innerQ_min : ∀ s : ℤ, min tQ aQ ≤ s → s ≤ max tQ aQ → h aQ ≤ h s
+  outerP_index : |(oP - T.extP_x n r 0 ω : ℤ)| ≤ (⌈C_B⌉₊ : ℤ)
+  outerQ_index : |(oQ - T.extQ_x n 0 c ω : ℤ)| ≤ (⌈C_B⌉₊ : ℤ)
+  innerP_index : |(aP - T.extP_X n r 0 ω : ℤ)| ≤ (⌈C_B⌉₊ : ℤ)
+  innerQ_index : |(aQ - T.extQ_X n 0 c ω : ℤ)| ≤ (⌈C_B⌉₊ : ℤ)
+  step_bounds :
+    ∀ t : ℤ,
+      (F.sec k).stepBound (orb t) ≤ C_B * (2 + (min (t - oP).natAbs (t - oQ).natAbs : ℝ)) ^ C_B ∧
+      (F.sec k).stepBound (orb t) ≤ C_B * (2 + (min (t - aP).natAbs (t - aQ).natAbs : ℝ)) ^ C_B
+  outerP_shape :
+    ∀ t : ℤ, min (min 0 tP) oP ≤ t → t ≤ max (max 0 tP) oP →
+      h t ≤ h tP + C_B ∧ ∀ s : ℤ, min tP t ≤ s → s ≤ max tP t →
+        T.x_off n ω + h t ≤ T.lam * (T.x_off n ω + h s) + C_B
+  outerQ_shape :
+    ∀ t : ℤ, min (min 0 tQ) oQ ≤ t → t ≤ max (max 0 tQ) oQ →
+      h t ≤ h tQ + C_B ∧ ∀ s : ℤ, min tQ t ≤ s → s ≤ max tQ t →
+        T.x_off n ω + h t ≤ T.lam * (T.x_off n ω + h s) + C_B
+  innerP_shape :
+    ∀ t : ℤ, min (min 0 tP) aP ≤ t → t ≤ max (max 0 tP) aP →
+      h t ≤ h tP + C_B ∧ ∀ s : ℤ, min tP t ≤ s → s ≤ max tP t →
+        X_off + h t ≤ T.lam * (X_off + h s) + C_B
+  innerQ_shape :
+    ∀ t : ℤ, min (min 0 tQ) aQ ≤ t → t ≤ max (max 0 tQ) aQ →
+      h t ≤ h tQ + C_B ∧ ∀ s : ℤ, min tQ t ≤ s → s ≤ max tQ t →
+        X_off + h t ≤ T.lam * (X_off + h s) + C_B
+  inwardP :
+    ∀ t : ℤ, min 0 tP ≤ t → t ≤ max 0 tP →
+      0 ≤ h t ∧ ∀ s : ℤ, min tP t ≤ s → s ≤ max tP t → h t ≤ 2 * h s + T.x_off n ω / 12 + C_B
+  inwardQ :
+    ∀ t : ℤ, min 0 tQ ≤ t → t ≤ max 0 tQ →
+      0 ≤ h t ∧ ∀ s : ℤ, min tQ t ≤ s → s ≤ max tQ t → h t ≤ 2 * h s + T.x_off n ω / 12 + C_B
+  outer_ends :
+    ∀ t : ℤ, min oP oQ ≤ t → t ≤ max oP oQ →
+      ((min (t - oP).natAbs (t - oQ).natAbs : ℝ) ^ (4 / 5 : ℝ)) / C_B - C_B ≤ T.x_off n ω + h t
+  inner_ends :
+    ∀ t : ℤ, min aP aQ ≤ t → t ≤ max aP aQ →
+      ((min (t - aP).natAbs (t - aQ).natAbs : ℝ) ^ (4 / 5 : ℝ)) / C_B - C_B ≤ X_off + h t
+  outerP_disks : HasScaleTransferDisks F k orb oP ((M_idx + 1 : ℕ) : ℝ) C_B
+  outerQ_disks : HasScaleTransferDisks F k orb oQ ((M_idx + 1 : ℕ) : ℝ) C_B
+  innerP_disks : HasScaleTransferDisks F k orb aP ((M_idx + 1 : ℕ) : ℝ) C_B
+  innerQ_disks : HasScaleTransferDisks F k orb aQ ((M_idx + 1 : ℕ) : ℝ) C_B
+  moveP :
+    let zP := orb tP; let zP0 := T.mainOrb n r 0 ω (T.dateP n r 0 ω)
+      T.dateP n r 0 ω = tP ∧ (F.sec k).sheet zP = (F.sec k).sheet zP0 ∧
+      ∃ m_turn : ℤ,
+        let dP := det2 (T.mainVec n r 0 ω tP) (T.axisP n ω)
+        let disp := (Real.exp (-(T.mainH n r 0 ω tP) - T.x_off n ω) * T.t_move n r c ω / dP) • T.axisP n ω
+        (F.phaseLift k zP + (m_turn : ℝ) - F.phaseLift k zP0, (F.sec k).energy zP - (F.sec k).energy zP0) = disp
+  moveQ :
+    let zQ := orb tQ; let zQ0 := T.mainOrb n 0 c ω tQ
+      (F.sec k).sheet zQ = (F.sec k).sheet zQ0 ∧
+      ∃ m_turn : ℤ,
+        let dQ := det2 (T.mainVec n 0 c ω tQ) (T.axisQ n ω)
+        let disp := (Real.exp (-(T.mainH n 0 c ω tQ) - T.x_off n ω) * T.s_move n r c ω / dQ) • T.axisQ n ω
+        norm2 ((F.phaseLift k zQ + (m_turn : ℝ) - F.phaseLift k zQ0,
+          (F.sec k).energy zQ - (F.sec k).energy zQ0) - disp) ≤ C_B * Real.exp (-196 * T.D_band n ω)
+  probe :
+    ∀ u ≤ M_idx,
+      let pOrbP := T.probeOrbP_X n r c u ω; let pHP := T.probeHP_X n r c u ω
+      let pVecP := T.probeVecP_X n r c u ω; let pExtP := T.probeExtP_X n r c u ω
+      let pOrbQ := T.probeOrbQ_X n r c u ω; let pHQ := T.probeHQ_X n r c u ω
+      let pVecQ := T.probeVecQ_X n r c u ω; let pExtQ := T.probeExtQ_X n r c u ω
+      IsConsistentSectionOrbit F k pOrbP pHP pVecP ∧ IsConsistentSectionOrbit F k pOrbQ pHQ pVecQ ∧
+      |pHP tP - h tP| ≤ (T.D_band n ω)⁻¹ ∧
+      |det2 (pVecP tP) (T.axisP n ω) - det2 (e tP) (T.axisP n ω)| ≤ (T.D_band n ω)⁻¹ ∧
+      |(pExtP - aP : ℤ)| ≤ (⌈C_B⌉₊ : ℤ) ∧ |pHP pExtP + X_off| ≤ C_B ∧ |pHP aP + X_off| ≤ C_B ∧
+      |pHQ tQ - h tQ| ≤ (T.D_band n ω)⁻¹ ∧
+      |det2 (pVecQ tQ) (T.axisQ n ω) - det2 (e tQ) (T.axisQ n ω)| ≤ (T.D_band n ω)⁻¹ ∧
+      |(pExtQ - aQ : ℤ)| ≤ (⌈C_B⌉₊ : ℤ) ∧ |pHQ pExtQ + X_off| ≤ C_B ∧ |pHQ aQ + X_off| ≤ C_B ∧
+      (F.sec k).sheet (pOrbP tP) = (F.sec k).sheet (orb tP) ∧
+      (F.sec k).sheet (pOrbQ tQ) = (F.sec k).sheet (orb tQ) ∧
+      (∃ m_turn : ℤ,
+        let dP := det2 (e tP) (T.axisP n ω)
+        let disp := (Real.exp (-(h tP) - X_off) * T.probeParamP_X n r c u ω / dP) • T.axisP n ω
+        (F.phaseLift k (pOrbP tP) + (m_turn : ℝ) - F.phaseLift k (orb tP),
+          (F.sec k).energy (pOrbP tP) - (F.sec k).energy (orb tP)) = disp) ∧
+      (∃ m_turn : ℤ,
+        let dQ := det2 (e tQ) (T.axisQ n ω)
+        let disp := (Real.exp (-(h tQ) - X_off) * T.probeParamQ_X n r c u ω / dQ) • T.axisQ n ω
+        (F.phaseLift k (pOrbQ tQ) + (m_turn : ℝ) - F.phaseLift k (orb tQ),
+          (F.sec k).energy (pOrbQ tQ) - (F.sec k).energy (orb tQ)) = disp)
+  tiny : ∀ l : Fin 216, TinyEntry T ω C_B c_vel n r c l
+  recordP : IsOutwardRecordAt F k orb (e oP) oP T.pOnLeft ℓ_n C_B
+  recordQ : IsOutwardRecordAt F k orb (e oQ) oQ (!T.pOnLeft) ℓ_n C_B
+
+end ArrayEntry
+
+/-- Bounds valid at a single sufficiently large index. -/
+structure ArrayStage {d_plus d_minus h_mult b : ℝ → ℝ} {C : ℝ}
+    {F : ReturnGeomFamily d_plus d_minus h_mult b C} {ks : ℕ → ℝ} {D_plus D_minus ℓ : ℝ}
+    (T : TwoPeakArrayRealization d_plus d_minus h_mult b C F ks D_plus D_minus ℓ)
+    (M_idx : ℕ) (ω : T.Ω) (C_B c_vel : ℝ) (n : ℕ) : Prop where
+  size : M_idx < T.arrSize n
+  band_lower : 1 ≤ T.D_band n ω
+  band_upper : T.D_band n ω ≤ T.b_edge n ω
+  edge_upper : T.b_edge n ω < 2 * T.D_band n ω
+  width : (1 / 32 : ℝ) * T.D_band n ω ≤ min (T.x_off n ω) (T.b_edge n ω - T.x_off n ω)
+  axisP_unit : norm2 (T.axisP n ω) = 1
+  axisQ_unit : norm2 (T.axisQ n ω) = 1
+  t_zero : ∀ r ≤ M_idx, T.t_move n r 0 ω = 0
+  s_zero : ∀ c ≤ M_idx, T.s_move n 0 c ω = 0
+  cell : ∀ r ≤ M_idx, ∀ c ≤ M_idx, ArrayEntry T M_idx ω C_B c_vel n r c
+
 /-- Almost-sure bundle of all regularity, distinctness, interval, label, and prelimit two-peak
 array properties at a single sample `ω : T.Ω` for index horizon `M_idx`. -/
 structure GoodTwoPeakOmega {d_plus d_minus h_mult b : ℝ → ℝ} {C : ℝ}
@@ -216,157 +445,7 @@ structure GoodTwoPeakOmega {d_plus d_minus h_mult b : ℝ → ℝ} {C : ℝ}
       Real.exp (T.mainH n 0 (j + 1) ω oQ + T.x_off n ω) •
         matApp B_in⁻¹ (T.mainVec n 0 (j + 1) ω oQ)) atTop (𝓝 (T.Q_mark j ω).E)
   array_laws : ∃ (C_B c_vel : ℝ) (n₀ : ℕ), 1 ≤ C_B ∧ 0 < c_vel ∧ ∀ n ≥ n₀,
-    M_idx < T.arrSize n ∧
-    1 ≤ T.D_band n ω ∧ T.D_band n ω ≤ T.b_edge n ω ∧ T.b_edge n ω < 2 * T.D_band n ω ∧
-    (1 / 32 : ℝ) * T.D_band n ω ≤ min (T.x_off n ω) (T.b_edge n ω - T.x_off n ω) ∧
-    norm2 (T.axisP n ω) = 1 ∧ norm2 (T.axisQ n ω) = 1 ∧
-    (∀ r ≤ M_idx, T.t_move n r 0 ω = 0) ∧ (∀ c ≤ M_idx, T.s_move n 0 c ω = 0) ∧
-    (∀ r ≤ M_idx, ∀ c ≤ M_idx,
-      let k := ks (T.sub n); let orb := T.mainOrb n r c ω; let h := T.mainH n r c ω
-      let e := T.mainVec n r c ω; let tP := T.dateP n r c ω; let tQ := T.dateQ n r c ω
-      let oP := T.extP_x n r c ω; let oQ := T.extQ_x n r c ω
-      let aP := T.extP_X n r c ω; let aQ := T.extQ_X n r c ω
-      let X_off := (99 / 100 : ℝ) * T.x_off n ω; let ℓ_n := T.b_edge n ω - T.x_off n ω
-      let W_zP : ℝ × ℝ := matApp (transferMat ((F.sec k).returnDeriv) orb tP 0)
-        ((Real.exp (-(h tP)) / det2 (e tP) (T.axisP n ω)) • T.axisP n ω)
-      let W_zQ : ℝ × ℝ := matApp (transferMat ((F.sec k).returnDeriv) orb tQ 0)
-        ((Real.exp (-(h tQ)) / det2 (e tQ) (T.axisQ n ω)) • T.axisQ n ω)
-      let orb00 := T.mainOrb n 0 0 ω; let h00 := T.mainH n 0 0 ω; let e00 := T.mainVec n 0 0 ω
-      let tP00 := T.dateP n 0 0 ω; let tQ00 := T.dateQ n 0 0 ω
-      let W_zP00 : ℝ × ℝ := matApp (transferMat ((F.sec k).returnDeriv) orb00 tP00 0)
-        ((Real.exp (-(h00 tP00)) / det2 (e00 tP00) (T.axisP n ω)) • T.axisP n ω)
-      let W_zQ00 : ℝ × ℝ := matApp (transferMat ((F.sec k).returnDeriv) orb00 tQ00 0)
-        ((Real.exp (-(h00 tQ00)) / det2 (e00 tQ00) (T.axisQ n ω)) • T.axisQ n ω)
-      IsConsistentSectionOrbit F k orb h e ∧ tQ = tQ00 ∧
-      (if T.pOnLeft then oP < aP ∧ aP < tP ∧ tP < 0 ∧ 0 < tQ ∧ tQ < aQ ∧ aQ < oQ
-        else oQ < aQ ∧ aQ < tQ ∧ tQ < 0 ∧ 0 < tP ∧ tP < aP ∧ aP < oP) ∧
-      |h tQ - T.b_edge n ω| ≤ (T.D_band n ω)⁻¹ ∧ h tQ ≤ h tP ∧
-      (1 / Real.sqrt 2 : ℝ) ≤ det2 (e tP) (T.axisP n ω) ∧
-      (1 / Real.sqrt 2 : ℝ) ≤ det2 (e tQ) (T.axisQ n ω) ∧
-      |det2 (e tP) (T.axisP n ω) - det2 (T.mainVec n r 0 ω (T.dateP n r 0 ω)) (T.axisP n ω)| ≤ (T.D_band n ω)⁻¹ ∧
-      |h tP - T.mainH n r 0 ω (T.dateP n r 0 ω)| ≤ (T.D_band n ω)⁻¹ ∧
-      |det2 (e tQ) (T.axisQ n ω) - det2 (T.mainVec n 0 c ω tQ) (T.axisQ n ω)| ≤ (T.D_band n ω)⁻¹ ∧
-      |h tQ - T.mainH n 0 c ω tQ| ≤ (T.D_band n ω)⁻¹ ∧
-      (F.sec k).sheet (orb 0) = (F.sec k).sheet (orb00 0) ∧
-      (∃ m_val : ℤ, norm2 ((F.phaseLift k (orb 0) + (m_val : ℝ) - F.phaseLift k (orb00 0),
-        (F.sec k).energy (orb 0) - (F.sec k).energy (orb00 0))) ≤ (T.D_band n ω)⁻¹) ∧
-      norm2 (e 0 - e00 0) ≤ C_B * Real.exp (-Real.sqrt (T.D_band n ω)) ∧
-      norm2 (W_zP - W_zP00) ≤ C_B * Real.exp (-Real.sqrt (T.D_band n ω)) ∧
-      norm2 (W_zQ - W_zQ00) ≤ C_B * Real.exp (-Real.sqrt (T.D_band n ω)) ∧
-      det2 W_zP W_zQ ≠ 0 ∧
-      |Real.log (|det2 W_zP W_zQ|)| ≤ T.x_off n ω / (M_idx + 1000 : ℝ) + C_B ∧
-      |h oP + T.x_off n ω| ≤ C_B ∧ |h oQ + T.x_off n ω| ≤ C_B ∧
-      |h aP + X_off| ≤ C_B ∧ |h aQ + X_off| ≤ C_B ∧
-      (∀ s : ℤ, min tP oP ≤ s → s ≤ max tP oP → h oP ≤ h s) ∧
-      (∀ s : ℤ, min tQ oQ ≤ s → s ≤ max tQ oQ → h oQ ≤ h s) ∧
-      (∀ s : ℤ, min tP aP ≤ s → s ≤ max tP aP → h aP ≤ h s) ∧
-      (∀ s : ℤ, min tQ aQ ≤ s → s ≤ max tQ aQ → h aQ ≤ h s) ∧
-      |(oP - T.extP_x n r 0 ω : ℤ)| ≤ (⌈C_B⌉₊ : ℤ) ∧
-      |(oQ - T.extQ_x n 0 c ω : ℤ)| ≤ (⌈C_B⌉₊ : ℤ) ∧
-      |(aP - T.extP_X n r 0 ω : ℤ)| ≤ (⌈C_B⌉₊ : ℤ) ∧
-      |(aQ - T.extQ_X n 0 c ω : ℤ)| ≤ (⌈C_B⌉₊ : ℤ) ∧
-      (∀ t : ℤ,
-        (F.sec k).stepBound (orb t) ≤ C_B * (2 + (min (t - oP).natAbs (t - oQ).natAbs : ℝ)) ^ C_B ∧
-        (F.sec k).stepBound (orb t) ≤ C_B * (2 + (min (t - aP).natAbs (t - aQ).natAbs : ℝ)) ^ C_B) ∧
-      (∀ t : ℤ, min (min 0 tP) oP ≤ t → t ≤ max (max 0 tP) oP →
-        h t ≤ h tP + C_B ∧ ∀ s : ℤ, min tP t ≤ s → s ≤ max tP t →
-          T.x_off n ω + h t ≤ T.lam * (T.x_off n ω + h s) + C_B) ∧
-      (∀ t : ℤ, min (min 0 tQ) oQ ≤ t → t ≤ max (max 0 tQ) oQ →
-        h t ≤ h tQ + C_B ∧ ∀ s : ℤ, min tQ t ≤ s → s ≤ max tQ t →
-          T.x_off n ω + h t ≤ T.lam * (T.x_off n ω + h s) + C_B) ∧
-      (∀ t : ℤ, min (min 0 tP) aP ≤ t → t ≤ max (max 0 tP) aP →
-        h t ≤ h tP + C_B ∧ ∀ s : ℤ, min tP t ≤ s → s ≤ max tP t →
-          X_off + h t ≤ T.lam * (X_off + h s) + C_B) ∧
-      (∀ t : ℤ, min (min 0 tQ) aQ ≤ t → t ≤ max (max 0 tQ) aQ →
-        h t ≤ h tQ + C_B ∧ ∀ s : ℤ, min tQ t ≤ s → s ≤ max tQ t →
-          X_off + h t ≤ T.lam * (X_off + h s) + C_B) ∧
-      (∀ t : ℤ, min 0 tP ≤ t → t ≤ max 0 tP →
-        0 ≤ h t ∧ ∀ s : ℤ, min tP t ≤ s → s ≤ max tP t → h t ≤ 2 * h s + T.x_off n ω / 12 + C_B) ∧
-      (∀ t : ℤ, min 0 tQ ≤ t → t ≤ max 0 tQ →
-        0 ≤ h t ∧ ∀ s : ℤ, min tQ t ≤ s → s ≤ max tQ t → h t ≤ 2 * h s + T.x_off n ω / 12 + C_B) ∧
-      (∀ t : ℤ, min oP oQ ≤ t → t ≤ max oP oQ →
-        ((min (t - oP).natAbs (t - oQ).natAbs : ℝ) ^ (4 / 5 : ℝ)) / C_B - C_B ≤ T.x_off n ω + h t) ∧
-      (∀ t : ℤ, min aP aQ ≤ t → t ≤ max aP aQ →
-        ((min (t - aP).natAbs (t - aQ).natAbs : ℝ) ^ (4 / 5 : ℝ)) / C_B - C_B ≤ X_off + h t) ∧
-      HasScaleTransferDisks F k orb oP ((M_idx + 1 : ℕ) : ℝ) C_B ∧
-      HasScaleTransferDisks F k orb oQ ((M_idx + 1 : ℕ) : ℝ) C_B ∧
-      HasScaleTransferDisks F k orb aP ((M_idx + 1 : ℕ) : ℝ) C_B ∧
-      HasScaleTransferDisks F k orb aQ ((M_idx + 1 : ℕ) : ℝ) C_B ∧
-      (let zP := orb tP; let zP0 := T.mainOrb n r 0 ω (T.dateP n r 0 ω)
-        T.dateP n r 0 ω = tP ∧ (F.sec k).sheet zP = (F.sec k).sheet zP0 ∧
-        ∃ m_turn : ℤ,
-          let dP := det2 (T.mainVec n r 0 ω tP) (T.axisP n ω)
-          let disp := (Real.exp (-(T.mainH n r 0 ω tP) - T.x_off n ω) * T.t_move n r c ω / dP) • T.axisP n ω
-          (F.phaseLift k zP + (m_turn : ℝ) - F.phaseLift k zP0, (F.sec k).energy zP - (F.sec k).energy zP0) = disp) ∧
-      (let zQ := orb tQ; let zQ0 := T.mainOrb n 0 c ω tQ
-        (F.sec k).sheet zQ = (F.sec k).sheet zQ0 ∧
-        ∃ m_turn : ℤ,
-          let dQ := det2 (T.mainVec n 0 c ω tQ) (T.axisQ n ω)
-          let disp := (Real.exp (-(T.mainH n 0 c ω tQ) - T.x_off n ω) * T.s_move n r c ω / dQ) • T.axisQ n ω
-          norm2 ((F.phaseLift k zQ + (m_turn : ℝ) - F.phaseLift k zQ0,
-            (F.sec k).energy zQ - (F.sec k).energy zQ0) - disp) ≤ C_B * Real.exp (-196 * T.D_band n ω)) ∧
-      (∀ u ≤ M_idx,
-        let pOrbP := T.probeOrbP_X n r c u ω; let pHP := T.probeHP_X n r c u ω
-        let pVecP := T.probeVecP_X n r c u ω; let pExtP := T.probeExtP_X n r c u ω
-        let pOrbQ := T.probeOrbQ_X n r c u ω; let pHQ := T.probeHQ_X n r c u ω
-        let pVecQ := T.probeVecQ_X n r c u ω; let pExtQ := T.probeExtQ_X n r c u ω
-        IsConsistentSectionOrbit F k pOrbP pHP pVecP ∧ IsConsistentSectionOrbit F k pOrbQ pHQ pVecQ ∧
-        |pHP tP - h tP| ≤ (T.D_band n ω)⁻¹ ∧
-        |det2 (pVecP tP) (T.axisP n ω) - det2 (e tP) (T.axisP n ω)| ≤ (T.D_band n ω)⁻¹ ∧
-        |(pExtP - aP : ℤ)| ≤ (⌈C_B⌉₊ : ℤ) ∧ |pHP pExtP + X_off| ≤ C_B ∧ |pHP aP + X_off| ≤ C_B ∧
-        |pHQ tQ - h tQ| ≤ (T.D_band n ω)⁻¹ ∧
-        |det2 (pVecQ tQ) (T.axisQ n ω) - det2 (e tQ) (T.axisQ n ω)| ≤ (T.D_band n ω)⁻¹ ∧
-        |(pExtQ - aQ : ℤ)| ≤ (⌈C_B⌉₊ : ℤ) ∧ |pHQ pExtQ + X_off| ≤ C_B ∧ |pHQ aQ + X_off| ≤ C_B ∧
-        (F.sec k).sheet (pOrbP tP) = (F.sec k).sheet (orb tP) ∧
-        (F.sec k).sheet (pOrbQ tQ) = (F.sec k).sheet (orb tQ) ∧
-        (∃ m_turn : ℤ,
-          let dP := det2 (e tP) (T.axisP n ω)
-          let disp := (Real.exp (-(h tP) - X_off) * T.probeParamP_X n r c u ω / dP) • T.axisP n ω
-          (F.phaseLift k (pOrbP tP) + (m_turn : ℝ) - F.phaseLift k (orb tP),
-            (F.sec k).energy (pOrbP tP) - (F.sec k).energy (orb tP)) = disp) ∧
-        (∃ m_turn : ℤ,
-          let dQ := det2 (e tQ) (T.axisQ n ω)
-          let disp := (Real.exp (-(h tQ) - X_off) * T.probeParamQ_X n r c u ω / dQ) • T.axisQ n ω
-          (F.phaseLift k (pOrbQ tQ) + (m_turn : ℝ) - F.phaseLift k (orb tQ),
-            (F.sec k).energy (pOrbQ tQ) - (F.sec k).energy (orb tQ)) = disp)) ∧
-      (∀ l : Fin 216,
-        let tOrb := T.tinyOrbP n r c l ω; let th := T.tinyH n r c l ω; let te := T.tinyVecP n r c l ω
-        let toP := T.tinyExtP n r c l ω; let toQ := T.tinyExtQ n r c l ω
-        IsConsistentSectionOrbit F k tOrb th te ∧
-        Real.exp (-1.8 * ℓ_n) ≤ |T.tinyParam n r c l ω| ∧ |T.tinyParam n r c l ω| ≤ Real.exp (-1.6 * ℓ_n) ∧
-        |th tP - h tP| ≤ (T.D_band n ω)⁻¹ ∧
-        |det2 (te tP) (T.axisP n ω) - det2 (e tP) (T.axisP n ω)| ≤ (T.D_band n ω)⁻¹ ∧
-        |th tQ - h tQ| ≤ (T.D_band n ω)⁻¹ ∧
-        |det2 (te tQ) (T.axisQ n ω) - det2 (e tQ) (T.axisQ n ω)| ≤ (T.D_band n ω)⁻¹ ∧
-        |(toP - oP : ℤ)| ≤ (⌈C_B⌉₊ : ℤ) ∧ |(toQ - oQ : ℤ)| ≤ (⌈C_B⌉₊ : ℤ) ∧
-        |th toP + T.x_off n ω| ≤ C_B ∧ |th toQ + T.x_off n ω| ≤ C_B ∧
-        norm2 (te 0 - e 0) ≤ C_B * Real.exp (-Real.sqrt (T.D_band n ω)) ∧
-        (∀ t : ℤ, (F.sec k).stepBound (tOrb t) ≤ C_B * (2 + (min (t - toP).natAbs (t - toQ).natAbs : ℝ)) ^ C_B) ∧
-        (∀ t : ℤ, min (min 0 tP) toP ≤ t → t ≤ max (max 0 tP) toP →
-          th t ≤ th tP + C_B ∧ ∀ s : ℤ, min tP t ≤ s → s ≤ max tP t →
-            T.x_off n ω + th t ≤ T.lam * (T.x_off n ω + th s) + C_B) ∧
-        (∀ t : ℤ, min (min 0 tQ) toQ ≤ t → t ≤ max (max 0 tQ) toQ →
-          th t ≤ th tQ + C_B ∧ ∀ s : ℤ, min tQ t ≤ s → s ≤ max tQ t →
-            T.x_off n ω + th t ≤ T.lam * (T.x_off n ω + th s) + C_B) ∧
-        (∀ t : ℤ, min toP toQ ≤ t → t ≤ max toP toQ →
-          ((min (t - toP).natAbs (t - toQ).natAbs : ℝ) ^ (4 / 5 : ℝ)) / C_B - C_B ≤ T.x_off n ω + th t) ∧
-        (F.sec k).sheet (tOrb tP) = (F.sec k).sheet (orb tP) ∧
-        (∃ m_turn : ℤ,
-          let dP := det2 (e tP) (T.axisP n ω)
-          let disp := (Real.exp (-(h tP) - T.x_off n ω) * T.tinyParam n r c l ω / dP) • T.axisP n ω
-          (F.phaseLift k (tOrb tP) + (m_turn : ℝ) - F.phaseLift k (orb tP),
-            (F.sec k).energy (tOrb tP) - (F.sec k).energy (orb tP)) = disp) ∧
-        (∀ t : ℤ, min tQ toQ ≤ t → t ≤ max tQ toQ →
-          let dQ := det2 (te tQ) (T.axisQ n ω)
-          let T_Qt := transferMat ((F.sec k).returnDeriv) tOrb tQ t
-          norm2 (matApp T_Qt ((Real.exp (-(th tQ) - T.x_off n ω) / dQ) • T.axisQ n ω)) ≤
-            C_B * Real.exp (-c_vel * (T.x_off n ω + th t))) ∧
-        IsOutwardRecordAt F k tOrb (te toP) toP T.pOnLeft ℓ_n C_B ∧
-        IsOutwardRecordAt F k tOrb (te toQ) toQ (!T.pOnLeft) ℓ_n C_B ∧
-        IsOutwardRecordAt F k tOrb (te oP) oP T.pOnLeft ℓ_n C_B ∧
-        IsOutwardRecordAt F k tOrb (te oQ) oQ (!T.pOnLeft) ℓ_n C_B) ∧
-      IsOutwardRecordAt F k orb (e oP) oP T.pOnLeft ℓ_n C_B ∧
-      IsOutwardRecordAt F k orb (e oQ) oQ (!T.pOnLeft) ℓ_n C_B)
+    ArrayStage T M_idx ω C_B c_vel n
 
 theorem ae_goodTwoPeakOmega {d_plus d_minus h_mult b : ℝ → ℝ} {C : ℝ}
     {F : ReturnGeomFamily d_plus d_minus h_mult b C} {ks : ℕ → ℝ} {D_plus D_minus ℓ : ℝ}
@@ -379,8 +458,42 @@ theorem ae_goodTwoPeakOmega {d_plus d_minus h_mult b : ℝ → ℝ} {C : ℝ}
   filter_upwards [T.intervals_sub, T.action_labels, hreg_ae, hgrid_ae,
     T.prelimit_two_peak_laws M_idx] with ω hiv hlab hreg hgrid hpre
   obtain ⟨hDtop, hmoves, hancP, hancQ, hlaw⟩ := hpre
-  exact ⟨hiv, hlab, ⟨hreg.2.2.1, hreg.2.2.2.1⟩, hgrid.1, hgrid.2.1, hgrid.2.2.1, hgrid.2.2.2,
-    hDtop, hmoves, hancP, hancQ, hlaw⟩
+  refine ⟨hiv, hlab, ⟨hreg.2.2.1, hreg.2.2.2.1⟩, hgrid.1, hgrid.2.1, hgrid.2.2.1, hgrid.2.2.2,
+    hDtop, hmoves, hancP, hancQ, ?_⟩
+  obtain ⟨C_B, c_vel, n₀, hB, hv, hL⟩ := hlaw
+  refine ⟨C_B, c_vel, n₀, hB, hv, fun n hn => ?_⟩
+  have a := hL n hn
+  refine ⟨a.1, a.2.1, a.2.2.1, a.2.2.2.1, a.2.2.2.2.1, a.2.2.2.2.2.1,
+    a.2.2.2.2.2.2.1, a.2.2.2.2.2.2.2.1, a.2.2.2.2.2.2.2.2.1, fun r hr c hc => ?_⟩
+  have entry := a.2.2.2.2.2.2.2.2.2 r hr c hc
+  have comparison := entry.2.2.2.2.2.2.2
+  have velocity := comparison.2.2.2.2.2.2
+  have heights := velocity.2.2.2.2.2
+  have minima := heights.2.2.2.2
+  have indices := minima.2.2.2.2
+  have shape := indices.2.2.2.2
+  have inward := shape.2.2.2.2.2
+  have disks := inward.2.2.2.2
+  have motion := disks.2.2.2.2
+  refine ⟨entry.1, entry.2.1, entry.2.2.1, entry.2.2.2.1, entry.2.2.2.2.1, entry.2.2.2.2.2.1, entry.2.2.2.2.2.2.1,
+    comparison.1, comparison.2.1, comparison.2.2.1, comparison.2.2.2.1, comparison.2.2.2.2.1, comparison.2.2.2.2.2.1,
+    velocity.1, velocity.2.1, velocity.2.2.1, velocity.2.2.2.1, velocity.2.2.2.2.1,
+    heights.1, heights.2.1, heights.2.2.1, heights.2.2.2.1,
+    minima.1, minima.2.1, minima.2.2.1, minima.2.2.2.1,
+    indices.1, indices.2.1, indices.2.2.1, indices.2.2.2.1,
+    shape.1, shape.2.1, shape.2.2.1, shape.2.2.2.1, shape.2.2.2.2.1,
+    inward.1, inward.2.1, inward.2.2.1, inward.2.2.2.1,
+    disks.1, disks.2.1, disks.2.2.1, disks.2.2.2.1,
+    motion.1, motion.2.1, motion.2.2.1, ?_, motion.2.2.2.2.1, motion.2.2.2.2.2⟩
+  intro l
+  have tiny := motion.2.2.2.1 l
+  have outer := tiny.2.2.2.2.2.2.2
+  have shape := outer.2.2.2.2.2
+  have records := shape.2.2.2.2.2.2.2
+  exact ⟨tiny.1, tiny.2.1, tiny.2.2.1, tiny.2.2.2.1, tiny.2.2.2.2.1, tiny.2.2.2.2.2.1, tiny.2.2.2.2.2.2.1,
+    outer.1, outer.2.1, outer.2.2.1, outer.2.2.2.1, outer.2.2.2.2.1,
+    shape.1, shape.2.1, shape.2.2.1, shape.2.2.2.1, shape.2.2.2.2.1, shape.2.2.2.2.2.1, shape.2.2.2.2.2.2.1,
+    records.1, records.2.1, records.2.2.1, records.2.2.2⟩
 
 /-! ## 3. Operator Norm Bound & `DeepArmMotionOutput` Monotonicity -/
 

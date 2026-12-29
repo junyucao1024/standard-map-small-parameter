@@ -133,7 +133,7 @@ theorem row_scalar
     rw [← Complex.ofReal_zero]
     exact hS.hasDerivAt.real_of_complex.unique
       ((hdn.hasDerivAt.comp_of_eq 0 hγ (by simp)).congr_of_eventuallyEq hn)
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hsample⟩ := hmain
+  have hsample := hmain.sample
   have hspeed : rePair (deriv (anc.Y_arc n) (t n)) = α n • v n := (hsample c hc1 hc).2.2.1
   have hmatch : dot2 (dP n) (rePair (deriv (anc.Y_arc n) (t n))) = deriv (anchoredScalar anc n H) (t n) := by
     rw [hspeed, show dot2 (dP n) (α n • v n) = α n * dot2 (dP n) (v n) by

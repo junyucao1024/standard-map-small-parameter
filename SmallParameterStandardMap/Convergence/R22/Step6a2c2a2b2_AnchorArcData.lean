@@ -27,6 +27,112 @@ open scoped BigOperators Topology Matrix Classical
 
 noncomputable section
 
+section AnchorStage
+
+variable {d_plus d_minus h_mult b : ℝ → ℝ} {C D_plus D_minus ℓ : ℝ}
+    {F : ReturnGeomFamily d_plus d_minus h_mult b C} {ks : ℕ → ℝ}
+    (T : TwoPeakArrayRealization d_plus d_minus h_mult b C F ks D_plus D_minus ℓ)
+    (deg : R22Degrees T.lam) (M_idx : ℕ) (ω : T.Ω) (idx : ℕ) (isP : Bool)
+    (EA : ExteriorArmSeq F) (r₀_box : ℝ)
+    (C_tr_out C_adj_out M_cut_out C_tr_in C_adj_in M_cut_in : ℝ)
+    (u_ext : ℕ → ℕ → ℂ → ℂ × ℂ) (U_o U_az A_fn : ℕ → ℂ → ℂ)
+    (L_ao T_az : ℕ → ℂ → (ℂ × ℂ) →L[ℂ] (ℂ × ℂ))
+    (Z_in Y_arc u_a D_1 N_vec : ℕ → ℂ → ℂ × ℂ) (n : ℕ)
+
+local notation "r₀" => ite (isP = true) (idx + 1) (0)
+local notation "c₀" => ite (isP = true) (0) (idx + 1)
+local notation "k" => ks (T.sub n)
+local notation "x" => T.x_off n ω
+local notation "orb" => T.mainOrb n r₀ c₀ ω
+local notation "h" => T.mainH n r₀ c₀ ω
+local notation "e" => T.mainVec n r₀ c₀ ω
+local notation "J" => ite (isP = true) (T.dateP n r₀ c₀ ω) (T.dateQ n r₀ c₀ ω)
+local notation "a" => ite (isP = true) (T.extP_X n r₀ c₀ ω) (T.extQ_X n r₀ c₀ ω)
+local notation "o" => ite (isP = true) (T.extP_x n r₀ c₀ ω) (T.extQ_x n r₀ c₀ ω)
+local notation "k_a" => Int.natAbs (a - o)
+local notation "v" => ite (isP = true) (T.axisP n ω) (T.axisQ n ω)
+local notation "goNeg_out" => ite (isP = true) (T.pOnLeft) (!T.pOnLeft)
+local notation "goNeg_in" => ite (isP = true) (!T.pOnLeft) (T.pOnLeft)
+local notation "Ω_R" => ball (0 : ℂ) (Real.exp (deg.c_disk * x))
+local notation "R_n" => Real.exp (deg.c_disk * x) / 2
+local notation "e_dir" => ite (isP = true) ((1, 0) : ℝ × ℝ) ((0, 1) : ℝ × ℝ)
+
+/-- Analytic, transfer and sampling estimates at one index of an anchor arc. -/
+structure AnchorStage : Prop where
+  radius : (4 : ℝ) ≤ R_n
+  scalar_diff : DifferentiableOn ℂ (A_fn n) Ω_R
+  scalar_bound : ∀ t ∈ Ω_R, ‖A_fn n t‖ ≤ 2 * Real.exp (2 * x)
+  scalar_real : ∀ y : ℝ, |y| < Real.exp (deg.c_disk * x) → (A_fn n y).im = 0
+  arc_diff : DifferentiableOn ℂ (Y_arc n) Ω_R
+  arc_real : ∀ y : ℝ, |y| < Real.exp (deg.c_disk * x) → (Y_arc n y).1.im = 0 ∧ (Y_arc n y).2.im = 0
+  arc_close : ∀ t ∈ closedBall (0 : ℂ) R_n,
+    ‖(Y_arc n t).1 - ((valleyCoord T ω n r₀ c₀).1 : ℂ) - (e_dir.1 : ℂ) * t‖ ≤
+      Real.exp (-(55 / 10000 : ℝ) * x) * ‖t‖ ∧
+    ‖(Y_arc n t).2 - ((valleyCoord T ω n r₀ c₀).2 : ℂ) - (e_dir.2 : ℂ) * t‖ ≤
+      Real.exp (-(55 / 10000 : ℝ) * x) * ‖t‖
+  shear_diff : DifferentiableOn ℂ (U_o n) (openBox 4 r₀_box)
+  shear_real : ∀ y : ℝ, |y| < 4 + r₀_box → (U_o n y).im = 0
+  column_bound : ∀ t ∈ closedBall (0 : ℂ) (Real.exp (deg.c_col * x)),
+    norm2C (D_1 n t) ≤ Real.exp ((45 / 1000 : ℝ) * x) ∧
+    norm2C (deriv (D_1 n) t) ≤ Real.exp ((45 / 1000 : ℝ) * x)
+  arm_match : ∀ t ∈ ball (0 : ℂ) 5, u_a n t = u_ext n k_a t
+  chain : ∀ t ∈ openBox 4 r₀_box,
+    L_ao n t (D_1 n t) = eucCompC (deriv (u_ext n 0) t) - taylorRemZero (U_o n) deg.q t • deriv (u_ext n 0) t ∧
+    L_ao n t (deriv (u_a n) t) = deriv (u_ext n 0) t ∧
+    (if EA.S.inwardFwd then
+      (forwardChainCLM F k orb o true (u_ext n) 0 k_a t).comp (L_ao n t) = ContinuousLinearMap.id ℂ (ℂ × ℂ)
+    else
+      L_ao n t = forwardChainCLM F k orb o false (u_ext n) 0 k_a t)
+  transfer : ∀ t ∈ Ω_R,
+    N_vec n t = T_az n t (D_1 n t) ∧
+    T_az n t (deriv (u_a n) t) = deriv (Z_in n) t ∧
+    D_1 n t = eucCompC (deriv (u_a n) t) + taylorPolyZero (U_o n) deg.q t • deriv (u_a n) t ∧
+    Step3.det2C (T_az n t (1, 0)) (T_az n t (0, 1)) = 1 ∧
+    Step3.det2C (N_vec n t) (deriv (Z_in n) t) = 1 ∧
+    norm2C ((Real.exp (-x) : ℂ) • N_vec n t - ofReal2 (valleyE0 T ω n)) ≤ Real.exp (-(8 / 1000 : ℝ) * x) ∧
+    ‖(Real.exp (-2 * x) : ℂ) * U_az n t‖ ≤ Real.exp (-(85 / 10000 : ℝ) * x)
+  blocks : ∃ (out_out : DeepArmMotionOutput F k orb (fun t => h t + x) J goNeg_out
+        (J - o).natAbs (J - a).natAbs v (det2 (e J) v) ((2 - T.lam) / 1000) C_tr_out C_adj_out M_cut_out)
+     (s_a : Fin (out_out.numBlocks + 1))
+     (out_in : DeepArmMotionOutput F k orb (fun t => h t + x / 6) J goNeg_in
+        (Int.natAbs J) 0 v (det2 (e J) v) ((2 - T.lam) / 1000) C_tr_in C_adj_in M_cut_in)
+     (L_aJ L_Jz : ℂ → (ℂ × ℂ) →L[ℂ] (ℂ × ℂ)),
+    out_out.idx s_a = (J - a).natAbs ∧ out_in.idx (Fin.last out_in.numBlocks) = (Int.natAbs J) ∧
+    u_a n = out_out.u_arm a ∧
+    Z_in n = (fun t => out_in.u_arm 0 ((Real.exp (-(5 / 6 : ℝ) * x) : ℂ) * t)) ∧
+    T_az n = (fun t => (L_Jz t).comp (L_aJ t)) ∧
+    (∀ t ∈ ball (0 : ℂ) (Real.exp (2 * deg.c_disk * x)),
+      (if goNeg_out then
+        blockCompCLM (fun s => fderiv ℂ (centeredSectionLiftStep F k (orb (a + (s : ℤ))))
+          (out_out.u_arm (a + (s : ℤ)) t)) (J - a).toNat = L_aJ t
+      else
+        (blockCompCLM (fun s => fderiv ℂ (centeredSectionLiftStep F k (orb (J + (s : ℤ))))
+          (out_out.u_arm (J + (s : ℤ)) t)) (a - J).toNat).comp (L_aJ t) = ContinuousLinearMap.id ℂ (ℂ × ℂ)) ∧
+      (if goNeg_in then
+        (blockCompCLM (fun s => fderiv ℂ (centeredSectionLiftStep F k (orb (s : ℤ)))
+          (out_in.u_arm (s : ℤ) ((Real.exp (-(5 / 6 : ℝ) * x) : ℂ) * t))) (Int.toNat J)).comp (L_Jz t) =
+            ContinuousLinearMap.id ℂ (ℂ × ℂ)
+      else
+        L_Jz t = blockCompCLM (fun s => fderiv ℂ (centeredSectionLiftStep F k (orb (J + (s : ℤ))))
+          (out_in.u_arm (J + (s : ℤ)) ((Real.exp (-(5 / 6 : ℝ) * x) : ℂ) * t))) (-J).toNat))
+  sample : ∀ m : ℕ, 1 ≤ m → m ≤ M_idx →
+    let r := if isP then r₀ else m
+    let c := if isP then m else c₀
+    let param := if isP then T.t_move n r c ω else T.s_move n r c ω
+    |param| ≤ 4 ∧
+    norm2C (Y_arc n (param : ℂ) - ofReal2 (valleyCoord T ω n r c)) ≤
+      (if isP then 0 else Real.exp (-(1 / 2 : ℝ) * x)) ∧
+    (if isP then
+      ((deriv (Y_arc n) (param : ℂ)).1.re, (deriv (Y_arc n) (param : ℂ)).2.re) =
+        valleyAlpha T ω n r c • valleyV T ω n r c
+    else True) ∧
+    (∃ M_T : Matrix (Fin 2) (Fin 2) ℝ,
+      (∀ w : ℂ × ℂ, T_az n (param : ℂ) w = matAppComplex M_T w) ∧
+      eucOpNorm (M_T - transferMat (F.sec k).returnDeriv (T.mainOrb n r c ω) a 0) ≤
+        (if isP then 0 else Real.exp (-150 * T.D_band n ω)))
+
+end AnchorStage
+
 /-- Full row (`isP = true`) or column (`isP = false`) anchor package at `(r₀, c₀)`
 (`(idx + 1, 0)` or `(0, idx + 1)`), uniting exterior curve convergence, outer shear `U_o`,
 global motion/transfer `(u_a, D_0, D_1, Z_in, T_az, N_vec, U_az)`, valley arc `Y_arc`,
@@ -123,92 +229,9 @@ structure AnchorArcData {d_plus d_minus h_mult b : ℝ → ℝ} {C D_plus D_minu
     let c₀ := if isP then 0 else idx + 1
     let exp_y : ℝ × ℝ := if isP then (0, T.s_move n (idx + 1) 0 ω) else (T.t_move n 0 (idx + 1) ω, 0)
     norm2 (valleyCoord T ω n r₀ c₀ - exp_y) ≤ Real.exp (-(4 / 1000 : ℝ) * T.x_off n ω)
-  hmain_ev : ∀ᶠ n in atTop,
-    let r₀ := if isP then idx + 1 else 0
-    let c₀ := if isP then 0 else idx + 1
-    let k := ks (T.sub n); let x := T.x_off n ω
-    let orb := T.mainOrb n r₀ c₀ ω; let h := T.mainH n r₀ c₀ ω; let e := T.mainVec n r₀ c₀ ω
-    let J := if isP then T.dateP n r₀ c₀ ω else T.dateQ n r₀ c₀ ω
-    let a := if isP then T.extP_X n r₀ c₀ ω else T.extQ_X n r₀ c₀ ω
-    let o := if isP then T.extP_x n r₀ c₀ ω else T.extQ_x n r₀ c₀ ω
-    let k_a := (a - o).natAbs
-    let v := if isP then T.axisP n ω else T.axisQ n ω
-    let goNeg_out := if isP then T.pOnLeft else !T.pOnLeft
-    let goNeg_in := if isP then !T.pOnLeft else T.pOnLeft
-    let Ω_R := ball (0 : ℂ) (Real.exp (deg.c_disk * x))
-    let R_n := Real.exp (deg.c_disk * x) / 2
-    let e_dir : ℝ × ℝ := if isP then (1, 0) else (0, 1)
-    (4 : ℝ) ≤ R_n ∧
-    DifferentiableOn ℂ (A_fn n) Ω_R ∧
-    (∀ t ∈ Ω_R, ‖A_fn n t‖ ≤ 2 * Real.exp (2 * x)) ∧
-    (∀ y : ℝ, |y| < Real.exp (deg.c_disk * x) → (A_fn n y).im = 0) ∧
-    DifferentiableOn ℂ (Y_arc n) Ω_R ∧
-    (∀ y : ℝ, |y| < Real.exp (deg.c_disk * x) → (Y_arc n y).1.im = 0 ∧ (Y_arc n y).2.im = 0) ∧
-    (∀ t ∈ closedBall (0 : ℂ) R_n,
-      ‖(Y_arc n t).1 - ((valleyCoord T ω n r₀ c₀).1 : ℂ) - (e_dir.1 : ℂ) * t‖ ≤
-        Real.exp (-(55 / 10000 : ℝ) * x) * ‖t‖ ∧
-      ‖(Y_arc n t).2 - ((valleyCoord T ω n r₀ c₀).2 : ℂ) - (e_dir.2 : ℂ) * t‖ ≤
-        Real.exp (-(55 / 10000 : ℝ) * x) * ‖t‖) ∧
-    DifferentiableOn ℂ (U_o n) (openBox 4 r₀_box) ∧
-    (∀ y : ℝ, |y| < 4 + r₀_box → (U_o n y).im = 0) ∧
-    (∀ t ∈ closedBall (0 : ℂ) (Real.exp (deg.c_col * x)),
-      norm2C (D_1 n t) ≤ Real.exp ((45 / 1000 : ℝ) * x) ∧
-      norm2C (deriv (D_1 n) t) ≤ Real.exp ((45 / 1000 : ℝ) * x)) ∧
-    (∀ t ∈ ball (0 : ℂ) 5, u_a n t = u_ext n k_a t) ∧
-    (∀ t ∈ openBox 4 r₀_box,
-      L_ao n t (D_1 n t) = eucCompC (deriv (u_ext n 0) t) - taylorRemZero (U_o n) deg.q t • deriv (u_ext n 0) t ∧
-      L_ao n t (deriv (u_a n) t) = deriv (u_ext n 0) t ∧
-      (if EA.S.inwardFwd then
-        (forwardChainCLM F k orb o true (u_ext n) 0 k_a t).comp (L_ao n t) = ContinuousLinearMap.id ℂ (ℂ × ℂ)
-      else
-        L_ao n t = forwardChainCLM F k orb o false (u_ext n) 0 k_a t)) ∧
-    (∀ t ∈ Ω_R,
-      N_vec n t = T_az n t (D_1 n t) ∧
-      T_az n t (deriv (u_a n) t) = deriv (Z_in n) t ∧
-      D_1 n t = eucCompC (deriv (u_a n) t) + taylorPolyZero (U_o n) deg.q t • deriv (u_a n) t ∧
-      Step3.det2C (T_az n t (1, 0)) (T_az n t (0, 1)) = 1 ∧
-      Step3.det2C (N_vec n t) (deriv (Z_in n) t) = 1 ∧
-      norm2C ((Real.exp (-x) : ℂ) • N_vec n t - ofReal2 (valleyE0 T ω n)) ≤ Real.exp (-(8 / 1000 : ℝ) * x) ∧
-      ‖(Real.exp (-2 * x) : ℂ) * U_az n t‖ ≤ Real.exp (-(85 / 10000 : ℝ) * x)) ∧
-    (∃ (out_out : DeepArmMotionOutput F k orb (fun t => h t + x) J goNeg_out
-          (J - o).natAbs (J - a).natAbs v (det2 (e J) v) ((2 - T.lam) / 1000) C_tr_out C_adj_out M_cut_out)
-       (s_a : Fin (out_out.numBlocks + 1))
-       (out_in : DeepArmMotionOutput F k orb (fun t => h t + x / 6) J goNeg_in
-          J.natAbs 0 v (det2 (e J) v) ((2 - T.lam) / 1000) C_tr_in C_adj_in M_cut_in)
-       (L_aJ L_Jz : ℂ → (ℂ × ℂ) →L[ℂ] (ℂ × ℂ)),
-      out_out.idx s_a = (J - a).natAbs ∧ out_in.idx (Fin.last out_in.numBlocks) = J.natAbs ∧
-      u_a n = out_out.u_arm a ∧
-      Z_in n = (fun t => out_in.u_arm 0 ((Real.exp (-(5 / 6 : ℝ) * x) : ℂ) * t)) ∧
-      T_az n = (fun t => (L_Jz t).comp (L_aJ t)) ∧
-      (∀ t ∈ ball (0 : ℂ) (Real.exp (2 * deg.c_disk * x)),
-        (if goNeg_out then
-          blockCompCLM (fun s => fderiv ℂ (centeredSectionLiftStep F k (orb (a + (s : ℤ))))
-            (out_out.u_arm (a + (s : ℤ)) t)) (J - a).toNat = L_aJ t
-        else
-          (blockCompCLM (fun s => fderiv ℂ (centeredSectionLiftStep F k (orb (J + (s : ℤ))))
-            (out_out.u_arm (J + (s : ℤ)) t)) (a - J).toNat).comp (L_aJ t) = ContinuousLinearMap.id ℂ (ℂ × ℂ)) ∧
-        (if goNeg_in then
-          (blockCompCLM (fun s => fderiv ℂ (centeredSectionLiftStep F k (orb (s : ℤ)))
-            (out_in.u_arm (s : ℤ) ((Real.exp (-(5 / 6 : ℝ) * x) : ℂ) * t))) J.toNat).comp (L_Jz t) =
-              ContinuousLinearMap.id ℂ (ℂ × ℂ)
-        else
-          L_Jz t = blockCompCLM (fun s => fderiv ℂ (centeredSectionLiftStep F k (orb (J + (s : ℤ))))
-            (out_in.u_arm (J + (s : ℤ)) ((Real.exp (-(5 / 6 : ℝ) * x) : ℂ) * t))) (-J).toNat))) ∧
-    (∀ m : ℕ, 1 ≤ m → m ≤ M_idx →
-      let r := if isP then r₀ else m
-      let c := if isP then m else c₀
-      let param := if isP then T.t_move n r c ω else T.s_move n r c ω
-      |param| ≤ 4 ∧
-      norm2C (Y_arc n (param : ℂ) - ofReal2 (valleyCoord T ω n r c)) ≤
-        (if isP then 0 else Real.exp (-(1 / 2 : ℝ) * x)) ∧
-      (if isP then
-        ((deriv (Y_arc n) (param : ℂ)).1.re, (deriv (Y_arc n) (param : ℂ)).2.re) =
-          valleyAlpha T ω n r c • valleyV T ω n r c
-      else True) ∧
-      (∃ M_T : Matrix (Fin 2) (Fin 2) ℝ,
-        (∀ w : ℂ × ℂ, T_az n (param : ℂ) w = matAppComplex M_T w) ∧
-        eucOpNorm (M_T - transferMat (F.sec k).returnDeriv (T.mainOrb n r c ω) a 0) ≤
-          (if isP then 0 else Real.exp (-150 * T.D_band n ω))))
+  hmain_ev : ∀ᶠ n in atTop, AnchorStage T deg M_idx ω idx isP EA r₀_box
+    C_tr_out C_adj_out M_cut_out C_tr_in C_adj_in M_cut_in
+    u_ext U_o U_az A_fn L_ao T_az Z_in Y_arc u_a D_1 N_vec n
 
 /-- Single-level witness bundle for `global_motion_at_a_and_N` at index `n`. -/
 private structure GlobalMotionWitness {d_plus d_minus h_mult b : ℝ → ℝ} {C : ℝ}
@@ -742,8 +765,8 @@ theorem build_anchor_arc_data {d_plus d_minus h_mult b : ℝ → ℝ} {C D_plus 
     Nonempty (AnchorArcData T deg M_idx ω idx isP) := by
   let r₀ := if isP then idx + 1 else 0
   let c₀ := if isP then 0 else idx + 1
-  have hr₀ : r₀ ≤ M_idx := by dsimp [r₀]; cases isP <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> omega
-  have hc₀ : c₀ ≤ M_idx := by dsimp [c₀]; cases isP <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> omega
+  have hr₀ : r₀ ≤ M_idx := by dsimp only [r₀]; split <;> omega
+  have hc₀ : c₀ ≤ M_idx := by dsimp only [c₀]; split <;> omega
   have hh_lim : Tendsto (fun n => h_mult (ks n)) atTop (𝓝 0) :=
     (h_mult_tendsto_zero hSplit).comp
       (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hks_lim (Eventually.of_forall hks_pos))
@@ -842,7 +865,9 @@ theorem build_anchor_arc_data {d_plus d_minus h_mult b : ℝ → ℝ} {C D_plus 
       norm2 (valleyCoord T ω n r₀ c₀ - (if isP then (0, T.s_move n (idx + 1) 0 ω) else (T.t_move n 0 (idx + 1) ω, 0))) ≤
         Real.exp (-(4 / 1000 : ℝ) * T.x_off n ω) := by
     have hac := anchor_valleyCoord_close hSplit hC T hks_pos hks_lim hDp hDm hω deg hq_le
-    cases isP; exact hac.2 idx hidx; exact hac.1 idx hidx
+    dsimp only [r₀, c₀]; split
+    · exact hac.1 idx hidx
+    · exact hac.2 idx hidx
   have heq12_ev := eq12_full_sequence_for_any_witness hSplit hC T hks_pos hks_lim hDp hDm hω deg hq_le
     hr₀ hc₀ isP 4 C_tr_out C_adj_out M_cut_out C_tr_in C_adj_in M_cut_in
   have hfr_ev := (valley_frame_and_velocity_limits hSplit hC T hks_pos hks_lim hDp hDm hω deg hq_le).1
@@ -857,8 +882,8 @@ theorem build_anchor_arc_data {d_plus d_minus h_mult b : ℝ → ℝ} {C D_plus 
     intro m hm
     have hm1 : 1 ≤ m := (Finset.mem_Icc.mp hm).1
     have hmM : m ≤ M_idx := (Finset.mem_Icc.mp hm).2
-    have hr_m : (if isP then r₀ else m) ≤ M_idx := by cases isP <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> assumption
-    have hc_m : (if isP then m else c₀) ≤ M_idx := by cases isP <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> assumption
+    have hr_m : (if isP then r₀ else m) ≤ M_idx := by split <;> assumption
+    have hc_m : (if isP then m else c₀) ≤ M_idx := by split <;> assumption
     have hpar_m : ∀ᶠ n in atTop,
         |(if isP then T.t_move n (if isP then r₀ else m) (if isP then m else c₀) ω
           else T.s_move n (if isP then r₀ else m) (if isP then m else c₀) ω)| ≤ 4 := by
@@ -929,10 +954,10 @@ theorem build_anchor_arc_data {d_plus d_minus h_mult b : ℝ → ℝ} {C D_plus 
     filter_upwards [(goodOmega_x_off_top hω).1.eventually ((ht1.eventually (eventually_ge_atTop 5)).and
       ((ht2.eventually (eventually_ge_atTop 4)).and ((ht3.eventually (eventually_gt_atTop 5)).and (eventually_ge_atTop (100 * C_B0)))))] with n hn
     exact ⟨hn.1, hn.2.1, hn.2.2.1, by linarith only [hn.2.2.2]⟩
-  refine ⟨⟨EA, hEA_D, hEA_ks, hEA_orb, (by rw [hEA_o]; funext n; cases isP <;> rfl), hEA_fwd,
+  refine ⟨⟨EA, hEA_D, hEA_ks, hEA_orb, (by rw [hEA_o]; funext n; dsimp only [r₀, c₀]; split <;> rfl), hEA_fwd,
     hEA_s₀, hEA_A, hEA_d_sched, hEA_i_sched, hEA_E, hEA_Y, hEA_lift, hEA_H,
-    (by rw [hEA_arm]; funext n; cases isP <;> rfl), hEA_v,
-    (by rw [hEA_d]; funext n; cases isP <;> rfl), hA_pos, u_ext, u_canon, hcanon_diff,
+    (by rw [hEA_arm]; funext n; dsimp only [r₀, c₀]; split <;> rfl), hEA_v,
+    (by rw [hEA_d]; funext n; dsimp only [r₀, c₀]; split <;> rfl), hA_pos, u_ext, u_canon, hcanon_diff,
     hcanon_real, hunif, harm_full, r₀_box, M_bd, hr₀_pos, hr₀_le2, hMbd_nn, U_o, L_ao, hUo_unif, hUo'_unif,
     C_tr_out, C_adj_out, M_cut_out, C_tr_in, C_adj_in, M_cut_in, Z_in_fn, Y_arc_fn, u_a_fn,
     D_0_fn, D_1_fn, T_az_fn, N_vec_fn, U_az_fn, A_fn, fun _ _ => rfl, fun _ _ => rfl, hanc_coord, ?_⟩⟩
@@ -958,11 +983,11 @@ theorem build_anchor_arc_data {d_plus d_minus h_mult b : ℝ → ℝ} {C D_plus 
   let o := if isP then T.extP_x n r₀ c₀ ω else T.extQ_x n r₀ c₀ ω
   let k_a := (a - o).natAbs
   have hL := hlaw n hn
-  have hrc0 := hL.2.2.2.2.2.2.2.2.2 r₀ hr₀ c₀ hc₀
+  have hrc0 := hL.cell r₀ hr₀ c₀ hc₀
   have hcomp_anc := hcomp_n r₀ hr₀ c₀ hc₀
   have hD_ge_x2 : x / 2 ≤ T.D_band n ω := by
-    have := hL.2.2.2.1
-    linarith only [this, min_le_right (T.x_off n ω) (T.b_edge n ω - T.x_off n ω), hL.2.2.2.2.1, hL.2.1]
+    have := hL.edge_upper
+    linarith only [this, min_le_right (T.x_off n ω) (T.b_edge n ω - T.x_off n ω), hL.width, hL.band_lower]
   obtain ⟨_, _, _, _, _, hgc_emb, _, _, _⟩ := hfc_n
   obtain ⟨hsb_gc, _, _⟩ := hsb_n
   obtain ⟨_, _, hper_cyl, hinj_cyl, _, hgerm_raw⟩ := hgerm_n
@@ -990,7 +1015,7 @@ theorem build_anchor_arc_data {d_plus d_minus h_mult b : ℝ → ℝ} {C D_plus 
   have hstep_inj : ∀ t : ℤ, ∃ r₂ > 0, ∀ ζ₁ ζ₂ : ℂ × ℂ,
       ‖ζ₁.1‖ ^ 2 + ‖ζ₁.2‖ ^ 2 < r₂ ^ 2 → ‖ζ₂.1‖ ^ 2 + ‖ζ₂.2‖ ^ 2 < r₂ ^ 2 →
       centeredSectionLiftStep F k (orb t) ζ₁ = centeredSectionLiftStep F k (orb t) ζ₂ → ζ₁ = ζ₂ := fun t => by
-    rcases hgerm_raw (orb t) (hrc0.1.2 t).1 with ⟨_, _, _, _, _, _, hBz2, _, _, _, gF, gI, _, _, hg_eq, _, _, hg_inv, _⟩
+    rcases hgerm_raw (orb t) (hrc0.consistent.2 t).1 with ⟨_, _, _, _, _, _, hBz2, _, _, _, gF, gI, _, _, hg_eq, _, _, hg_inv, _⟩
     exact centeredSectionLiftStep_local_inj hBz2 ⟨gF, gI, fun ζ hζ => hg_eq ζ hζ, fun ζ hζ => (hg_inv ζ hζ).2.1⟩
   have heq12_bd := heq12_n W.out_out W.s_a W.out_in W.L_aJ W.L_Jz W.U_az (u_poly n) W.hsa_eq W.hin_last fun t ht =>
     ⟨(W.hpt t ht).1, (W.hpt t ht).2.2.2.2.2.1, (W.hblk t ht).1, (W.hblk t ht).2⟩
@@ -1005,17 +1030,18 @@ theorem build_anchor_arc_data {d_plus d_minus h_mult b : ℝ → ℝ} {C D_plus 
             mul_le_mul_of_nonneg_left hw' (Real.exp_pos _).le
         _ = Real.exp (-(1 / 30 : ℝ) * x) := by rw [← Real.exp_add]; congr 1; ring
         _ < Real.exp (2 * ((2 - T.lam) / 1000) * (x / 6)) := Real.exp_lt_exp.mpr (by nlinarith only [T.lam_lt_two, hth_n.1])
-    have hord_anc := hrc0.2.2.1
+    have hord_anc := hrc0.order
     have h0_in : (if (if isP then !T.pOnLeft else T.pOnLeft) then J - (J.natAbs : ℤ) else J + (J.natAbs : ℤ)) = 0 := by
-      dsimp [J]; cases isP <;> rcases Bool.eq_false_or_eq_true T.pOnLeft with hpo | hpo <;>
-        simp only [hpo, Bool.not_true, Bool.not_false, Bool.false_eq_true, ↓reduceIte] at hord_anc ⊢ <;> omega
+      dsimp [J]; rcases Bool.eq_false_or_eq_true isP with hp | hp <;>
+        rcases Bool.eq_false_or_eq_true T.pOnLeft with hpo | hpo <;>
+        simp only [hp, hpo, Bool.not_true, Bool.not_false, Bool.false_eq_true, ↓reduceIte] at hord_anc ⊢ <;> omega
     exact inner_u_arm_eq_on_ball (by linarith only [T.lam_lt_two]) (by linarith only [hth_n.1])
-      (Real.exp_pos _) le_rfl hrc0.1 h0_in hstep_inj W.out_in out_in2 W.hin_last hin2_last _ hbw
+      (Real.exp_pos _) le_rfl hrc0.consistent h0_in hstep_inj W.out_in out_in2 W.hin_last hin2_last _ hbw
   have hdisk := anchor_arc_disk_props T deg hCWin1 hr₀_pos W hUo_n.1 hUo_n.2.1 hUo_n.2.2.2.2
-    hrc0.1 (by cases isP; exact hrc0.2.2.2.2.2.2.1; exact hrc0.2.2.2.2.2.1)
-    ((hL.2.2.2.2.2.2.2.2.2 0 (Nat.zero_le _) 0 (Nat.zero_le _)).1.2 0).2.2.2.2.1
+    hrc0.consistent (by cases isP; exact hrc0.detQ; exact hrc0.detP)
+    ((hL.cell 0 (Nat.zero_le _) 0 (Nat.zero_le _)).consistent.2 0).2.2.2.2.1
     hfr_n.1 hfr_n.2.2.2.2.1 hcomp_anc.2.2.1
-    (by cases isP; exact hcomp_anc.2.2.2.2.1; exact hcomp_anc.2.2.2.1)
+    (by split; exact hcomp_anc.2.2.2.1; exact hcomp_anc.2.2.2.2.1)
     hZ0 hZ_im (fun t ht => (hBz_bd t ht).2) hBz_lip hZ_match heq12_bd.1
     hth_n.1 hth_n.2.2.1 hth_n.2.2.2.1 hth_n.2.2.2.2.1 hth_n.2.2.2.2.2.1
   have hY_eq_fn : Y_arc_fn n = fun t => ofReal2 (valleyCoord T ω n r₀ c₀) +
@@ -1031,14 +1057,15 @@ theorem build_anchor_arc_data {d_plus d_minus h_mult b : ℝ → ℝ} {C D_plus 
     rw [hua_eq]
     have hHa_lo : x / 100 - C_B0 ≤ h a + x := by
       have hbd : |h a + 99 / 100 * x| ≤ C_B0 := by
-        dsimp [a, h]; cases isP
-        · exact hrc0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-        · exact hrc0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+        dsimp only [a, h]; split
+        · exact hrc0.innerP_height
+        · exact hrc0.innerQ_height
       linarith only [(abs_le.mp hbd).1]
     have hord_sa : if (if isP then T.pOnLeft else !T.pOnLeft) then o ≤ a ∧ a < J else J < a ∧ a ≤ o := by
-      have hord_anc := hrc0.2.2.1
-      dsimp [o, a, J]; cases isP <;> rcases Bool.eq_false_or_eq_true T.pOnLeft with hpo | hpo <;>
-        simp only [hpo, Bool.not_true, Bool.not_false, Bool.false_eq_true, ↓reduceIte] at hord_anc ⊢ <;> omega
+      have hord_anc := hrc0.order
+      dsimp [o, a, J]; rcases Bool.eq_false_or_eq_true isP with hp | hp <;>
+        rcases Bool.eq_false_or_eq_true T.pOnLeft with hpo | hpo <;>
+        simp only [hp, hpo, Bool.not_true, Bool.not_false, Bool.false_eq_true, ↓reduceIte] at hord_anc ⊢ <;> omega
     have hJ_inw : inwardDate o (if isP then T.pOnLeft else !T.pOnLeft) (J - o).natAbs = J := by
       rcases Bool.eq_false_or_eq_true (if isP then T.pOnLeft else !T.pOnLeft) with hg | hg <;>
         simp only [hg, inwardDate, Bool.false_eq_true, ↓reduceIte] at hord_sa ⊢ <;> omega
@@ -1086,23 +1113,23 @@ theorem build_anchor_arc_data {d_plus d_minus h_mult b : ℝ → ℝ} {C D_plus 
   · have hm_mem : m ∈ Finset.Icc 1 M_idx := Finset.mem_Icc.mpr ⟨hm1, hmM⟩
     obtain ⟨hrc_m, hpar_m⟩ := hrc_n m hm_mem
     let r := if isP then r₀ else m; let c := if isP then m else c₀
-    have hr_m : r ≤ M_idx := by dsimp [r]; cases isP <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> assumption
-    have hc_m : c ≤ M_idx := by dsimp [c]; cases isP <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> assumption
-    have hrc_rc := hL.2.2.2.2.2.2.2.2.2 r hr_m c hc_m
-    let hPmove := hrc_rc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+    have hr_m : r ≤ M_idx := by dsimp [r]; split <;> assumption
+    have hc_m : c ≤ M_idx := by dsimp [c]; split <;> assumption
+    have hrc_rc := hL.cell r hr_m c hc_m
+    let hPmove := hrc_rc.moveP
     have hsamp := anchor_arc_sample_match hC T deg hCtri1 hCB0 hC₁
-      (by dsimp [r, r₀]; cases isP <;> rfl) (by dsimp [c, c₀]; cases isP <;> rfl)
+      (by dsimp only [r, r₀]; split <;> rfl) (by dsimp only [c, c₀]; split <;> rfl)
       W hrc_m hpar_m hth_n.1 hth_n.2.1 hR5_n.2.1 hR5_n.2.2.1 hD_ge_x2 hfr_n.2.2.2.2.1
       hth_n.2.2.2.2.2.2.2.2 hcomp_anc.2.1 (hcomp_n r hr_m c hc_m).2.1
-      hZ_match hZ_im hh_n hrc0.1 hrc_rc.1
-      (by have := hrc0.2.2.1; rcases Bool.eq_false_or_eq_true T.pOnLeft with hpo | hpo <;>
+      hZ_match hZ_im hh_n hrc0.consistent hrc_rc.consistent
+      (by have := hrc0.order; rcases Bool.eq_false_or_eq_true T.pOnLeft with hpo | hpo <;>
             simp only [hpo, Bool.false_eq_true, ↓reduceIte] at this ⊢ <;> omega)
-      hrc0.2.2.2.2.2.1 hrc_rc.2.2.2.2.2.1
-      (fun t => (hrc0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 t).1)
-      hrc0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-      (fun t ht1 ht2 s hs1 hs2 => (hrc0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 t ht1 ht2).2 s hs1 hs2)
+      hrc0.detP hrc_rc.detP
+      (fun t => (hrc0.step_bounds t).1)
+      hrc0.outer_ends
+      (fun t ht1 ht2 s hs1 hs2 => (hrc0.outerP_shape t ht1 ht2).2 s hs1 hs2)
       hqth_n (fun z hz => (hgc_emb z hz).1) hper_cyl hinj_cyl hsb_gc hback_n hgerm_gc
-      (fun t => hfd_zero_all _ (hrc_rc.1.2 t).1)
+      (fun t => hfd_zero_all _ (hrc_rc.consistent.2 t).1)
       (fun hp => by subst hp; dsimp only [r, c, r₀, c₀] at hPmove ⊢; simp only [↓reduceIte] at hPmove ⊢; have h1 := hPmove.2.1; rw [← hPmove.1] at h1; exact h1)
       (fun hp => by subst hp; dsimp only [r, c, r₀, c₀] at hPmove ⊢; simp only [↓reduceIte] at hPmove ⊢; have h1 := hPmove.2.2; rw [← hPmove.1] at h1; exact h1)
       (fun hp => by subst hp; dsimp only [r, c, r₀, c₀] at hPmove ⊢; simp only [↓reduceIte] at hPmove ⊢; exact hPmove.1.symm)

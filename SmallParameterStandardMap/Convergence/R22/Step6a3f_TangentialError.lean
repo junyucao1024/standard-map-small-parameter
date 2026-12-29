@@ -239,10 +239,12 @@ private lemma anchor_projection_bounds
   filter_upwards [anc.hmain_ev, hfr, eventually_ge_atTop n₀, hx.eventually_ge_atTop 0,
     hr.eventually_ge_atTop 12, anchor_N_Z_regular T hω deg hidx anc]
     with n hn hU hn₀ hxn hrn hreg
-  have h₀ := (hlaw n hn₀).2.2.2.2.2.2.2.2.2 0 (Nat.zero_le _) 0 (Nat.zero_le _)
-  have he : norm2 (valleyE0 T ω n) = 1 := (h₀.1.2 0).2.2.2.2.1
+  have h₀ := (hlaw n hn₀).cell 0 (Nat.zero_le _) 0 (Nat.zero_le _)
+  have he : norm2 (valleyE0 T ω n) = 1 := (h₀.consistent.2 0).2.2.2.2.1
   have hdetU : (valleyU T ω n).det ≠ 0 := by rw [valleyU, colMat_det]; exact hU.1
-  obtain ⟨_, ha, _, _, _, _, hlin, _, _, _, _, _, hpt, _⟩ := hn
+  have ha := hn.scalar_diff
+  have hlin := hn.arc_close
+  have hpt := hn.transfer
   have h₆ : ball (0 : ℂ) 6 ⊆ ball 0 (Real.exp (deg.c_disk * T.x_off n ω)) :=
     ball_subset_ball (by linarith only [hrn])
   have h₅ := (closedBall_subset_ball (by norm_num : (5 : ℝ) < 6)).trans h₆

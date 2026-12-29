@@ -1,10 +1,9 @@
 module
 
 public import SmallParameterStandardMap.Convergence.R22.Step6a2b1b2b_AnchorDeepSplit
+public import Mathlib.Algebra.Module.Torsion.Field
 public import Mathlib.Algebra.Module.Torsion.Prod
-public import Mathlib.RingTheory.Etale.Weakly
 public import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
-public import Mathlib.RingTheory.Flat.TorsionFree
 
 @[expose] public section
 

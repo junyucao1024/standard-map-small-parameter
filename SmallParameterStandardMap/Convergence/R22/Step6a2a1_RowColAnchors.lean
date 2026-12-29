@@ -37,9 +37,9 @@ lemma goodOmega_x_off_top {d_plus d_minus h_mult b : ℝ → ℝ} {C : ℝ}
     Tendsto.const_mul_atTop (by norm_num : (0 : ℝ) < 1 / 32) hω.D_top
   refine ⟨tendsto_atTop_mono' atTop ?_ h1, tendsto_atTop_mono' atTop ?_ h1⟩
   · filter_upwards [eventually_ge_atTop n₀] with n hn
-    exact (hlaw n hn).2.2.2.2.1.trans (min_le_left _ _)
+    exact (hlaw n hn).width.trans (min_le_left _ _)
   · filter_upwards [eventually_ge_atTop n₀] with n hn
-    exact (hlaw n hn).2.2.2.2.1.trans (min_le_right _ _)
+    exact (hlaw n hn).width.trans (min_le_right _ _)
 
 /-! ## 2. Exact Derivative at `t = 0` Along Any `DeepArmMotionOutput` -/
 
@@ -259,7 +259,7 @@ theorem rowAnchorExteriorArmSeq {d_plus d_minus h_mult b : ℝ → ℝ} {C D_plu
       IsConsistentSectionOrbit F (ks (T.sub n)) (T.mainOrb n (i + 1) 0 ω)
         (T.mainH n (i + 1) 0 ω) (T.mainVec n (i + 1) 0 ω) := by
     filter_upwards [eventually_ge_atTop n₀] with n hn
-    exact ((hlaw n hn).2.2.2.2.2.2.2.2.2 (i + 1) hi 0 (Nat.zero_le _)).1
+    exact ((hlaw n hn).cell (i + 1) hi 0 (Nat.zero_le _)).consistent
   have hord_ev : ∀ᶠ n in atTop,
       (if T.pOnLeft then T.extP_x n (i + 1) 0 ω < T.dateP n (i + 1) 0 ω ∧ T.dateP n (i + 1) 0 ω < T.extQ_x n (i + 1) 0 ω
         else T.extQ_x n (i + 1) 0 ω < T.dateP n (i + 1) 0 ω ∧ T.dateP n (i + 1) 0 ω < T.extP_x n (i + 1) 0 ω) ∧
@@ -285,27 +285,27 @@ theorem rowAnchorExteriorArmSeq {d_plus d_minus h_mult b : ℝ → ℝ} {C D_plu
       HasScaleTransferDisks F (ks (T.sub n)) (T.mainOrb n (i + 1) 0 ω) (T.extQ_x n (i + 1) 0 ω) ((M_idx + 1 : ℕ) : ℝ) C_B := by
     filter_upwards [eventually_ge_atTop n₀] with n hn
     have hL := hlaw n hn
-    have hrc := hL.2.2.2.2.2.2.2.2.2 (i + 1) hi 0 (Nat.zero_le _)
-    have hord := hrc.2.2.1
-    have hD1 : 1 ≤ T.D_band n ω := hL.2.1
-    have hDb : T.D_band n ω ≤ T.b_edge n ω := hL.2.2.1
-    have hhtQ : |T.mainH n (i + 1) 0 ω (T.dateQ n (i + 1) 0 ω) - T.b_edge n ω| ≤ (T.D_band n ω)⁻¹ := hrc.2.2.2.1
-    have hhtP : T.mainH n (i + 1) 0 ω (T.dateQ n (i + 1) 0 ω) ≤ T.mainH n (i + 1) 0 ω (T.dateP n (i + 1) 0 ω) := hrc.2.2.2.2.1
+    have hrc := hL.cell (i + 1) hi 0 (Nat.zero_le _)
+    have hord := hrc.order
+    have hD1 : 1 ≤ T.D_band n ω := hL.band_lower
+    have hDb : T.D_band n ω ≤ T.b_edge n ω := hL.band_upper
+    have hhtQ : |T.mainH n (i + 1) 0 ω (T.dateQ n (i + 1) 0 ω) - T.b_edge n ω| ≤ (T.D_band n ω)⁻¹ := hrc.heightQ
+    have hhtP : T.mainH n (i + 1) 0 ω (T.dateQ n (i + 1) 0 ω) ≤ T.mainH n (i + 1) 0 ω (T.dateP n (i + 1) 0 ω) := hrc.heightQP
     have hDinv : (T.D_band n ω)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hD1
     have hhtP_nn : 0 ≤ T.mainH n (i + 1) 0 ω (T.dateP n (i + 1) 0 ω) := by
       have := neg_abs_le (T.mainH n (i + 1) 0 ω (T.dateQ n (i + 1) 0 ω) - T.b_edge n ω); linarith
     refine ⟨?_, by linarith,
-      hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
-      hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
-      hL.2.2.2.2.2.1, hrc.2.2.2.2.2.1,
-      hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
-      fun t => (hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 t).1,
+      hrc.outerP_height,
+      hrc.outerQ_height,
+      hL.axisP_unit, hrc.detP,
+      hrc.outerP_min,
+      fun t => (hrc.step_bounds t).1,
       fun t ht1 ht2 s hs1 hs2 =>
-        (hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 t
+        (hrc.outerP_shape t
           (by omega) (by omega)).2 s hs1 hs2,
-      hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
-      hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
-      hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1⟩
+      hrc.outer_ends,
+      hrc.outerP_disks,
+      hrc.outerQ_disks⟩
     rcases Bool.eq_false_or_eq_true T.pOnLeft with hpl | hpl <;>
       simp only [hpl, Bool.false_eq_true, ↓reduceIte] at hord ⊢ <;> omega
   exact mkAnchorExteriorArmSeq hR23 hDp_pos (fun n => hks_pos (T.sub n))
@@ -375,7 +375,7 @@ theorem colAnchorExteriorArmSeq {d_plus d_minus h_mult b : ℝ → ℝ} {C D_plu
       IsConsistentSectionOrbit F (ks (T.sub n)) (T.mainOrb n 0 (j + 1) ω)
         (T.mainH n 0 (j + 1) ω) (T.mainVec n 0 (j + 1) ω) := by
     filter_upwards [eventually_ge_atTop n₀] with n hn
-    exact ((hlaw n hn).2.2.2.2.2.2.2.2.2 0 (Nat.zero_le _) (j + 1) hj).1
+    exact ((hlaw n hn).cell 0 (Nat.zero_le _) (j + 1) hj).consistent
   have hord_ev : ∀ᶠ n in atTop,
       (if !T.pOnLeft then T.extQ_x n 0 (j + 1) ω < T.dateQ n 0 (j + 1) ω ∧ T.dateQ n 0 (j + 1) ω < T.extP_x n 0 (j + 1) ω
         else T.extP_x n 0 (j + 1) ω < T.dateQ n 0 (j + 1) ω ∧ T.dateQ n 0 (j + 1) ω < T.extQ_x n 0 (j + 1) ω) ∧
@@ -401,29 +401,29 @@ theorem colAnchorExteriorArmSeq {d_plus d_minus h_mult b : ℝ → ℝ} {C D_plu
       HasScaleTransferDisks F (ks (T.sub n)) (T.mainOrb n 0 (j + 1) ω) (T.extP_x n 0 (j + 1) ω) ((M_idx + 1 : ℕ) : ℝ) C_B := by
     filter_upwards [eventually_ge_atTop n₀] with n hn
     have hL := hlaw n hn
-    have hrc := hL.2.2.2.2.2.2.2.2.2 0 (Nat.zero_le _) (j + 1) hj
-    have hord := hrc.2.2.1
-    have hD1 : 1 ≤ T.D_band n ω := hL.2.1
-    have hDb : T.D_band n ω ≤ T.b_edge n ω := hL.2.2.1
-    have hhtQ : |T.mainH n 0 (j + 1) ω (T.dateQ n 0 (j + 1) ω) - T.b_edge n ω| ≤ (T.D_band n ω)⁻¹ := hrc.2.2.2.1
+    have hrc := hL.cell 0 (Nat.zero_le _) (j + 1) hj
+    have hord := hrc.order
+    have hD1 : 1 ≤ T.D_band n ω := hL.band_lower
+    have hDb : T.D_band n ω ≤ T.b_edge n ω := hL.band_upper
+    have hhtQ : |T.mainH n 0 (j + 1) ω (T.dateQ n 0 (j + 1) ω) - T.b_edge n ω| ≤ (T.D_band n ω)⁻¹ := hrc.heightQ
     have hDinv : (T.D_band n ω)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hD1
     have hhtQ_nn : 0 ≤ T.mainH n 0 (j + 1) ω (T.dateQ n 0 (j + 1) ω) := by
       have := neg_abs_le (T.mainH n 0 (j + 1) ω (T.dateQ n 0 (j + 1) ω) - T.b_edge n ω); linarith
     refine ⟨?_, by linarith,
-      hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
-      hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
-      hL.2.2.2.2.2.2.1, hrc.2.2.2.2.2.2.1,
-      hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
-      fun t => by rw [min_comm ((t - T.extQ_x n 0 (j + 1) ω).natAbs : ℝ)]; exact (hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 t).1,
+      hrc.outerQ_height,
+      hrc.outerP_height,
+      hL.axisQ_unit, hrc.detQ,
+      hrc.outerQ_min,
+      fun t => by rw [min_comm ((t - T.extQ_x n 0 (j + 1) ω).natAbs : ℝ)]; exact (hrc.step_bounds t).1,
       fun t ht1 ht2 s hs1 hs2 =>
-        (hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 t
+        (hrc.outerQ_shape t
           (by omega) (by omega)).2 s hs1 hs2,
       fun t ht1 ht2 => by
         rw [min_comm ((t - T.extQ_x n 0 (j + 1) ω).natAbs : ℝ)]
-        exact hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 t
+        exact hrc.outer_ends t
           (by omega) (by omega),
-      hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
-      hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1⟩
+      hrc.outerQ_disks,
+      hrc.outerP_disks⟩
     rcases Bool.eq_false_or_eq_true T.pOnLeft with hpl | hpl <;>
       simp only [hpl, Bool.not_true, Bool.not_false, Bool.false_eq_true, ↓reduceIte] at hord ⊢ <;> omega
   exact mkAnchorExteriorArmSeq hR23 hDp_pos (fun n => hks_pos (T.sub n))

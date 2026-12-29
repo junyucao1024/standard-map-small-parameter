@@ -241,7 +241,7 @@ private lemma column_sample_domains (hω : GoodTwoPeakOmega T D_exc M_idx ω)
     ⟨sub_lt_self _ hδ, lt_add_of_pos_right _ hδ⟩).1
   refine ⟨ha, ?_, ?_⟩
   · rw [mem_ball_zero_iff, Complex.norm_real, Real.norm_eq_abs]
-    exact hs.trans_le (by linarith only [hmain.1])
+    exact hs.trans_le (by linarith only [hmain.radius])
   · rw [mem_ball_zero_iff, Complex.norm_real, Real.norm_eq_abs]
     exact hs.trans hc
 

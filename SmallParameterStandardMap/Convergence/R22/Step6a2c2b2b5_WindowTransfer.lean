@@ -196,7 +196,7 @@ lemma L_transfer_ev : ∀ᶠ n in atTop, ∀ s : ℝ, |s| < 4 →
         (anc.u_ext n) 0 (a-o).natAbs s := by
     unfold o a shortDate
     rw [anc.hEA_ks,anc.hEA_orb,anc.hEA_o]
-    have h := (ha.2.2.2.2.2.2.2.2.2.2.2.1 _ hbox).2.2
+    have h := (ha.chain _ hbox).2.2
     cases isP <;> exact h
   refine L_ao_eq_D_mul_inv (inwardFwd := f) hord hL
     (hD.restrict (le_min ho.1 ha'.1) (max_le ho.2 ha'.2)).1 ?_
@@ -259,8 +259,8 @@ lemma main_step_bound (hω : GoodTwoPeakOmega T D_exc M_idx ω)
   obtain ⟨_,N,hB,_,hlaw⟩ := hω.array_laws.choose_spec
   have hp : 0 < hω.array_laws.choose := by linarith
   filter_upwards [eventually_ge_atTop N] with n hn i
-  have hz := (hlaw n hn).2.2.2.2.2.2.2.2.2 r hr c hc
-  have h := (hz.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 i).1
+  have hz := (hlaw n hn).cell r hr c hc
+  have h := (hz.step_bounds i).1
   constructor
   · exact h.trans (mul_le_mul_of_nonneg_left
       (Real.rpow_le_rpow (by positivity) (add_le_add_right (min_le_left _ _) _) hp.le) hp.le)

@@ -177,10 +177,20 @@ theorem eventually_sparse_tiny_det (hω : GoodTwoPeakOmega T D_exc M_idx ω)
     ht.eventually (eventually_ge_atTop (200*H))] with n hn hs hout hlarge
   rw [hBdef] at hs
   intro M₀ C₁ R l ζ k x o τ orb hm hz
-  rcases (hlaw n hn).2.2.2.2.2.2.2.2.2 r hr c hc with
-    ⟨ho,_,_,_,_,_,_,_,_,_, _,_,_,_,_,_,_,_,_,_, _,_,_,_,_,_,_,_,_,_,
-     _,_,_,_,_,_,_,_,_,_, _,_,_,_,_,_,htiny,_⟩
-  obtain ⟨ho',hlo,hhi,_,_,_,_,hdP,hdQ,heP,heQ,_,hsb,_,_,_,_,_,_,_,_,hp,hq⟩ := htiny l
+  have hcell := (hlaw n hn).cell r hr c hc
+  have ho := hcell.consistent
+  have htiny := hcell.tiny
+  have hsmall := htiny l
+  have ho' := hsmall.consistent
+  have hlo := hsmall.param_lower
+  have hhi := hsmall.param_upper
+  have hdP := hsmall.outerP_index
+  have hdQ := hsmall.outerQ_index
+  have heP := hsmall.outerP_height
+  have heQ := hsmall.outerQ_height
+  have hsb := hsmall.step_bound
+  have hp := hsmall.mainRecordP
+  have hq := hsmall.mainRecordQ
   have hrec : IsOutwardRecordAt F k orb (T.tinyVecP n r c l ω o) o (mainOutward T isP)
       (T.b_edge n ω - x) B := by cases isP <;> [exact hq; exact hp]
   have hnB : 0 ≤ B := zero_le_one.trans hB
@@ -233,9 +243,9 @@ theorem eventually_sparseQMotion (hω : GoodTwoPeakOmega T D_exc M_idx ω)
       norm2C (Φ o (Z t)) ≤ Real.exp (0.01*ell)*‖t‖ ∧ norm2C (Φ o (Z t)) ≤ 1 :=
     sparseQ_displacement S (zero_le_one.trans hell) hK' (mem_ball_zero_iff.mp ht) (hZ.bound t (hsub ht))
   have ho : o ∈ Set.Icc (min 0 o) (max 0 o) := ⟨min_le_right _ _,le_max_right _ _⟩
-  rcases (hlaw n hn).2.2.2.2.2.2.2.2.2 r hr c hc with
-    ⟨hcons,_,_,_,_,_,_,_,_,_, _,_,_,_,_,_,_,_,_,_, _,_,_,_,_,_,_,_,_,_,
-     _,_,_,_,_,_,_,_,_,_, _,_,_,_,_,_,hcomp,_⟩
+  have hcell := (hlaw n hn).cell r hr c hc
+  have hcons := hcell.consistent
+  have hcomp := hcell.tiny
   have hext (l : Fin 216) :
       let τ := T.tinyParam n r c l ω
       let orb := T.tinyOrbP n r c l ω
@@ -249,19 +259,19 @@ theorem eventually_sparseQMotion (hω : GoodTwoPeakOmega T D_exc M_idx ω)
     have hτ : (τ : ℂ) ∈ U := by
       rw [show U = ball (0:ℂ) (Real.exp (-1.01*ell)) by rfl,mem_ball_zero_iff,
         Complex.norm_real,Real.norm_eq_abs]
-      refine (hcomp l).2.2.1.trans_lt (Real.exp_lt_exp.mpr ?_)
+      refine (hcomp l).param_upper.trans_lt (Real.exp_lt_exp.mpr ?_)
       change -1.6*ell < -1.01*ell
       linarith only [hell]
     obtain ⟨hr,hm⟩ := hZ.tiny l
     have ht := hpos _ hτ
-    obtain ⟨hreal,hlift,hfd⟩ := S.match_real rules hcons (hcomp l).1 ht.1 (hZ.real _ hr) hm
+    obtain ⟨hreal,hlift,hfd⟩ := S.match_real rules hcons (hcomp l).consistent ht.1 (hZ.real _ hr) hm
     let ζ := rePair (Φ o (Z τ))
     have hζ : Φ o (Z τ) = ofReal2 ζ := hreal.coe.symm
     refine ⟨ζ,hζ,by rw [← hζ]; exact hlift,?_,hfd,?_⟩
     · rw [← norm2C_ofReal2,← hζ]
       simpa only [Complex.norm_real,Real.norm_eq_abs] using ht.2.1
     · have hdet : ∀ i, ((F.sec k).returnDeriv (orb i)).det = 1 :=
-        fun i => ((hcomp l).1.2 i).2.2.2.1
+        fun i => ((hcomp l).consistent.2 i).2.2.2.1
       dsimp only [sparseLQ]
       rw [hζ,mainLineC_ofReal,qAdj_mat hfd,adj2_eq_inv_of_det_one (transferMat_det hdet _ _),
         transferMat_inv hdet,matAppComplex_ofReal2]

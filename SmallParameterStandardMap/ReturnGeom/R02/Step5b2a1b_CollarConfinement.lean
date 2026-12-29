@@ -632,16 +632,23 @@ theorem collar_trapped_region_pointwise {pack : SaddleChartsPack} {ρ₂_s : ℝ
       have h1' := congrArg Prod.fst ih; dsimp only at h1'
       have h2' := congrArg Prod.snd ih; dsimp only at h2'
       exact Prod.ext (by linear_combination h1') h2'
-  have hinv_left : ∀ p ∈ Ω_trap,
-      (W p.1 ((p.2.1 : ℂ), (p.2.2 : ℂ))).2.re ≠ 0 → R_inv (R_c p) = p := fun p hp _ => by
-    have hp_hw : |Splitting.R01.hSaddle K * p.2.2| < 2 * C := by linarith [(hΩ_hw p hp).2]
-    have hw'_bd := (hR_Ω p hp).1
+  -- The delay leaves the height unchanged. This identity lets us
+  -- use the same inverse argument at p and at its reversed image.
+  have hR_height (p : Bool × ℝ × ℝ) (hp : |h * p.2.2| < 2 * C) :
+      (R_c p).2.2 = (W p.1 ((p.2.1 : ℂ), (p.2.2 : ℂ))).2.re := by
+    dsimp only [R_c, coordReturn]
+    rw [coordKick_of_lt hp]
+    rfl
+  have hinv_left (p : Bool × ℝ × ℝ) (hx : p.2.1 ∈ Ico (0 : ℝ) 1)
+      (hp : |h * p.2.2| < 2 * C) (hr : |h * (R_c p).2.2| < 2 * C) :
+      R_inv (R_c p) = p := by
+    rw [hR_height p hp] at hr
     dsimp only [R_inv, R_c, coordReturnInv, coordReturn]
-    rw [coordDelayInv_left _ _ _ _ _ _ (by rw [coordKick_of_lt hp_hw]; exact ⟨Int.fract_nonneg _, Int.fract_lt_one _⟩)]
-    have hre := (d.hW p.1).2.1 p.2.1 p.2.2 hp_hw.le
-    exact coordKickInv_left hp.1 hp_hw (by linarith) ⟨hre.1, hre.2.1⟩ (hWinv_per_int p.1)
+    rw [coordDelayInv_left _ _ _ _ _ _ (by rw [coordKick_of_lt hp]; exact ⟨Int.fract_nonneg _, Int.fract_lt_one _⟩)]
+    have hre := (d.hW p.1).2.1 p.2.1 p.2.2 hp.le
+    exact coordKickInv_left hx hp hr ⟨hre.1, hre.2.1⟩ (hWinv_per_int p.1)
       ((d.hW p.1).1 ((p.2.1 : ℂ), (p.2.2 : ℂ)) (by simp)
-        (by rw [← Complex.ofReal_mul, Complex.norm_real, Real.norm_eq_abs]; exact hp_hw.le)).2
+        (by rw [← Complex.ofReal_mul, Complex.norm_real, Real.norm_eq_abs]; exact hp.le)).2
   have hinv_right : ∀ q ∈ Ω_trap, q.2.2 ≠ 0 → R_c (R_inv q) = q := fun q hq hq_ne => by
     have hq_hw := (hΩ_hw q hq).2
     have hRinv := hRinv_Ω q hq hq_ne
@@ -673,28 +680,21 @@ theorem collar_trapped_region_pointwise {pack : SaddleChartsPack} {ρ₂_s : ℝ
     have hre := (d.hW p.1).2.1 p.2.1 p.2.2 hp_hw2.le
     have hrev_R : R_c (J_c (R_c p)) = J_c p :=
       coordReturn_coordRev hp_hw2 (by linarith [hR.1]) ⟨hre.1, hre.2.1⟩ ((d.hW p.1).2.2.2.2 p.2.1 p.2.2 hp_hw.le)
-    have hJR_w : (J_c (R_c p)).2.2 = (W p.1 ((p.2.1 : ℂ), (p.2.2 : ℂ))).2.re := by
-      dsimp only [J_c, R_c, coordRev, coordReturn]; rw [coordKick_of_lt hp_hw2]; rfl
-    have hhw_jr : |Splitting.R01.hSaddle K * (J_c (R_c p)).2.2| < 2 * C := by rw [hJR_w]; linarith [hR.1]
-    have hW_Jr : (W (J_c (R_c p)).1 (((J_c (R_c p)).2.1 : ℂ), ((J_c (R_c p)).2.2 : ℂ))).2.re = p.2.2 := by
-      have hstep : (coordDelay pack ρ₂_s loc K b_k C (coordKick pack ρ₂_s loc K b_k C (J_c (R_c p)))).2.2 = (J_c p).2.2 :=
-        congrArg (fun r : Bool × ℝ × ℝ => r.2.2) hrev_R
-      rw [coordKick_of_lt hhw_jr] at hstep; exact hstep
+    have hRp_hw : |h * (R_c p).2.2| < 2 * C := by
+      rw [hR_height p hp_hw2]
+      linarith only [hR.1, hC0]
+    have hJ_x (q : Bool × ℝ × ℝ) : (J_c q).2.1 ∈ Ico (0 : ℝ) 1 :=
+      ⟨Int.fract_nonneg _, Int.fract_lt_one _⟩
+    have hJ_w (q : Bool × ℝ × ℝ) : (J_c q).2.2 = q.2.2 := rfl
     have hJR_eq : J_c (R_c p) = R_inv (J_c p) := by
-      have hre_jr := (d.hW (J_c (R_c p)).1).2.1 (J_c (R_c p)).2.1 (J_c (R_c p)).2.2 hhw_jr.le
-      have hleft_jr : R_inv (R_c (J_c (R_c p))) = J_c (R_c p) := by
-        change coordKickInv W_inv K C (coordDelayInv pack ρ₂_s loc K b_k C
-          (coordDelay pack ρ₂_s loc K b_k C (coordKick pack ρ₂_s loc K b_k C (J_c (R_c p))))) = J_c (R_c p)
-        rw [coordDelayInv_left _ _ _ _ _ _ (by rw [coordKick_of_lt hhw_jr]; exact ⟨Int.fract_nonneg _, Int.fract_lt_one _⟩)]
-        exact coordKickInv_left ⟨Int.fract_nonneg _, Int.fract_lt_one _⟩ hhw_jr (by rw [hW_Jr]; exact hp_hw2)
-          ⟨hre_jr.1, hre_jr.2.1⟩ (hWinv_per_int _) ((d.hW _).1 _ (by simp)
-            (by rw [← Complex.ofReal_mul, Complex.norm_real, Real.norm_eq_abs]; exact hhw_jr.le)).2
-      rw [← hrev_R, hleft_jr]
+      have hleft := hinv_left (J_c (R_c p)) (hJ_x _) (by rw [hJ_w]; exact hRp_hw)
+        (by rw [hrev_R, hJ_w]; exact hp_hw2)
+      exact hleft.symm.trans (congrArg R_inv hrev_R)
     have hRp_mem : R_c p ∈ A_coord := by
-      refine ⟨hR.2 hw'_ne, ?_, ?_⟩
-      · dsimp only [R_c, coordReturn]; rw [coordKick_of_lt hp_hw2]; exact hw'_ne
-      · rw [hJR_eq]; exact (hRinv_Ω (J_c p) hp.2.2 hp.2.1).1
-    exact ⟨hRp_mem, hinv_left p hp.1 hw'_ne, hJR_eq, hrev_R⟩
+      refine ⟨hR.2 hw'_ne, (hR_height p hp_hw2).trans_ne hw'_ne, ?_⟩
+      rw [hJR_eq]
+      exact (hRinv_Ω (J_c p) hp.2.2 (by rw [hJ_w]; exact hp.2.1)).1
+    exact ⟨hRp_mem, hinv_left p hp.1.1 hp_hw2 hRp_hw, hJR_eq, hrev_R⟩
   · have hRinv := hRinv_Ω q hq.1 hq.2.1
     refine ⟨hRinv.2, fun hwb_ne => ?_⟩
     have hRc_Rinv : R_c (R_inv q) = q := hinv_right q hq.1 hq.2.1

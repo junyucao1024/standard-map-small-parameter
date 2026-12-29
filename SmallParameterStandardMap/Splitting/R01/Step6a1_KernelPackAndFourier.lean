@@ -3,8 +3,7 @@ module
 public import SmallParameterStandardMap.Splitting.VolterraConstruct
 public import SmallParameterStandardMap.Splitting.R01.Step5b_UhpGreen
 public import SmallParameterStandardMap.Splitting.R01.Step5d1a_ModeKernels
-public import Mathlib.RingTheory.Etale.Weakly
-public import Mathlib.RingTheory.Flat.TorsionFree
+public import Mathlib.Algebra.Module.Torsion.Field
 
 @[expose] public section
 

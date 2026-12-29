@@ -1490,6 +1490,12 @@ private lemma cMat_dShift_zero_sum_one (l : Fin 3) :
   push_cast at hcast
   simpa [apply_ite (Rat.cast : ℚ → ℝ)] using hcast
 
+private lemma invM_zero (pos : Bool) (j : Fin 3) : invM pos j 0 = 1 := by
+  unfold invM
+  split
+  · exact ite_eq_left rfl
+  · norm_num
+
 /-- Monotone polynomial bounds for `V` and `P` on `[0, y_max]`:
 `eps * (solV S l y - barV_eval pos l y) ≤ 0` and `eps * (solP pos S l y - barP_eval pos l y) ≤ 0`. -/
 lemma solVP_comparison {eps D : ℝ} (pos : Bool) (heps : eps = (eps_q pos : ℝ))
@@ -1643,8 +1649,7 @@ lemma solVP_comparison {eps D : ℝ} (pos : Bool) (heps : eps = (eps_q pos : ℝ
         intro j
         refine ⟨((hm_cont j).mono hsub_max) 0 ⟨le_rfl, yMax_r03_bounds.1.le⟩, ?_⟩
         dsimp [mReal]
-        rw [mul_zero]
-        fin_cases j <;> (unfold invM; dsimp; norm_num)
+        rw [mul_zero, invM_zero, inv_one]
       have hv0 : ∀ k : Fin 3,
           ContinuousWithinAt (solV S k) (Icc 0 yMax_r03) 0 ∧ solV S k 0 = 1 := fun k =>
         ⟨(continuousOn_solV pos heps S k) 0 ⟨le_rfl, yMax_r03_bounds.1.le⟩, by simp [solV]⟩
@@ -2997,9 +3002,7 @@ lemma solZ_comparison {eps D : ℝ} (pos : Bool) (heps : eps = (eps_q pos : ℝ)
         have hx0 : barX_eval pos j 0 = 1 := by
           unfold barX_eval barX_q; simp [Finset.sum_range_succ]
         have hp0 : solP pos S j 0 = 1 := by
-          have : ∀ m : Fin 3, solP pos S m 0 = 1 := fun m => by
-            unfold solP solV; rw [mul_zero]; fin_cases m <;> (unfold invM; dsimp; norm_num)
-          exact this j
+          simp [solP, solV, invM_zero]
         change bVec_r03 j * (r_r03 * 0) ^ ((beta_q j : ℝ) - 1) * barX_eval pos j 0 =
           bVec_r03 j * (r_r03 * 0) ^ ((beta_q j : ℝ) - 1) * solP pos S j 0
         rw [hx0, hp0]
@@ -4209,8 +4212,8 @@ theorem volterraSolution_unique {eps D₁ D₂ : ℝ} (pos : Bool) (heps : eps =
     have hm0 : ∀ j : Fin 3, ContinuousWithinAt (mReal j) (Icc 0 yMax_r03) 0 ∧ mReal j 0 = 1 := by
       intro j
       refine ⟨((hm_cont j).mono hsub_max) 0 ⟨le_rfl, yMax_r03_bounds.1.le⟩, ?_⟩
-      dsimp [mReal]; rw [mul_zero]
-      fin_cases j <;> (unfold invM; dsimp; norm_num)
+      dsimp only [mReal]
+      rw [mul_zero, invM_zero, inv_one]
     have hv10 : ∀ j : Fin 3,
         ContinuousWithinAt (solV S₁ j) (Icc 0 yMax_r03) 0 ∧ solV S₁ j 0 = 1 := fun j =>
       ⟨(continuousOn_solV pos heps S₁ j) 0 ⟨le_rfl, yMax_r03_bounds.1.le⟩, by simp [solV]⟩

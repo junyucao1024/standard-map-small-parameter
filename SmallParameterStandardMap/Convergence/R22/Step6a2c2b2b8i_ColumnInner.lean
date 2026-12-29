@@ -167,14 +167,14 @@ theorem column_inner (hω : GoodTwoPeakOmega T D_exc M_idx ω) (hi : idx < M_idx
   have hJ : J ∈ I := d.date_mem
   have hs' : (s:ℂ) ∈ ball 0 (exp (deg.c_disk * T.x_off n ω)) := by
     rw [mem_ball_zero_iff,Complex.norm_real,Real.norm_eq_abs]
-    linarith only [hs,hmain.1]
+    linarith only [hs,hmain.radius]
   have hp : p ∈ ball 0 d.r := d.mem hs'
   have hq' : ‖(ofReal2 q).1‖^2 + ‖(ofReal2 q).2‖^2 < exp (-24*D)^2 := by
     rw [← norm2C_sq,norm2C_ofReal2]
     exact pow_lt_pow_left₀ hq (show 0 ≤ norm2 q from sqrt_nonneg _) (by decide : 2 ≠ 0)
-  have hl := (hlaw n hn).2.2.2.2.2.2.2.2.2
-  have horb₀ := (hl 0 (Nat.zero_le _) c hi).1
-  have horb := (hl m hm c hi).1
+  have hl := (hlaw n hn).cell
+  have horb₀ := (hl 0 (Nat.zero_le _) c hi).consistent
+  have horb := (hl m hm c hi).consistent
   obtain ⟨_,hg,hgD,_,_,_,_,h,hsmall,hstep⟩ := d.data
   obtain ⟨h',hsmall',hfd⟩ := inner_actual_disk R (fun i => (horb.2 i).1) W hg hgD hrad ha hJ
   have he := inner_peak_match h h' R hJ (fun j => ⟨(horb₀.2 j).1,(horb₀.2 j).2.2.1⟩)

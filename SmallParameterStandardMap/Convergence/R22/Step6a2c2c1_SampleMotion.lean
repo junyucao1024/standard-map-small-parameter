@@ -138,23 +138,21 @@ lemma jetEntry_bounds (hω : GoodTwoPeakOmega T D_exc M_idx ω)
   obtain ⟨hr,hc⟩ := jet_indices hidx hmM em
   obtain ⟨_,n₀,_,_,hlaw⟩ := hω.array_laws.choose_spec
   filter_upwards [eventually_ge_atTop n₀] with n hn
-  have hrc := (hlaw n hn).2.2.2.2.2.2.2.2.2 (jetRow em) hr (jetCol em) hc
-  refine ⟨hrc.1, (hrc.1.2 _).2.2.2.2.1, ?_, ?_⟩
-  · have hh := hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
-    cases isP
-    · exact hh.2.1
-    · exact hh.1
-  · have hh := hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
-    refine le_trans ?_ (Int.ofNat_le.mpr hK)
+  have hrc := (hlaw n hn).cell (jetRow em) hr (jetCol em) hc
+  refine ⟨hrc.consistent, (hrc.consistent.2 _).2.2.2.2.1, ?_, ?_⟩
+  · cases isP
+    · exact hrc.outerQ_height
+    · exact hrc.outerP_height
+  · refine le_trans ?_ (Int.ofNat_le.mpr hK)
     dsimp only [jetShift]
     split
     · cases isP
-      · exact hh.2.1
-      · exact hh.1
+      · exact hrc.outerQ_index
+      · exact hrc.outerP_index
     · rw [abs_sub_comm]
       cases isP
-      · exact hh.2.1
-      · exact hh.1
+      · exact hrc.outerQ_index
+      · exact hrc.outerP_index
 
 /-- Restriction of a complex vector-valued velocity to the real parameter. -/
 lemma hasDerivAt_jetRePair {f : ℂ → ℂ × ℂ} {s : ℝ} (hf : DifferentiableAt ℂ f (s : ℂ)) :

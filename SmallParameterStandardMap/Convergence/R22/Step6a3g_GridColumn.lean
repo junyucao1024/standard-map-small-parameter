@@ -91,11 +91,11 @@ lemma frame_identity {D_exc : Set ℝ} {M_idx : ℕ} {ω : T.Ω}
       valleySigma T ω n • matApp (valleyU T ω n)⁻¹ (valleyE0 T ω n) = (1,-1) := by
   obtain ⟨_,_,n₀,_,_,hlaw⟩ := hω.array_laws
   filter_upwards [eventually_ge_atTop n₀] with n hn
-  have h := (hlaw n hn).2.2.2.2.2.2.2.2.2 0 (Nat.zero_le _) 0 (Nat.zero_le _)
-  refine ⟨(h.1.2 0).2.2.2.2.1,valleyU_inv_e0 T ?_ ?_ ?_⟩
-  · exact det_at_valley h.1 h.2.2.2.2.2.1
-  · exact det_at_valley h.1 h.2.2.2.2.2.2.1
-  · exact h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have h := (hlaw n hn).cell 0 (Nat.zero_le _) 0 (Nat.zero_le _)
+  refine ⟨(h.consistent.2 0).2.2.2.2.1,valleyU_inv_e0 T ?_ ?_ ?_⟩
+  · exact det_at_valley h.consistent h.detP
+  · exact det_at_valley h.consistent h.detQ
+  · exact h.transverse
 
 section Degrees
 
@@ -405,7 +405,8 @@ theorem build_grid_column
           2 * Real.exp (-(7/2000:ℝ)*x)) := by
     filter_upwards [Q.hmain_ev,jet.hmain,jet.hframe,hframe,hs,frame_identity hω,hr,
       hx.eventually (eventually_ge_atTop 1000)] with n hQ hj hf hv hs' he hr' hx'
-    obtain ⟨_,_,_,_,_,_,_,_,_,_,_,_,hn,_,hsamp⟩ := hQ
+    have hn := hQ.transfer
+    have hsamp := hQ.sample
     have h := on_disk deg hx' hv.2.1 hs' hv.2.2.2.2.1 he.1 he.2 hf.2.2.2.1
       (fun t ht => (hf.2.2.2.2.2.1 t ht).2.2.2.1)
       (fun t ht => (hn t ht).2.2.2.2.2.1) hj.1 hj.2.1 hj.2.2

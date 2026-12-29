@@ -92,21 +92,24 @@ private lemma exceptional_norm_before_r1 {d_plus d_minus h_mult b : ℝ → ℝ}
     rcases hdirQ with hQ | hQ
     · rw [hQ]; simpa only [↓reduceIte] using hpk.2.2.1.2.2.1
     · rw [hQ]; simpa only [show (1 : ℤ) ≠ -1 by decide, ↓reduceIte] using hpk.2.2.2.1.2.2.1
+  have hl_le_lag : l ≤ pairLag (SL.H p.1) p.2 := by rw [hlag_p]; exact Nat.le_add_right ..
   have hiP_le_lag : iP ≤ pairLag (SL.H p.1) p.2 := by
-    rw [hiP_eq, hlag_p]; split_ifs
-    · have := hpk.2.2.1.2.1; omega
-    · have := hpk.2.2.2.1.2.1; rw [hsp.2.2.1] at this; omega
+    rw [hiP_eq]; split
+    · exact (Nat.sub_le ..).trans hl_le_lag
+    · exact hpk.2.2.2.1.2.1.le
   have hiQ_le_lag : iQ ≤ pairLag (SL.H p.1) p.2 := by
-    dsimp only [iQ]; rw [hlag_p]; split_ifs
-    · have := hpk.2.2.1.2.1; omega
-    · have := hpk.2.2.2.1.2.1; rw [hsp.2.2.1] at this; omega
-  have hl_le_lag : l ≤ pairLag (SL.H p.1) p.2 := by rw [hlag_p]; omega
+    dsimp only [iQ]; split
+    · exact (Nat.sub_le ..).trans hl_le_lag
+    · exact hpk.2.2.2.1.2.1.le
   have hr0_in' : inSeg iP l r0 := hr0_in
   have hr0_le_lag : r0 ≤ pairLag (SL.H p.1) p.2 := hr0_in'.2.trans (max_le hiP_le_lag hl_le_lag)
   have hr1_le_lag : r1 ≤ pairLag (SL.H p.1) p.2 := by
-    rw [hlag_p]; rcases hdirQ with hQ | hQ
-    · dsimp only [r1]; rw [hQ]; simp; omega
-    · dsimp only [r1]; rw [hQ]; simp [show (1 : ℤ) ≠ -1 by decide]; have := hdQ_bounds.2; rw [hQ] at this; omega
+    dsimp only [r1]; split
+    · exact (Nat.sub_le ..).trans hl_le_lag
+    · have hQ := hdirQ.resolve_left (by assumption)
+      have hd := hdQ_bounds.2
+      rw [hQ] at hd
+      rw [hlag_p]; exact Nat.add_le_add_left hd _
   have hk_le_lag : k ≤ pairLag (SL.H p.1) p.2 := hk_seg.2.trans (max_le hr0_le_lag hr1_le_lag)
   have hηb_pos : 0 < η * b₀ := mul_pos hη_pos (by linarith only [hb20])
   have hηb_lt : η * b₀ < b₀ / 20 := by have h := mul_lt_mul_of_pos_right hη_hi (by linarith only [hb20] : 0 < b₀); linarith only [h]
@@ -175,17 +178,9 @@ private lemma exceptional_norm_before_r1 {d_plus d_minus h_mult b : ℝ → ℝ}
       transferMat_mul_of_det_one hdet_q _ z_r0 z_k]
   have hek_n : norm2 (q.1.2.1 z_k) = 1 := (hcons_q.2 z_k).2.2.2.2.1
   have hk_split : inSeg r0 l k ∨ (inSeg l r1 k ∧ k ≠ l) := by
-    have hl_between : inSeg r0 r1 l := by
-      rcases hdirQ with hQ | hQ
-      · have hP1 : valleyPDir (SL.H q.1) q.1.2.2 = 1 := by rw [hdirP, hQ]; norm_num
-        have hiP_gt : l < iP := by rw [hiP_eq, hP1]; simp [show (1 : ℤ) ≠ -1 by decide]; exact hpk.2.2.2.1.1
-        have hr1_lt : r1 < l := by dsimp only [r1]; rw [hQ]; simp; omega
-        dsimp only [inSeg] at hr0_in' ⊢; omega
-      · have hPm1 : valleyPDir (SL.H q.1) q.1.2.2 = -1 := by rw [hdirP, hQ]
-        have hiP_lt : iP < l := by rw [hiP_eq, hPm1]; simp; exact hpk.2.2.1.2.1
-        have hr1_gt : l < r1 := by dsimp only [r1]; rw [hQ]; simp [show (1 : ℤ) ≠ -1 by decide]; omega
-        dsimp only [inSeg] at hr0_in' ⊢; omega
-    dsimp only [inSeg] at hk_seg hl_between ⊢; omega
+    by_cases hkl : k = l
+    · exact Or.inl (hkl.symm ▸ (show inSeg r0 l l from ⟨min_le_right .., le_max_right ..⟩))
+    exact (hk_seg.split_at l).imp_right fun h => ⟨h, hkl⟩
   have hcols_bd : norm2 (matApp (T_k * F0) (1, 0)) ≤ Real.exp (b₀ - SL.H q.1 z_r0) ∧
       norm2 (matApp (T_k * F0) (0, 1)) ≤
         (1 + Real.sqrt 2 * C_T * 2 ^ C_T) * (2 + b₀) ^ C_T * Real.exp (SL.H q.1 z_r0 + (1 - η) * b₀) := by
@@ -309,14 +304,19 @@ theorem exceptional_block_norm_of_small_angle {d_plus d_minus h_mult b : ℝ →
           have hiP_gt : l < pairPeakIdx (SL.H p.1) p.1.2.2 p.2 := by
             rw [hpk.2.2.2.2.1, hP1]; simp [show (1 : ℤ) ≠ -1 by decide]; exact hpk.2.2.2.1.1
           have hr1_val : r1 = l - dQ := by dsimp only [r1]; rw [hQ]; simp
-          have := hdQl hQ
-          dsimp only [inSeg, k_prev] at hr0_in' ⊢; rw [hQ]; simp only [↓reduceIte]; rw [hr1_val]; omega
+          have hr1_lt : r1 < l := by rw [hr1_val]; have := hdQl hQ; omega
+          have hr1_r0 := hr1_lt.trans_le (hr0_in'.desc hiP_gt.le).1
+          dsimp only [k_prev]; rw [ite_eq_left hQ]
+          exact ⟨inSeg.of_desc (Nat.le_succ _) hr1_r0, Nat.succ_ne_self _⟩
         · have hPm1 : valleyPDir (SL.H q.1) q.1.2.2 = -1 := by rw [hdirP, hQ]
           have hiP_lt : pairPeakIdx (SL.H p.1) p.1.2.2 p.2 < l := by
             rw [hpk.2.2.2.2.1, hPm1]; simp; exact hpk.2.2.1.2.1
           have hr1_val : r1 = l + dQ := by dsimp only [r1]; rw [hQ]; simp [show (1 : ℤ) ≠ -1 by decide]
-          dsimp only [inSeg, k_prev] at hr0_in' ⊢; rw [hQ]; simp only [show (1 : ℤ) ≠ -1 by decide, ↓reduceIte]
-          rw [hr1_val]; omega
+          have hr1_gt : l < r1 := by rw [hr1_val]; omega
+          have hr0_r1 := (hr0_in'.asc hiP_lt.le).2.trans_lt hr1_gt
+          dsimp only [k_prev]; rw [ite_eq_right (by rw [hQ]; decide)]
+          exact ⟨inSeg.of_asc (Nat.le_pred_of_lt hr0_r1) (Nat.sub_le ..),
+            (Nat.sub_lt (Nat.zero_lt_of_lt hr0_r1) zero_lt_one).ne⟩
       have hprev_bd := exceptional_norm_before_r1 SL hCB hD hη_pos hη_hi hq hrinj hfin hno hN1 hgood
         h7a hσ hx_hi hb20 hr0_in hr0_min hr0_h hk_prev_seg.1 hk_prev_seg.2
       have hstep_bd := step_norm_at_r1 SL hCB hD hq hrinj hfin hno hN1 hgood hq2_lt_b hb20

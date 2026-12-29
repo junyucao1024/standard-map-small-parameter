@@ -1,7 +1,6 @@
 module
 
 public import SmallParameterStandardMap.Rigidity.R08.Step3a1_HolomorphicBranches
-public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 public import Mathlib.RingTheory.SimpleRing.Principal
 
 @[expose] public section

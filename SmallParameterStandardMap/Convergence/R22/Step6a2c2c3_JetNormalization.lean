@@ -205,7 +205,8 @@ lemma jetShear_regular (anc : AnchorArcData T deg M_idx ω idx isP) :
       DifferentiableAt ℂ (taylorRemZero (anc.U_o n) deg.q) (s : ℂ) ∧
       (taylorRemZero (anc.U_o n) deg.q (s : ℂ)).im = 0 := by
   filter_upwards [anc.hmain_ev] with n hn s hs
-  obtain ⟨_,_,_,_,_,_,_,hd,hr,_⟩ := hn
+  have hd := hn.shear_diff
+  have hr := hn.shear_real
   have hsr : |s| < 4 + anc.r₀_box := hs.trans (lt_add_of_pos_right _ anc.hr₀_pos)
   have hmem : (s : ℂ) ∈ openBox 4 anc.r₀_box := ⟨hsr, by simpa using anc.hr₀_pos⟩
   have ho := isOpen_openBox 4 anc.r₀_box
@@ -276,7 +277,9 @@ theorem jet_outer_normalization (hω : GoodTwoPeakOmega T D_exc M_idx ω) (hidx 
   have hlim : ∀ᶠ s : ℝ in 𝓝 (jetParam em n), |s| < 4 :=
     continuous_abs.continuousAt.eventually (gt_mem_nhds (ht.trans (by norm_num)))
   filter_upwards [hn,hlim] with s he hs
-  obtain ⟨hR,_,_,_,_,_,_,_,_,_,_,hL,hT,_⟩ := hm
+  have hR := hm.radius
+  have hL := hm.chain
+  have hT := hm.transfer
   have hsbox : (s : ℂ) ∈ openBox 4 anc.r₀_box :=
     ⟨hs.trans (lt_add_of_pos_right _ anc.hr₀_pos), by simpa using anc.hr₀_pos⟩
   have hsb : (s : ℂ) ∈ ball (0 : ℂ) (Real.exp (deg.c_disk * T.x_off n ω)) := by
@@ -304,7 +307,8 @@ theorem jet_valley_normalization (hω : GoodTwoPeakOmega T D_exc M_idx ω) (hidx
   have hlim : ∀ᶠ s : ℝ in 𝓝 (jetParam em n), |s| < 4 :=
     continuous_abs.continuousAt.eventually (gt_mem_nhds (ht.trans (by norm_num)))
   filter_upwards [hn,hlim] with s he hs
-  obtain ⟨hR,_,_,_,_,_,_,_,_,_,_,_,hT,_⟩ := hm
+  have hR := hm.radius
+  have hT := hm.transfer
   have hsb : (s : ℂ) ∈ ball (0 : ℂ) (Real.exp (deg.c_disk * T.x_off n ω)) := by
     rw [mem_ball,dist_zero_right,Complex.norm_real,Real.norm_eq_abs]
     linarith only [hs,hR]

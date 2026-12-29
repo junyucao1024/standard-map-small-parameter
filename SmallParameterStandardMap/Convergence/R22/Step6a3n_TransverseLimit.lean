@@ -110,7 +110,9 @@ lemma sampled_frame
   filter_upwards [column_hessian_identity hks_pos hks_lim hω hidx hm1 hm em jet hpeak,
     anc.hmain_ev, jet.hframe] with n hess hanc hf
   intro s L A D D' Y N N' X J M₁
-  obtain ⟨hR, _, _, _, _, _, _, _, _, _, _, _, ht, _, hgrid⟩ := hanc
+  have hR := hanc.radius
+  have ht := hanc.transfer
+  have hgrid := hanc.sample
   obtain ⟨hs, _, _, B, hB, _⟩ := hgrid m hm1 hm
   have hs' : (s : ℂ) ∈ ball (0 : ℂ) (Real.exp (deg.c_disk * T.x_off n ω)) := by
     rw [mem_ball_zero_iff, Complex.norm_real, Real.norm_eq_abs]

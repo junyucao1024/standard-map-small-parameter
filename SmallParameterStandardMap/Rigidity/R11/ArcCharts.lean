@@ -92,6 +92,7 @@ private lemma volume_preimage (A : Frame) (p : ℝ × ℝ) {s D : ℝ}
       _ = (ENNReal.ofReal (s ^ 2))⁻¹ * (a * (volume B / a)) := by
         rw [ENNReal.mul_div_cancel hvol hf.ne]
       _ = _ := by rw [← mul_assoc, he]
+  letI : Module.Free ℝ ℝ := Module.Free.self ℝ
   rw [heq, Measure.addHaar_preimage_continuousLinearEquiv, Measure.addHaar_preimage_smul _ hs.ne',
     measure_preimage_add, Module.finrank_prod, Module.finrank_self, one_add_one_eq_two,
     abs_of_pos (inv_pos.mpr (sq_pos_of_pos hs)), ENNReal.ofReal_inv_of_pos (sq_pos_of_pos hs),

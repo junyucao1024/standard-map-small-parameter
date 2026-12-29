@@ -364,10 +364,12 @@ theorem vFrozen_cubic_mean_bound :
           gcongr; exact hv1_ub r
       _ ≤ 8 * |K| := by linarith [abs_nonneg K]
   have hvA_mem : vApprox3 K q ∈ closedBall 0 1 := by rw [mem_closedBall, dist_zero_right]; linarith
+  let f₂ := fun r => g1 q r * vCoeff1 q r
+  let f₃ := fun r => g1 q r * vCoeff2 q r + (1 / 2 : ℂ) * g2 q r * (vCoeff1 q r) ^ 2
+  let f₄ := fun r => g1 q r * vCoeff3 q r + g2 q r * vCoeff1 q r * vCoeff2 q r +
+    (1 / 6 : ℂ) * g3 q r * (vCoeff1 q r) ^ 3
   let polyForce : ZMod 3 → ℂ := fun r =>
-    (K : ℂ) * g0 q r + (K : ℂ) ^ 2 * (g1 q r * vCoeff1 q r) +
-    (K : ℂ) ^ 3 * (g1 q r * vCoeff2 q r + (1 / 2 : ℂ) * g2 q r * (vCoeff1 q r) ^ 2) +
-    (K : ℂ) ^ 4 * (g1 q r * vCoeff3 q r + g2 q r * vCoeff1 q r * vCoeff2 q r + (1 / 6 : ℂ) * g3 q r * (vCoeff1 q r) ^ 3)
+    (K : ℂ) * g0 q r + (K : ℂ) ^ 2 * f₂ r + (K : ℂ) ^ 3 * f₃ r + (K : ℂ) ^ 4 * f₄ r
   have hforce_rem : ∀ r : ZMod 3, ‖frozenForce K q (vApprox3 K q) r - polyForce r‖ ≤ 3 * 10 ^ 9 * |K| ^ 5 := by
     intro r; set δ := vApprox3 K q r
     have hδ_ub : ‖δ‖ ≤ 8 * |K| := (norm_le_pi_norm _ r).trans hvA_ub
@@ -392,21 +394,24 @@ theorem vFrozen_cubic_mean_bound :
             (K : ℂ) ^ 2 * ((vCoeff2 q r) ^ 3 + 6 * vCoeff1 q r * vCoeff2 q r * vCoeff3 q r) +
             (K : ℂ) ^ 3 * (3 * (vCoeff2 q r) ^ 2 * vCoeff3 q r + 3 * vCoeff1 q r * (vCoeff3 q r) ^ 2) +
             (K : ℂ) ^ 4 * (3 * vCoeff2 q r * (vCoeff3 q r) ^ 2) + (K : ℂ) ^ 5 * (vCoeff3 q r) ^ 3)) := by
-        dsimp [taylor3, polyForce, δ, vApprox3, g0, g1, g2, g3]; ring
+        dsimp [taylor3, polyForce, f₂, f₃, f₄, δ, vApprox3, g0, g1, g2, g3]; ring
       rw [hpoly_id, norm_mul, norm_pow, Complex.norm_real, Real.norm_eq_abs, mul_comm]
       refine mul_le_mul_of_nonneg_right ?_ (pow_nonneg (abs_nonneg K) 5)
       exact poly_tail_deg5_bound (hsc16 r).1 (hsc16 r).2 (hv1_ub r) (hv2_ub r) (hv3_ub r)
         (by rw [Complex.norm_real, Real.norm_eq_abs]; linarith)
     exact (norm_sub_le_norm_sub_add_norm_sub _ _ _).trans (by linarith [pow_nonneg (abs_nonneg K) 5])
   have hres_step : ‖vApprox3 K q - frozenStep K q (vApprox3 K q)‖ ≤ 4 * 10 ^ 9 * |K| ^ 4 := by
-    let p4 : ZMod 3 → ℂ := fun r => (K : ℂ) ^ 4 * projP (fun s => g1 q s * vCoeff3 q s +
-      g2 q s * vCoeff1 q s * vCoeff2 q s + (1 / 6 : ℂ) * g3 q s * (vCoeff1 q s) ^ 3) r
-    have hpoly_P : ∀ r, -projP polyForce r = vApprox3 K q r - p4 r := by
-      intro r; dsimp [polyForce, vApprox3, p4, vCoeff1, vCoeff2, vCoeff3, projP, avg3]; ring
+    let p4 : ZMod 3 → ℂ := fun r => (K : ℂ) ^ 4 * projP f₄ r
+    have hpoly_P : -projP polyForce = vApprox3 K q - p4 := by
+      funext r
+      simp only [Pi.neg_apply, Pi.sub_apply, polyForce, p4, projP_add, projP_const_mul,
+        neg_add, vApprox3, ← mul_neg, sub_eq_add_neg]
+      rfl
     have h1 : ‖frozenStep K q (vApprox3 K q) - (-projP polyForce)‖ ≤ 3 * 10 ^ 9 * |K| ^ 5 := by
       have heq : frozenStep K q (vApprox3 K q) - (-projP polyForce) =
           -projP (fun r => frozenForce K q (vApprox3 K q) r - polyForce r) := by
-        ext r; dsimp [frozenStep, projP, avg3]; ring
+        funext r
+        simp only [Pi.sub_apply, Pi.neg_apply, frozenStep, projP_sub, neg_sub, neg_sub_neg]
       rw [heq, norm_neg]; refine (norm_projP_le _).trans ?_
       rw [pi_norm_le_iff_of_nonneg (by positivity)]; exact hforce_rem
     have h2 : ‖p4‖ ≤ 10 ^ 6 * |K| ^ 4 := by
@@ -426,7 +431,8 @@ theorem vFrozen_cubic_mean_bound :
         _ ≤ 10 ^ 6 := by norm_num
     have hsplit : vApprox3 K q - frozenStep K q (vApprox3 K q) =
         p4 - (frozenStep K q (vApprox3 K q) - (-projP polyForce)) := by
-      ext r; have hp := hpoly_P r; dsimp at hp ⊢; linear_combination -hp
+      rw [hpoly_P]
+      abel
     have hk54 : |K| ^ 5 ≤ |K| ^ 4 := by
       calc |K| ^ 5 = |K| ^ 4 * |K| := by ring
         _ ≤ |K| ^ 4 * 1 := mul_le_mul_of_nonneg_left (by linarith) (pow_nonneg (abs_nonneg K) 4)
@@ -469,17 +475,17 @@ theorem vFrozen_cubic_mean_bound :
           · gcongr; exact hv3_ub r
       _ ≤ 10 ^ 12 * K ^ 2 := by rw [sq_abs]; linarith [sq_nonneg K]
   · have havg_poly : avg3 polyForce = (-(K : ℂ) ^ 3 / 24) * Complex.sin (3 * q) := by
-      have hlin : avg3 polyForce = (K : ℂ) * avg3 (g0 q) + (K : ℂ) ^ 2 * avg3 (fun r => g1 q r * vCoeff1 q r) +
-          (K : ℂ) ^ 3 * avg3 (fun r => g1 q r * vCoeff2 q r + (1 / 2 : ℂ) * g2 q r * (vCoeff1 q r) ^ 2) +
-          (K : ℂ) ^ 4 * avg3 (fun r => g1 q r * vCoeff3 q r + g2 q r * vCoeff1 q r * vCoeff2 q r +
-            (1 / 6 : ℂ) * g3 q r * (vCoeff1 q r) ^ 3) := by dsimp [avg3, polyForce]; ring
-      rw [hlin, hdeg1, hdeg2, hdeg3, hdeg4]; ring
+      have hlin : avg3 polyForce = (K : ℂ) * avg3 (g0 q) + (K : ℂ) ^ 2 * avg3 f₂ +
+          (K : ℂ) ^ 3 * avg3 f₃ + (K : ℂ) ^ 4 * avg3 f₄ :=
+        by simp only [polyForce, avg3_add, avg3_const_mul]
+      dsimp only [f₂, f₃, f₄] at hlin
+      rw [hlin, hdeg1, hdeg2, hdeg3, hdeg4]
+      ring
     rw [← havg_poly]
     have hdiff_force : ∀ r, ‖frozenForce K q (vFrozen K q) r - frozenForce K q (vApprox3 K q) r‖ ≤
         128 * 10 ^ 9 * |K| ^ 5 := by
       intro r; rw [mem_closedBall, dist_zero_right] at hv_mem hvA_mem; dsimp [frozenForce]
-      rw [show -(K : ℂ) * Complex.sin (phase3 r q + vFrozen K q r) - -(K : ℂ) * Complex.sin (phase3 r q + vApprox3 K q r) =
-        -(K : ℂ) * (Complex.sin (phase3 r q + vFrozen K q r) - Complex.sin (phase3 r q + vApprox3 K q r)) by ring,
+      rw [← mul_sub,
         norm_mul, norm_neg, Complex.norm_real, Real.norm_eq_abs]
       have hlip_s := complex_sin_lipschitz_strip (hph_im r)
         ((norm_le_pi_norm _ r).trans hv_mem) ((norm_le_pi_norm _ r).trans hvA_mem)
@@ -489,7 +495,7 @@ theorem vFrozen_cubic_mean_bound :
         _ = 128 * 10 ^ 9 * |K| ^ 5 := by ring
     have havg_bound : ∀ u v : ZMod 3 → ℂ, ∀ M : ℝ, (∀ r, ‖u r - v r‖ ≤ M) → ‖avg3 u - avg3 v‖ ≤ M := by
       intro u v M hM
-      rw [show avg3 u - avg3 v = ((u 0 - v 0) + (u 1 - v 1) + (u 2 - v 2)) / 3 by dsimp [avg3]; ring,
+      rw [← avg3_sub, avg3,
         norm_div, show ‖(3 : ℂ)‖ = 3 by norm_num]
       linarith [norm_add3_le (u 0 - v 0) (u 1 - v 1) (u 2 - v 2), hM 0, hM 1, hM 2]
     exact (norm_sub_le_norm_sub_add_norm_sub _ (avg3 (frozenForce K q (vApprox3 K q))) _).trans

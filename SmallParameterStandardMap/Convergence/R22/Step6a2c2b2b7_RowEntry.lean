@@ -160,7 +160,7 @@ theorem row_peak_match (hω : GoodTwoPeakOmega T D_exc M_idx ω) (hi : idx < M_i
         ((T.t_move n (idx+1) m ω:ℂ) • ofReal2 (rowPeakInput T ω idx n)) 0 := by
   obtain ⟨_,_,N,_,_,hlaw⟩ := hω.array_laws
   filter_upwards [eventually_ge_atTop N] with n hn
-  have h := ((hlaw n hn).2.2.2.2.2.2.2.2.2 (idx+1) hi m hm).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have h := ((hlaw n hn).cell (idx+1) hi m hm).moveP
   dsimp only at h ⊢
   rw [← h.1] at h
   simp only [rowPeakInput,centralVel,transferMat_self,matApp_one]
@@ -196,10 +196,10 @@ theorem row_entry_motion
     main_step_bound hω hi hm, row_peak_match hω hi hm,
     eventually_row_exact_of_bound hSplit hC hks_pos hks_lim hDp hDm hω hi anc E
       (shiftBudget B K) (shiftBudget_pos hB K)] with n hn ht' hsb hp he
-  have hz := (hlaw n hn).2.2.2.2.2.2.2.2.2 _ hi m hm
+  have hz := (hlaw n hn).cell _ hi m hm
   have hs : |T.extP_x n (idx+1) m ω - T.extP_x n (idx+1) 0 ω| ≤ (K:ℤ) :=
-    le_trans hz.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 (Int.ofNat_le.mpr hK)
-  exact ⟨he hz.1 (fun i => stepBound_le_shiftBudget hB hs (hsb i).1) _ ht'.le hp,
+    le_trans hz.outerP_index (Int.ofNat_le.mpr hK)
+  exact ⟨he hz.consistent (fun i => stepBound_le_shiftBudget hB hs (hsb i).1) _ ht'.le hp,
     chartIndex_shift_le hs⟩
 
 theorem build_row_entry

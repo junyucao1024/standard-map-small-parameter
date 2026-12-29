@@ -129,10 +129,10 @@ theorem eventually_row_exact_of_bound
   let w := chartDate o T.pOnLeft (-(K:ℤ))
   let lo := min J w
   let hi' := max J w
-  have hz := (hlaw n hn).2.2.2.2.2.2.2.2.2 r hi 0 (Nat.zero_le _)
-  have hc₀ := hz.1
+  have hz := (hlaw n hn).cell r hi 0 (Nat.zero_le _)
+  have hc₀ := hz.consistent
   have hord : if T.pOnLeft then o < a ∧ a < J else J < a ∧ a < o := by
-    have h := hz.2.2.1
+    have h := hz.order
     dsimp only [o,a,J]
     rcases Bool.eq_false_or_eq_true T.pOnLeft with hf | hf <;>
       simp only [hf,Bool.false_eq_true,↓reduceIte] at h ⊢ <;> omega

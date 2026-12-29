@@ -2,9 +2,8 @@ module
 
 public import SmallParameterStandardMap.Rigidity.R09.Step3b1a_TaylorAndCurveShift
 public import SmallParameterStandardMap.Rigidity.R08
+public import Mathlib.Algebra.Module.Torsion.Field
 public import Mathlib.Algebra.Module.Torsion.Prod
-public import Mathlib.RingTheory.Etale.Weakly
-public import Mathlib.RingTheory.Flat.TorsionFree
 
 @[expose] public section
 

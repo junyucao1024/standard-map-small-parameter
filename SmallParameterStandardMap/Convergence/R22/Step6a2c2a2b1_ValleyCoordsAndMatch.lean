@@ -279,6 +279,20 @@ lemma inner_u_arm_eq_on_ball {d_plus d_minus h_mult b : ℝ → ℝ} {C : ℝ}
 
 /-! ## 3. Anchor Valley Coordinates on Axes (`(i+1, 0)` and `(0, j+1)`) -/
 
+private lemma real_component_error {Y : ℂ} {B t u : ℝ}
+    (h : ‖Y - ((0 : ℝ) : ℂ) - (u : ℂ) * (t : ℂ)‖ ≤ B * ‖(t : ℂ)‖) :
+    |Y.re - t * u| ≤ B * |t| := by
+  have h' := (Complex.abs_re_le_norm _).trans h
+  simpa only [Complex.sub_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul,
+    sub_zero, Complex.norm_real, Real.norm_eq_abs, mul_comm u t] using h'
+
+/-- A real matrix and a real dilation commute with taking real parts. -/
+private lemma real_matApp_scaled (M : Matrix (Fin 2) (Fin 2) ℝ) (r : ℝ) (z : ℂ × ℂ) :
+    let Y := ofReal2 (0, 0) + (r : ℂ) • matAppComplex M z
+    r • matApp M (z.1.re, z.2.re) = (Y.1.re, Y.2.re) := by
+  ext <;> simp only [matApp, matAppComplex, ofReal2, Prod.fst_add, Prod.snd_add,
+    Prod.smul_fst, Prod.smul_snd, smul_eq_mul, Complex.add_re, Complex.mul_re,
+    Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero, zero_add]
 /-- Along the origin row `(0, 0) → (0, j+1)` and origin column `(0, 0) → (i+1, 0)`, the scaled
 valley coordinates converge exponentially fast to `(t_move n 0 (j+1) ω, 0)` and `(0, s_move n (i+1) 0 ω)`. -/
 theorem anchor_valleyCoord_close {d_plus d_minus h_mult b : ℝ → ℝ} {C D_plus D_minus ℓ : ℝ}
@@ -348,12 +362,12 @@ theorem anchor_valleyCoord_close {d_plus d_minus h_mult b : ℝ → ℝ} {C D_pl
     set x := T.x_off n ω; set D := T.D_band n ω
     have hL := hlaw n hn
     have hD_ge_x2 : x / 2 ≤ D := by
-      have := hL.2.2.2.1
-      linarith only [this, min_le_right (T.x_off n ω) (T.b_edge n ω - T.x_off n ω), hL.2.2.2.2.1, hL.2.1]
+      have := hL.edge_upper
+      linarith only [this, min_le_right (T.x_off n ω) (T.b_edge n ω - T.x_off n ω), hL.width, hL.band_lower]
     obtain ⟨out_out, s_a, out_in, L_aJ, L_Jz, U_az, _, hsa_eq, hin_last, _, _, _, hZin_d, _, _, hreal,
       hpt, _, _, hblk⟩ := hgm_n
-    obtain ⟨_, hZ0, _, hZ_im2, _, _, hBz_lip, out_in2, hin2_last, hZ_eq2⟩ := hinner_n
-    have hcons0 := (hL.2.2.2.2.2.2.2.2.2 0 (Nat.zero_le _) 0 (Nat.zero_le _)).1
+    obtain ⟨_, hZ0, _, _, _, _, hBz_lip, out_in2, hin2_last, hZ_eq2⟩ := hinner_n
+    have hcons0 := (hL.cell 0 (Nat.zero_le _) 0 (Nat.zero_le _)).consistent
     have hstep_inj : ∀ t : ℤ, ∃ r₂ > 0, ∀ ζ₁ ζ₂ : ℂ × ℂ,
         ‖ζ₁.1‖ ^ 2 + ‖ζ₁.2‖ ^ 2 < r₂ ^ 2 → ‖ζ₂.1‖ ^ 2 + ‖ζ₂.2‖ ^ 2 < r₂ ^ 2 →
         centeredSectionLiftStep F (ks (T.sub n)) (T.mainOrb n 0 0 ω t) ζ₁ =
@@ -372,12 +386,8 @@ theorem anchor_valleyCoord_close {d_plus d_minus h_mult b : ℝ → ℝ} {C D_pl
           _ = Real.exp (-(1 / 30 : ℝ) * x) := by rw [← Real.exp_add]; congr 1; ring
           _ < Real.exp (2 * ((2 - T.lam) / 1000) * (x / 6)) :=
               Real.exp_lt_exp.mpr (by nlinarith [T.lam_lt_two, hth_n.1])
-      have hord0 := (hL.2.2.2.2.2.2.2.2.2 0 (Nat.zero_le _) 0 (Nat.zero_le _)).2.2.1
-      have h0_in : (if (if isP then !T.pOnLeft else T.pOnLeft) then
-            (if isP then T.dateP n 0 0 ω else T.dateQ n 0 0 ω) - ((if isP then T.dateP n 0 0 ω else T.dateQ n 0 0 ω).natAbs : ℤ)
-          else (if isP then T.dateP n 0 0 ω else T.dateQ n 0 0 ω) + ((if isP then T.dateP n 0 0 ω else T.dateQ n 0 0 ω).natAbs : ℤ)) = 0 := by
-        cases isP <;> rcases Bool.eq_false_or_eq_true T.pOnLeft with hpo | hpo <;>
-          simp only [hpo, Bool.not_true, Bool.not_false, Bool.false_eq_true, ↓reduceIte] at hord0 ⊢ <;> omega
+      have hord0 := (hL.cell 0 (Nat.zero_le _) 0 (Nat.zero_le _)).order
+      have h0_in := ArmDate.zero (ArmDate.order isP hord0).inward_sign
       exact inner_u_arm_eq_on_ball (by linarith [T.lam_lt_two]) (by linarith only [hth_n.1])
         (Real.exp_pos _) le_rfl hcons0 h0_in hstep_inj out_in out_in2 hin_last hin2_last _ hbw
     have hR_lt : Real.exp (deg.c_disk * x) / 2 < Real.exp (deg.c_disk * x) := by linarith [Real.exp_pos (deg.c_disk * x)]
@@ -461,25 +471,22 @@ theorem anchor_valleyCoord_close {d_plus d_minus h_mult b : ℝ → ℝ} {C D_pl
     have hpar_mem : (param : ℂ) ∈ closedBall (0 : ℂ) (Real.exp (deg.c_disk * x) / 2) := by
       rw [mem_closedBall_zero_iff, Complex.norm_real, Real.norm_eq_abs]; linarith only [hpar_n, hth_n.2.1]
     have harc_p := hint_arc (param : ℂ) hpar_mem
-    have hpar_im : (out_in.u_arm 0 ((Real.exp (-(5 / 6 : ℝ) * x) : ℂ) * (param : ℂ))).1.im = 0 ∧
-        (out_in.u_arm 0 ((Real.exp (-(5 / 6 : ℝ) * x) : ℂ) * (param : ℂ))).2.im = 0 := by
-      have h1 := hZ_eq (param : ℂ) (closedBall_subset_closedBall (le_trans hR_lt.le hR_le_45) hpar_mem)
-      rw [h1]
-      exact hZ_im2 param (by rw [← deg.hκ_eq]; linarith only [hpar_n, hth_n.2.1, hR_lt, hR_le_56])
     let z_re : ℝ × ℝ := ((out_in.u_arm 0 ((Real.exp (-(5 / 6 : ℝ) * x) : ℂ) * (param : ℂ))).1.re,
       (out_in.u_arm 0 ((Real.exp (-(5 / 6 : ℝ) * x) : ℂ) * (param : ℂ))).2.re)
     let Y_p : ℂ × ℂ := ofReal2 (0, 0) + (Real.exp x : ℂ) • matAppComplex (valleyU T ω n)⁻¹
       (out_in.u_arm 0 ((Real.exp (-(5 / 6 : ℝ) * x) : ℂ) * (param : ℂ)))
     have hY_re : matApp (valleyU T ω n)⁻¹ (Real.exp x • z_re) = (Y_p.1.re, Y_p.2.re) := by
-      ext <;> dsimp only [Y_p, z_re] <;>
-        simp only [matApp, matAppComplex, ofReal2, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd,
-          smul_eq_mul, Complex.add_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
-          zero_mul, sub_zero, zero_add, hpar_im.1, hpar_im.2] <;> ring
+      rw [matApp_smul]
+      exact real_matApp_scaled _ _ _
     have ht1 : norm2 (valleyCoord T ω n r c - matApp (valleyU T ω n)⁻¹ (Real.exp x • z_re)) ≤
         Real.exp (-(1 / 2 : ℝ) * x) := by
       unfold valleyCoord; rw [← matApp_sub, ← smul_sub, matApp_smul, norm2_smul, abs_of_pos (Real.exp_pos _)]
       have hle_hm : norm2 (valleyDisp T ω n r c - z_re) ≤ Real.exp (-187 * D) := by
-        rw [hdisp_eq]; refine hm_z.trans ?_; cases isP <;> [exact le_rfl; exact (Real.exp_pos _).le]
+        rw [hdisp_eq]
+        refine hm_z.trans ?_
+        split
+        · exact (Real.exp_pos _).le
+        · exact le_rfl
       have hpos_term : 0 ≤ Real.sqrt 2 * Real.exp (x / 400) * (16 * Real.exp (-(5 / 6 : ℝ) * x)) * 4 * Real.sqrt 2 := by positivity
       calc Real.exp x * norm2 (matApp (valleyU T ω n)⁻¹ (valleyDisp T ω n r c - z_re))
           ≤ Real.exp x * (eucOpNorm (valleyU T ω n)⁻¹ * norm2 (valleyDisp T ω n r c - z_re)) :=
@@ -487,24 +494,16 @@ theorem anchor_valleyCoord_close {d_plus d_minus h_mult b : ℝ → ℝ} {C D_pl
         _ ≤ Real.exp x * (Real.exp (x / 400) * Real.exp (-187 * (x / 2))) :=
             mul_le_mul_of_nonneg_left (mul_le_mul hfr_n.2.2.2.2.1 (hle_hm.trans (Real.exp_le_exp.mpr (by linarith only [hD_ge_x2])))
               (Real.sqrt_nonneg _) (Real.exp_pos _).le) (Real.exp_pos _).le
-        _ = Real.exp x * Real.exp (x / 400) * Real.exp (-187 * (x / 2)) := by ring
+        _ = Real.exp x * Real.exp (x / 400) * Real.exp (-187 * (x / 2)) := (mul_assoc ..).symm
         _ ≤ Real.exp (-(1 / 2 : ℝ) * x) := by linarith only [hth_n.2.2.2.2.2.2.2.2, hpos_term]
     let u_vec : ℝ × ℝ := matApp (valleyU T ω n)⁻¹ (Real.exp x • z_re) - param • (if isP then (1, 0) else (0, 1))
     have ht2 : norm2 u_vec ≤ Real.exp (-(55 / 10000 : ℝ) * x) * (Real.exp (deg.c_disk * x) / 2) := by
       have ha1 : |u_vec.1| ≤ Real.exp (-(55 / 10000 : ℝ) * x) * |param| := by
-        have hrew : u_vec.1 =
-            (Y_p.1 - ((0 : ℝ) : ℂ) - (((if isP then (1 : ℝ) else 0) : ℝ) : ℂ) * (param : ℂ)).re := by
-          dsimp only [u_vec]; rw [hY_re]; cases isP <;> simp
-        rw [hrew]; refine (Complex.abs_re_le_norm _).trans ?_
-        have h1 := harc_p.1; rw [Complex.norm_real, Real.norm_eq_abs] at h1
-        cases isP <;> simpa only [Y_p, Bool.false_eq_true, ↓reduceIte] using h1
+        dsimp only [u_vec]; rw [hY_re]
+        exact real_component_error harc_p.1
       have ha2 : |u_vec.2| ≤ Real.exp (-(55 / 10000 : ℝ) * x) * |param| := by
-        have hrew : u_vec.2 =
-            (Y_p.2 - ((0 : ℝ) : ℂ) - (((if isP then (0 : ℝ) else 1) : ℝ) : ℂ) * (param : ℂ)).re := by
-          dsimp only [u_vec]; rw [hY_re]; cases isP <;> simp
-        rw [hrew]; refine (Complex.abs_re_le_norm _).trans ?_
-        have h2 := harc_p.2; rw [Complex.norm_real, Real.norm_eq_abs] at h2
-        cases isP <;> simpa only [Y_p, Bool.false_eq_true, ↓reduceIte] using h2
+        dsimp only [u_vec]; rw [hY_re]
+        exact real_component_error harc_p.2
       have hsq : norm2 u_vec ≤ Real.sqrt 2 * (Real.exp (-(55 / 10000 : ℝ) * x) * |param|) := by
         have hle := Real.sqrt_le_sqrt (show normSq2 u_vec ≤ 2 * (Real.exp (-(55 / 10000 : ℝ) * x) * |param|) ^ 2 by
           unfold normSq2
@@ -516,7 +515,7 @@ theorem anchor_valleyCoord_close {d_plus d_minus h_mult b : ℝ → ℝ} {C D_pl
         have hsq2 : Real.sqrt 2 ≤ 2 := by nlinarith only [Real.sqrt_nonneg 2, Real.sq_sqrt zero_le_two]
         nlinarith only [hsq2, abs_nonneg param, hpar_n, h8_n]
       calc norm2 u_vec ≤ Real.sqrt 2 * (Real.exp (-(55 / 10000 : ℝ) * x) * |param|) := hsq
-        _ = Real.exp (-(55 / 10000 : ℝ) * x) * (Real.sqrt 2 * |param|) := by ring
+        _ = Real.exp (-(55 / 10000 : ℝ) * x) * (Real.sqrt 2 * |param|) := mul_left_comm ..
         _ ≤ Real.exp (-(55 / 10000 : ℝ) * x) * (Real.exp (deg.c_disk * x) / 2) :=
             mul_le_mul_of_nonneg_left h4_le (Real.exp_pos _).le
     have htri : norm2 (valleyCoord T ω n r c - param • (if isP then (1, 0) else (0, 1))) ≤

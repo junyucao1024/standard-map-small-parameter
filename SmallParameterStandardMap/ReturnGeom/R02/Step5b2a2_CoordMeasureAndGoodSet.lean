@@ -517,10 +517,12 @@ theorem collar_goodSet_and_measure_pointwise {pack : SaddleChartsPack} {ρ₂_s 
     have hJq : J_c q ∈ A_1 := hq.1
     have h1 := (hR_A (J_c q) hJq.1).2 (hA1_w' (J_c q) hJq)
     have hinv := (hJ_A q hq.2).2
-    have hJR : J_c (R_c (J_c q)) = R_inv q := by rw [h1.2.2.1, hinv]
-    have hw_eq : (R_inv q).2.2 = (R_c (J_c q)).2.2 := by rw [← hJR]; rfl
-    rw [hw_eq]; dsimp [R_c, coordReturn]; rw [coordKick_of_lt (by linarith [(hA_out _ hJq.1).2.2.2])]
-    exact hA1_w' (J_c q) hJq
+    -- Reversal and delay preserve the last coordinate. Project the
+    -- identity before unfolding either of the two return maps.
+    have hJR := h1.2.2.1.trans (congrArg R_inv hinv)
+    have hv (p : Bool × ℝ × ℝ) : (J_c (R_c p)).2.2 = (W_c p).2.2 := rfl
+    intro hz
+    exact hJq.2 ⟨hJq.1, (hv _).symm.trans ((congrArg (fun p => p.2.2) hJR).trans hz)⟩
   have hR_img_eq : ∀ {E : Set (Bool × ℝ × ℝ)}, MeasurableSet E → E ⊆ A_1 →
       R_c '' E = R_inv ⁻¹' E ∩ A_1b ∧ coordMeas (R_c '' E) = coordMeas E := fun {E} hE hE1 => by
     have himg : R_c '' E = R_inv ⁻¹' E ∩ A_1b := by

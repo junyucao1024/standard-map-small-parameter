@@ -185,14 +185,14 @@ theorem outer_ev (hSplit : SplittingHypothesis d_plus d_minus h_mult b)
   let l := min (min o o') J
   let r := max (max o o') J
   let j := chartIndex o f o'
-  have hl := (hlaw n hn).2.2.2.2.2.2.2.2.2
+  have hl := (hlaw n hn).cell
   have h₀ := hl 0 (Nat.zero_le _) c hi
   have h₁ := hl m hm c hi
-  have hsh : |o'-o| ≤ (K:ℤ) := h₁.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1.trans (Int.ofNat_le.mpr hK)
-  have hdate : T.dateQ n m c ω = J := h₁.2.1.trans h₀.2.1.symm
+  have hsh : |o'-o| ≤ (K:ℤ) := h₁.outerQ_index.trans (Int.ofNat_le.mpr hK)
+  have hdate : T.dateQ n m c ω = J := h₁.dateQ_eq.trans h₀.dateQ_eq.symm
   have hord : if f then o < a ∧ a < J ∧ o' < J else J < a ∧ a < o ∧ J < o' := by
-    have h := h₀.2.2.1
-    have h' := h₁.2.2.1
+    have h := h₀.order
+    have h' := h₁.order
     unfold J at hdate
     dsimp only [f,o,a,J,o']
     rcases Bool.eq_false_or_eq_true T.pOnLeft with hf | hf <;>
@@ -214,11 +214,11 @@ theorem outer_ev (hSplit : SplittingHypothesis d_plus d_minus h_mult b)
   have hwJ : min (min o o') 0 ≤ J ∧ J ≤ max (max o o') 0 := Finset.mem_Icc.mp w.hJ
   have hl' : min (min o o') 0 ≤ l := by unfold l; omega
   have hr' : r ≤ max (max o o') 0 := by unfold r; omega
-  have h₃ := hmatch R h₁.1 (fun i => stepBound_le_shiftBudget hB hsh (hsb i).2)
+  have h₃ := hmatch R h₁.consistent (fun i => stepBound_le_shiftBudget hB hsh (hsb i).2)
     hJmem.1 hJmem.2 ho ha hoa hwin s hs (w.displacement p)
     (fun _ h => w.real hq (Finset.mem_Icc.mpr ⟨hl'.trans h.1,h.2.trans hr'⟩))
-    (fun i h h' => w.step R h₀.1 h₁.1 hq i (hl'.trans h) (h'.trans_le hr'))
-    (by rw [hpk,w.peak hq]; exact he) ((w.transfer R h₁.1 hq).restrict hl' hr')
+    (fun i h h' => w.step R h₀.consistent h₁.consistent hq i (hl'.trans h) (h'.trans_le hr'))
+    (by rw [hpk,w.peak hq]; exact he) ((w.transfer R h₁.consistent hq).restrict hl' hr')
   have hzero : chartDate o f 0 ∈ Set.Icc l r := by rw [chartDate_base]; exact ho
   have hshift : chartDate o f j ∈ Set.Icc l r := by unfold j; rw [chartDate_index]; exact ho'
   have h₄ := (h₃.1 0 (by simp) hzero).1
@@ -263,8 +263,8 @@ lemma valley_small (hω : GoodTwoPeakOmega T D_exc M_idx ω)
     ∀ᶠ n in atTop, norm2 (valleyDisp T ω n r c) < 1/4 := by
   obtain ⟨_,_,N,_,_,hlaw⟩ := hω.array_laws
   filter_upwards [eventually_ge_atTop N,hω.D_top.eventually (eventually_gt_atTop 4)] with n hn hD
-  have hz := (hlaw n hn).2.2.2.2.2.2.2.2.2 r hr c hc
-  obtain ⟨m,hm⟩ := hz.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have hz := (hlaw n hn).cell r hr c hc
+  obtain ⟨m,hm⟩ := hz.base_close
   have hr' : (T.D_band n ω)⁻¹ < 1/4 := by
     rw [one_div]
     exact (inv_lt_inv₀ (by linarith) (by norm_num)).mpr hD

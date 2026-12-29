@@ -21,6 +21,31 @@ open SmallParameterStandardMap.Rigidity.R08
 open SmallParameterStandardMap.Rigidity.R10
 open SmallParameterStandardMap.Rigidity.R24
 
+/-- Absorb both the number of summands and the linear factor into two
+extra powers of the growth bound. The cubic estimate also has an
+increasing exponential prefactor. -/
+lemma sum_jet_head {a c : ℕ → ℝ} {D L : ℝ} {p N : ℕ}
+    (hL : 4 ≤ L) (hD : 0 ≤ D) (hc : ∀ k, 0 ≤ c k) (hm : Monotone c)
+    (h : ∀ k ∈ Finset.range N, a k ≤ c k * ((k : ℝ) + 1) * L ^ (p * k) * D) :
+    ∑ k ∈ Finset.range N, a k ≤ c N * D * L ^ ((p + 2) * N) := by
+  have hL₁ : 1 ≤ L := (by norm_num : (1 : ℝ) ≤ 4).trans hL
+  have hN : (N : ℝ) ≤ L ^ N :=
+    (show (N : ℝ) ≤ 2 ^ N by exact_mod_cast N.lt_two_pow_self.le).trans
+      (pow_le_pow_left₀ (by norm_num) ((by norm_num : (2 : ℝ) ≤ 4).trans hL) N)
+  have hmax : ∀ k ∈ Finset.range N, a k ≤ c N * L ^ N * L ^ (p * N) * D := by
+    intro k hk
+    have hlt := Finset.mem_range.mp hk
+    have hsucc : (k : ℝ) + 1 ≤ (N : ℝ) := by exact_mod_cast hlt
+    exact (h k hk).trans (mul_le_mul_of_nonneg_right (mul_le_mul
+      (mul_le_mul (hm hlt.le) (hsucc.trans hN) (by positivity) (hc N))
+      (pow_le_pow_right₀ hL₁ (Nat.mul_le_mul_left p hlt.le))
+      (by positivity) (mul_nonneg (hc N) (by positivity))) hD)
+  refine (Finset.sum_le_sum hmax).trans ?_
+  rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+  refine (mul_le_mul_of_nonneg_right hN (by have := hc N; positivity)).trans_eq ?_
+  rw [add_mul, two_mul, pow_add, pow_add]
+  ac_rfl
+
 lemma jetQuadCoeff_exp_comparison_along_inserted {A : ℝ} {d : SineSchedule}
     {X N : Set (Fin d.period × RadianTorus)} {S : RepeatedClosingSetup A d X N}
     (U : UniformInsertedOrbitBounds S) (hz_reg : S.z ∈ scheduleRegSet A d) :
@@ -245,34 +270,9 @@ lemma jetQuadCoeff_exp_comparison_along_inserted {A : ℝ} {d : SineSchedule}
     have hsum_le : ∑ k ∈ Finset.range N,
         norm2 (jetQuadTerm A d wj (unitS A d wj) k - jetQuadTerm A d rj (sgn • unitS A d rj) k) ≤
         128 * L ^ 3 * (δ_d + δ_v) * (L ^ (5 * N)) := by
-      have hterm2 : ∀ k ∈ Finset.range N,
-          norm2 (jetQuadTerm A d wj (unitS A d wj) k - jetQuadTerm A d rj (sgn • unitS A d rj) k) ≤
-            128 * L ^ 3 * (δ_d + δ_v) * ((N : ℝ) * L ^ (3 * N)) := fun k hk => by
-        have hkN : k < N := Finset.mem_range.mp hk
-        have h1 := hterm_hd k hk
-        have hk1 : (k : ℝ) + 1 ≤ (N : ℝ) := by exact_mod_cast hkN
-        have hp : L ^ (3 * k) ≤ L ^ (3 * N) := pow_le_pow_right₀ (by linarith only [hL_ge4]) (by omega)
-        refine h1.trans ?_
-        have hmul := mul_le_mul hk1 hp (by positivity) (Nat.cast_nonneg N)
-        calc 128 * L ^ 3 * ((k : ℝ) + 1) * L ^ (3 * k) * (δ_d + δ_v)
-            = 128 * L ^ 3 * (δ_d + δ_v) * (((k : ℝ) + 1) * L ^ (3 * k)) := by ring
-          _ ≤ 128 * L ^ 3 * (δ_d + δ_v) * ((N : ℝ) * L ^ (3 * N)) :=
-              mul_le_mul_of_nonneg_left hmul (by have := U.hC_line; positivity)
-      have hsum_const := (Finset.sum_le_sum hterm2).trans (by simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul]; exact le_rfl)
-      have hN2 : ((N : ℝ) ^ 2) ≤ L ^ (2 * N) := by
-        have hN_le : (N : ℝ) ≤ L ^ N := by
-          have : (N : ℝ) ≤ (4 : ℝ) ^ N := by
-            clear * -; induction N with
-            | zero => norm_num
-            | succ n ih => push_cast; rw [pow_succ]; linarith [one_le_pow₀ (by norm_num : (1 : ℝ) ≤ 4) (n := n)]
-          exact this.trans (pow_le_pow_left₀ (by norm_num) hL_ge4 N)
-        exact (pow_le_pow_left₀ (Nat.cast_nonneg N) hN_le 2).trans_eq (by rw [← pow_mul, mul_comm])
-      refine hsum_const.trans ?_
-      calc (N : ℝ) * (128 * L ^ 3 * (δ_d + δ_v) * ((N : ℝ) * L ^ (3 * N)))
-          = 128 * L ^ 3 * (δ_d + δ_v) * ((N : ℝ) ^ 2 * L ^ (3 * N)) := by ring
-        _ ≤ 128 * L ^ 3 * (δ_d + δ_v) * (L ^ (2 * N) * L ^ (3 * N)) :=
-            mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hN2 (by positivity)) (by have := U.hC_line; positivity)
-        _ = 128 * L ^ 3 * (δ_d + δ_v) * L ^ (5 * N) := by rw [← pow_add]; congr 2; omega
+      exact sum_jet_head (c := fun _ => 128 * L ^ 3) (p := 3)
+        hL_ge4 (by have := U.hC_line; positivity) (fun _ => by positivity)
+        monotone_const hterm_hd
     have hL5N : L ^ (5 * N) ≤ Real.exp (β₁ / 2 * (dj : ℝ)) := by
       have hL_pos : 0 < L := by linarith only [hL_ge4]
       rw [show L ^ (5 * N) = Real.exp (((5 * N : ℕ) : ℝ) * Real.log L) by
@@ -283,14 +283,14 @@ lemma jetQuadCoeff_exp_comparison_along_inserted {A : ℝ} {d : SineSchedule}
         have := mul_le_mul_of_nonneg_right (hN_le_real.trans (mul_le_mul_of_nonneg_right hc2 (Nat.cast_nonneg dj))) hlogL_pos.le
         refine this.trans_eq ?_; field_simp [hlogL_pos.ne']
       push_cast; linarith only [h1]
-    have hdd_sum : δ_d + δ_v = D_sh * Real.exp (-β₁ * (dj : ℝ)) := by dsimp only [δ_d, δ_v, D_sh]; ring
+    have hdd_sum : δ_d + δ_v = D_sh * Real.exp (-β₁ * (dj : ℝ)) := by dsimp only [δ_d, δ_v, D_sh]; rw [add_mul]
     calc 2 * ∑ k ∈ Finset.range N, norm2 (jetQuadTerm A d wj (unitS A d wj) k - jetQuadTerm A d rj (sgn • unitS A d rj) k)
         ≤ 2 * (128 * L ^ 3 * (D_sh * Real.exp (-β₁ * (dj : ℝ))) * Real.exp (β₁ / 2 * (dj : ℝ))) := by
           rw [← hdd_sum]
           exact mul_le_mul_of_nonneg_left (hsum_le.trans (mul_le_mul_of_nonneg_left hL5N (by have := U.hC_line; positivity))) zero_le_two
       _ = C_hd * Real.exp (-(β₁ / 2) * (dj : ℝ)) := by
           dsimp only [C_hd]; rw [show 2 * (128 * L ^ 3 * (D_sh * Real.exp (-β₁ * (dj : ℝ))) * Real.exp (β₁ / 2 * (dj : ℝ))) =
-            2 * (128 * L ^ 3 * D_sh) * (Real.exp (-β₁ * (dj : ℝ)) * Real.exp (β₁ / 2 * (dj : ℝ))) by ring, ← Real.exp_add]; congr 2; ring
+            2 * (128 * L ^ 3 * D_sh) * (Real.exp (-β₁ * (dj : ℝ)) * Real.exp (β₁ / 2 * (dj : ℝ))) by ac_rfl, ← Real.exp_add]; congr 2; ring
       _ ≤ C_hd * Real.exp (-c_Q * (dj : ℝ)) :=
           mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (by nlinarith only [min_le_left (β₁ / 2) (η * c_tr / 2), Nat.cast_nonneg (α := ℝ) dj])) (by positivity)
   -- 2. Tail bound for `k ≥ N`:
@@ -313,7 +313,8 @@ lemma jetQuadCoeff_exp_comparison_along_inserted {A : ℝ} {d : SineSchedule}
         rw [jetQuadTerm_smul, hsgn2, one_smul]
         exact norm2_jetQuadTerm_le hrj_reg hB0_ge1 hη_pos hε_pos hεη2 hang_r (fun m => by
           simpa [orbitAt_zero] using hcon_r 0 m (Nat.zero_le m)) (k + N)
-      linarith only [hw, hr]
+      rw [two_mul, add_mul]
+      exact add_le_add hw hr
     have hts := (((summable_nat_add_iff N).mpr hsum_w).add ((summable_nat_add_iff N).mpr hsum_rs)).tsum_le_tsum hterm_tl hgeom
     rw [tsum_mul_left, tsum_exp_tail_le hr_pos N] at hts
     have hexp_comb : B₀ ^ 4 * Real.exp (-(2 * η - ε) * (N : ℝ)) ≤
@@ -335,12 +336,20 @@ lemma jetQuadCoeff_exp_comparison_along_inserted {A : ℝ} {d : SineSchedule}
           norm2 (jetQuadTerm A d rj (sgn • unitS A d rj) (k + N)))
         ≤ 2 * (2 * C_qt * (Real.exp (-(2 * η - ε) * (N : ℝ)) / (1 - Real.exp (-(2 * η - ε))))) := hmul
       _ = 4 * (|A| * scheduleMaxK d * L ^ 2 * Real.exp ε) / (1 - Real.exp (-(2 * η - ε))) *
-          (B₀ ^ 4 * Real.exp (-(2 * η - ε) * (N : ℝ))) := by dsimp only [C_qt]; ring
+          (B₀ ^ 4 * Real.exp (-(2 * η - ε) * (N : ℝ))) := by
+            dsimp only [C_qt]
+            rw [show (4 : ℝ) = 2 * 2 by norm_num]
+            simp only [div_eq_mul_inv]
+            ac_rfl
       _ ≤ 4 * (|A| * scheduleMaxK d * L ^ 2 * Real.exp ε) / (1 - Real.exp (-(2 * η - ε))) *
           (K₀ ^ 4 * Real.exp (2 * η) * Real.exp (-c_Q * (dj : ℝ))) :=
           mul_le_mul_of_nonneg_left hexp_comb (by have := one_le_scheduleMaxK d; positivity)
-      _ = C_tl * Real.exp (-c_Q * (dj : ℝ)) := by dsimp only [C_tl]; ring
-  exact hsplit.trans (by linarith only [hhead_bd, htail_bd, Real.exp_nonneg (-c_Q * (dj : ℝ))])
+      _ = C_tl * Real.exp (-c_Q * (dj : ℝ)) := by
+          simp only [C_tl, div_eq_mul_inv]
+          ac_rfl
+  refine hsplit.trans ((add_le_add hhead_bd htail_bd).trans ?_)
+  rw [← add_mul]
+  exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (Real.exp_nonneg _)
 
 
 end SmallParameterStandardMap.Rigidity.R09

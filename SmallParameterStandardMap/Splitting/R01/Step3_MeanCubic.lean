@@ -47,6 +47,39 @@ noncomputable def projP (u : ZMod 3 → ℂ) (r : ZMod 3) : ℂ := (u r - avg3 u
 noncomputable def skewQ (eps : ℝ) (u : ZMod 3 → ℂ) (r : ZMod 3) : ℂ :=
   ((eps : ℂ) / 9) * (u (r + 1) - u (r - 1))
 
+-- Pass sums and scalar factors through these operators before expanding
+-- the Taylor coefficients, which themselves contain projections.
+lemma avg3_add (u v : ZMod 3 → ℂ) :
+    avg3 (fun r => u r + v r) = avg3 u + avg3 v := by
+  dsimp [avg3]
+  rw [add_add_add_comm (u 0), add_add_add_comm, add_div]
+
+lemma avg3_sub (u v : ZMod 3 → ℂ) :
+    avg3 (fun r => u r - v r) = avg3 u - avg3 v := by
+  dsimp [avg3]
+  rw [sub_add_sub_comm, sub_add_sub_comm, sub_div]
+
+lemma avg3_const_mul (a : ℂ) (u : ZMod 3 → ℂ) :
+    avg3 (fun r => a * u r) = a * avg3 u := by
+  dsimp [avg3]
+  rw [← mul_add, ← mul_add, mul_div_assoc]
+
+lemma projP_add (u v : ZMod 3 → ℂ) (r : ZMod 3) :
+    projP (fun s => u s + v s) r = projP u r + projP v r := by
+  rw [projP, avg3_add, projP, projP, add_sub_add_comm, add_div]
+
+lemma projP_sub (u v : ZMod 3 → ℂ) (r : ZMod 3) :
+    projP (fun s => u s - v s) r = projP u r - projP v r := by
+  rw [projP, avg3_sub, projP, projP, sub_sub_sub_comm, sub_div]
+
+lemma projP_const_mul (a : ℂ) (u : ZMod 3 → ℂ) (r : ZMod 3) :
+    projP (fun s => a * u s) r = a * projP u r := by
+  rw [projP, avg3_const_mul, projP, ← mul_sub, mul_div_assoc]
+
+lemma skewQ_const_mul (eps : ℝ) (a : ℂ) (u : ZMod 3 → ℂ) (r : ZMod 3) :
+    skewQ eps (fun s => a * u s) r = a * skewQ eps u r := by
+  rw [skewQ, skewQ, ← mul_sub, mul_left_comm]
+
 lemma zmod3_cases (P : ZMod 3 → Prop) (h0 : P 0) (h1 : P 1) (h2 : P 2) : ∀ r, P r := by
   intro r; fin_cases r; exacts [h0, h1, h2]
 

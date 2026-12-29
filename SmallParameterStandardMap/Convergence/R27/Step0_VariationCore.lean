@@ -1101,7 +1101,8 @@ lemma fwd_V_star_series_analytic_and_eq {d : SineSchedule} {R A : ℝ}
                 A * d.entry (z.1.val + (k : ℤ)).natAbs *
                   (Real.cos (C.Γ (k : ℤ) t).1 * (deriv (C.Γ (k : ℤ)) t).1) -
                 (deriv (C.Γ (k : ℤ)) t).2, (deriv (C.Γ (k : ℤ)) t).1) := by
-            ext <;> (simp [scheduleLiftDeriv, matApp]; try ring)
+            ext <;> simp [scheduleLiftDeriv, matApp]
+            ring
           have hd_step : HasDerivAt (C.Γ ((k + 1 : ℕ) : ℤ))
               (matApp (scheduleLiftDeriv A d (z.1.val + (k : ℤ)) (C.Γ (k : ℤ) t))
                 (deriv (C.Γ (k : ℤ)) t)) t := by
@@ -1872,7 +1873,7 @@ private lemma past_trig_diff_on_bin {A α β α₁ β₁ η C₀ : ℝ} {d : Sin
           split_ifs <;> simp <;> linarith [abs_nonneg γ']
     calc |A| * |d.entry m.natAbs|
         ≤ |A| * (|d.entry 0| + |d.entry 1| + 1) := mul_le_mul_of_nonneg_left h1 (abs_nonneg A)
-      _ ≤ K_max := by dsimp [K_max]; linarith
+      _ ≤ K_max := le_add_of_nonneg_right zero_le_one
   have hΓ1_ana : AnalyticOnNhd ℝ (fun s => (C.Γ 0 s).1) (Ioo α β) := fun s _ =>
     ((ContinuousLinearMap.fst ℝ ℝ ℝ).analyticAt _).comp (f := C.Γ 0) (C.analytic 0 s trivial)
   have hΓ2_ana : AnalyticOnNhd ℝ (fun s => (C.Γ 0 s).2) (Ioo α β) := fun s _ =>
@@ -1887,12 +1888,12 @@ private lemma past_trig_diff_on_bin {A α β α₁ β₁ η C₀ : ℝ} {d : Sin
         ≤ |(C.Γ 0 x).1 - (C.Γ 0 t).1| + |(C.Γ 0 x).2 - (C.Γ 0 t).2| := norm2_le_abs_add_abs _
       _ ≤ L_Γ1 * |x - t| + L_Γ2 * |x - t| :=
           add_le_add (hΓ1_lip x (hE_sub hx) t ht_Icc) (hΓ2_lip x (hE_sub hx) t ht_Icc)
-      _ = L_Γ * |x - t| := by dsimp [L_Γ]; ring
+      _ = L_Γ * |x - t| := (add_mul _ _ _).symm
   let C_lin : ℝ := C_tr * L_Γ + 1
   have hLΓ_pos : 0 < L_Γ := by dsimp [L_Γ]; linarith only [hLΓ1_ge1, hLΓ2_ge1]
   have hClin_ge1 : 1 ≤ C_lin := by
-    dsimp [C_lin]; linarith [mul_pos hCtr_pos hLΓ_pos]
-  have hClin_pos : 0 < C_lin := by linarith only [hClin_ge1]
+    exact le_add_of_nonneg_left (mul_pos hCtr_pos hLΓ_pos).le
+  have hClin_pos : 0 < C_lin := zero_lt_one.trans_le hClin_ge1
   let Q_quad : ℝ := 4 * C_tr * K_max * C_lin ^ 2 * Real.exp ((3 / 1000 : ℝ) * η) *
     (Real.exp ((1005 / 1000 : ℝ) * η) - 1)⁻¹ + 1
   have hQ_pos : 0 < Q_quad := by
@@ -1960,10 +1961,10 @@ private lemma past_trig_diff_on_bin {A α β α₁ β₁ η C₀ : ℝ} {d : Sin
                 rw [heq]
                 exact mul_le_mul_of_nonneg_left (hΓ0_lip x hx)
                   (mul_nonneg hCtr_pos.le (Real.exp_nonneg _))
-            _ = (C_tr * L_Γ) * Δ * Real.exp ((1002 / 1000 : ℝ) * η * (l : ℝ)) := by ring
+            _ = (C_tr * L_Γ) * Δ * Real.exp ((1002 / 1000 : ℝ) * η * (l : ℝ)) := by ac_rfl
             _ ≤ C_lin * Δ * Real.exp ((1002 / 1000 : ℝ) * η * (l : ℝ)) :=
                 mul_le_mul_of_nonneg_right
-                  (mul_le_mul_of_nonneg_right (by dsimp [C_lin]; linarith) hΔ_nn)
+                  (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) hΔ_nn)
                   (Real.exp_nonneg _)
         have hquad_bd : norm2 (∑ j ∈ Finset.range l,
             curvePastTransfer A d z_idx C e_fn t (j + 1) l (r_z j)) ≤
@@ -2004,7 +2005,9 @@ private lemma past_trig_diff_on_bin {A α β α₁ β₁ η C₀ : ℝ} {d : Sin
                   ≤ K_max * (2 * C_lin * Δ * Real.exp ((1002 / 1000 : ℝ) * η * (j : ℝ))) ^ 2 :=
                     mul_le_mul (hK_entry_int _) (hsin_q.trans hsq_le) (abs_nonneg _) hKmax_pos.le
                 _ = (4 * K_max * C_lin ^ 2 * Δ ^ 2) *
-                      (Real.exp ((1002 / 1000 : ℝ) * η * (j : ℝ))) ^ 2 := by ring
+                      (Real.exp ((1002 / 1000 : ℝ) * η * (j : ℝ))) ^ 2 := by
+                    rw [mul_pow, mul_pow, mul_pow, show (2 : ℝ) ^ 2 = 4 by norm_num]
+                    ac_rfl
                 _ = _ := by rw [hexp_sq]
             have htr_j := htr_t hj1_le (r_z j)
             have hexp_comb : Real.exp (η * ((1002 / 1000 : ℝ) * ((l : ℝ) - ((j + 1 : ℕ) : ℝ)) +
@@ -2027,7 +2030,7 @@ private lemma past_trig_diff_on_bin {A α β α₁ β₁ η C₀ : ℝ} {d : Sin
               _ = (4 * C_tr * K_max * C_lin ^ 2 * Δ ^ 2) *
                     (Real.exp (η * ((1002 / 1000 : ℝ) * ((l : ℝ) - ((j + 1 : ℕ) : ℝ)) +
                         (3 / 1000 : ℝ) * ((j + 1 : ℕ) : ℝ))) *
-                      Real.exp ((2004 / 1000 : ℝ) * η * (j : ℝ))) := by ring
+                      Real.exp ((2004 / 1000 : ℝ) * η * (j : ℝ))) := by ac_rfl
               _ ≤ (4 * C_tr * K_max * C_lin ^ 2 * Δ ^ 2) *
                     (Real.exp ((3 / 1000 : ℝ) * η) *
                       Real.exp ((1002 / 1000 : ℝ) * η * (l : ℝ)) *
@@ -2035,7 +2038,7 @@ private lemma past_trig_diff_on_bin {A α β α₁ β₁ η C₀ : ℝ} {d : Sin
                   mul_le_mul_of_nonneg_left hexp_comb
                     (mul_nonneg (mul_nonneg (mul_nonneg (mul_nonneg (by norm_num) hCtr_pos.le)
                       hKmax_pos.le) (sq_nonneg C_lin)) (sq_nonneg Δ))
-              _ = _ := by ring
+              _ = _ := by ac_rfl
           have hgeom := geom_exp_sum_le (c := (1005 / 1000 : ℝ) * η) (by positivity) l
           have hexp_102 : Real.exp ((1005 / 1000 : ℝ) * η * (l : ℝ)) ≤
               Real.exp ((102 / 100 : ℝ) * η * (l : ℝ)) := by
@@ -2073,7 +2076,7 @@ private lemma past_trig_diff_on_bin {A α β α₁ β₁ η C₀ : ℝ} {d : Sin
                   (Δ * Real.exp ((1002 / 1000 : ℝ) * η * (l : ℝ))) := by
                 have hQ_ge : 4 * C_tr * K_max * C_lin ^ 2 * Real.exp ((3 / 1000 : ℝ) * η) *
                     (Real.exp ((1005 / 1000 : ℝ) * η) - 1)⁻¹ ≤ Q_quad := by
-                  dsimp [Q_quad]; linarith
+                  exact le_add_of_nonneg_right zero_le_one
                 have h1 : (4 * C_tr * K_max * C_lin ^ 2 * Real.exp ((3 / 1000 : ℝ) * η) * Δ ^ 2 *
                     Real.exp ((1002 / 1000 : ℝ) * η * (l : ℝ))) *
                     ((Real.exp ((1005 / 1000 : ℝ) * η) - 1)⁻¹ *
@@ -2081,7 +2084,9 @@ private lemma past_trig_diff_on_bin {A α β α₁ β₁ η C₀ : ℝ} {d : Sin
                     (4 * C_tr * K_max * C_lin ^ 2 * Real.exp ((3 / 1000 : ℝ) * η) *
                       (Real.exp ((1005 / 1000 : ℝ) * η) - 1)⁻¹) *
                     (Δ * Real.exp ((1005 / 1000 : ℝ) * η * (l : ℝ)) *
-                      (Δ * Real.exp ((1002 / 1000 : ℝ) * η * (l : ℝ)))) := by ring
+                      (Δ * Real.exp ((1002 / 1000 : ℝ) * η * (l : ℝ)))) := by
+                  rw [sq Δ]
+                  ac_rfl
                 rw [h1, mul_assoc Q_quad]
                 exact mul_le_mul_of_nonneg_right hQ_ge
                   (mul_nonneg (mul_nonneg hΔ_nn (Real.exp_nonneg _))
@@ -2094,7 +2099,7 @@ private lemma past_trig_diff_on_bin {A α β α₁ β₁ η C₀ : ℝ} {d : Sin
                   (mul_nonneg hΔ_nn (Real.exp_nonneg _))
             _ ≤ C_lin * (Δ * Real.exp ((1002 / 1000 : ℝ) * η * (l : ℝ))) :=
                 mul_le_mul_of_nonneg_right hQ_small (mul_nonneg hΔ_nn (Real.exp_nonneg _))
-            _ = C_lin * Δ * Real.exp ((1002 / 1000 : ℝ) * η * (l : ℝ)) := by ring
+            _ = C_lin * Δ * Real.exp ((1002 / 1000 : ℝ) * η * (l : ℝ)) := (mul_assoc _ _ _).symm
         calc norm2 (curvePastTransfer A d z_idx C e_fn t 0 l (z_p x 0 - z_p t 0) +
                 ∑ j ∈ Finset.range l, curvePastTransfer A d z_idx C e_fn t (j + 1) l (r_z j))
             ≤ norm2 (curvePastTransfer A d z_idx C e_fn t 0 l (z_p x 0 - z_p t 0)) +
@@ -2102,13 +2107,14 @@ private lemma past_trig_diff_on_bin {A α β α₁ β₁ η C₀ : ℝ} {d : Sin
                   curvePastTransfer A d z_idx C e_fn t (j + 1) l (r_z j)) :=
               norm2_add_le _ _
           _ ≤ 2 * C_lin * Δ * Real.exp ((1002 / 1000 : ℝ) * η * (l : ℝ)) := by
-              linarith only [hlin_bd, hquad_bd]
+              rw [two_mul, add_mul, add_mul]
+              exact add_le_add hlin_bd hquad_bd
   let C_trig : ℝ := (2 * C_lin + 2 / δ₀ + 1) * Real.exp ((102 / 100 : ℝ) * η)
   refine ⟨K_max, C_trig, hKmax_pos, by dsimp [C_trig]; positivity, hK_entry_int, ?_⟩
   intro x hx l
   have hexp_shift : Real.exp ((102 / 100 : ℝ) * η * ((l + 1 : ℕ) : ℝ)) =
       Real.exp ((102 / 100 : ℝ) * η) * Real.exp ((102 / 100 : ℝ) * η * (l : ℝ)) := by
-    rw [← Real.exp_add]; push_cast; congr 1; ring
+    rw [Nat.cast_add, Nat.cast_one, mul_add, mul_one, add_comm, Real.exp_add]
   by_cases hsm : |x - t| * Real.exp ((102 / 100 : ℝ) * η * ((l + 1 : ℕ) : ℝ)) ≤ δ₀
   · have hbd := hz_small_range x hx (l + 1) hsm
     have hfst : |(z_p x (l + 1)).1 - (z_p t (l + 1)).1| ≤
@@ -2125,11 +2131,12 @@ private lemma past_trig_diff_on_bin {A α β α₁ β₁ η C₀ : ℝ} {d : Sin
         _ ≤ 2 * C_lin * |x - t| * Real.exp ((102 / 100 : ℝ) * η * ((l + 1 : ℕ) : ℝ)) :=
             hbd.trans (mul_le_mul_of_nonneg_left hexp_le
               (mul_nonneg (mul_nonneg (by norm_num) hClin_pos.le) (abs_nonneg _)))
-        _ = _ := by rw [hexp_shift]; ring
+        _ = _ := by rw [hexp_shift]; ac_rfl
     have hle_C : 2 * C_lin * Real.exp ((102 / 100 : ℝ) * η) ≤ C_trig := by
       dsimp [C_trig]
       exact mul_le_mul_of_nonneg_right
-        (by linarith [div_pos (by norm_num : (0 : ℝ) < 2) hδ₀_pos]) (Real.exp_nonneg _)
+        ((le_add_of_nonneg_right (div_pos (by norm_num : (0 : ℝ) < 2) hδ₀_pos).le).trans
+          (le_add_of_nonneg_right zero_le_one)) (Real.exp_nonneg _)
     have hsin_l : |Real.sin (z_p x (l + 1)).1 - Real.sin (z_p t (l + 1)).1| ≤
         |(z_p x (l + 1)).1 - (z_p t (l + 1)).1| := by
       simpa [Real.dist_eq] using Real.lipschitzWith_sin.dist_le_mul
@@ -2154,12 +2161,16 @@ private lemma past_trig_diff_on_bin {A α β α₁ β₁ η C₀ : ℝ} {d : Sin
       rw [hexp_shift] at h1
       have hle_C : (2 / δ₀) * Real.exp ((102 / 100 : ℝ) * η) ≤ C_trig := by
         dsimp [C_trig]
-        exact mul_le_mul_of_nonneg_right (by linarith only [hClin_ge1]) (Real.exp_nonneg _)
+        exact mul_le_mul_of_nonneg_right
+          ((le_add_of_nonneg_left (mul_nonneg (by norm_num) hClin_pos.le)).trans
+            (le_add_of_nonneg_right zero_le_one)) (Real.exp_nonneg _)
       calc 2 ≤ ((2 / δ₀) * Real.exp ((102 / 100 : ℝ) * η)) *
-              (|x - t| * Real.exp ((102 / 100 : ℝ) * η * (l : ℝ))) := by linarith only [h1]
+              (|x - t| * Real.exp ((102 / 100 : ℝ) * η * (l : ℝ))) := by
+                rw [mul_assoc, mul_left_comm (Real.exp _)]
+                exact h1
         _ ≤ C_trig * (|x - t| * Real.exp ((102 / 100 : ℝ) * η * (l : ℝ))) :=
             mul_le_mul_of_nonneg_right hle_C (mul_nonneg (abs_nonneg _) (Real.exp_nonneg _))
-        _ = _ := by ring
+        _ = _ := (mul_assoc _ _ _).symm
     have hs2 : |Real.sin (z_p x (l + 1)).1 - Real.sin (z_p t (l + 1)).1| ≤ 2 := by
       have h1 := Real.abs_sin_le_one (z_p x (l + 1)).1
       have h2 := Real.abs_sin_le_one (z_p t (l + 1)).1

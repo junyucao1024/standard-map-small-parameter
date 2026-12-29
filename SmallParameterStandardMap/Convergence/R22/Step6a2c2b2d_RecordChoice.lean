@@ -106,11 +106,11 @@ lemma mainStop_spec (hω : GoodTwoPeakOmega T D_exc M_idx ω) (isP : Bool)
         (mainStop hω isP r c n) := by
   obtain ⟨_,n₀,_,_,h⟩ := hω.array_laws.choose_spec
   filter_upwards [eventually_ge_atTop n₀] with n hn
-  have hrc := (h n hn).2.2.2.2.2.2.2.2.2 r hr c hc
+  have hrc := (h n hn).cell r hr c hc
   apply recordStop_spec
   cases isP
-  · exact hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
-  · exact hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  · exact hrc.recordQ
+  · exact hrc.recordP
 
 lemma mainFormC_ofReal (hω : GoodTwoPeakOmega T D_exc M_idx ω) (isP : Bool)
     (r c n : ℕ) (v : ℝ × ℝ) :
@@ -287,7 +287,7 @@ theorem mainForm_bounds (hω : GoodTwoPeakOmega T D_exc M_idx ω) (isP : Bool)
   obtain ⟨A,hA,hL⟩ := HasRecordStop.form_estimates (F := F) hB
   refine ⟨A,hA,?_⟩
   filter_upwards [eventually_ge_atTop n₀,mainStop_spec hω isP hr hc] with n hn hs
-  exact hL ((h n hn).2.2.2.2.2.2.2.2.2 r hr c hc).1 hs
+  exact hL ((h n hn).cell r hr c hc).consistent hs
 
 end MainBounds
 

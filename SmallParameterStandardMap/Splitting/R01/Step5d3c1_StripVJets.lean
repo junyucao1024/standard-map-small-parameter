@@ -434,7 +434,7 @@ theorem vSol_jet3_bootstrap {eps : ℝ} (P : ModifiedKernelPack eps) :
     have h := congrFun (vFrozen_spec hK64 (by simp : |(-(Real.pi / 3 : ℂ)).im| ≤ 1)).2 r
     dsimp [vEndNeg, frozenStep] at h ⊢; rw [← h]; congr 2; ext s; exact (forcePair_endExp_eq_frozenForce a s (vEndNeg a)).2.symm
   have hproj_sub : ∀ u v : ZMod 3 → ℂ, ∀ r, -projP u r - (-projP v r) = -projP (fun s => u s - v s) r :=
-    fun u v r => by dsimp [projP, avg3]; ring
+    fun u v r => by rw [projP_sub, neg_sub, neg_sub_neg]
   have hg1_e : ∀ s, EndValSpec a b R_u ((4 : ℝ) / 3) (2 * (2 * C_amp) * C_J)
       (fp1 (endExp 1 a) (endExp (-1) a) s * vf1 (endExp 1 a) (endExp (-1) a) s)
       (fp1 (endExp (-1) a) (endExp 1 a) s * vf1 (endExp (-1) a) (endExp 1 a) s)
@@ -503,11 +503,13 @@ theorem vSol_jet3_bootstrap {eps : ℝ} (P : ModifiedKernelPack eps) :
     have hp_eq : -projP (fun s => forcePair (endExp 1 a) (endExp (-1) a) s (vEndPos a s) -
           (fp0 (endExp 1 a) (endExp (-1) a) s + fp1 (endExp 1 a) (endExp (-1) a) s * vf1 (endExp 1 a) (endExp (-1) a) s)) r =
         vEndPos a r - (vf1 (endExp 1 a) (endExp (-1) a) r + vf2 (endExp 1 a) (endExp (-1) a) r) := by
-      rw [← hproj_sub, ← hvend_fix_p r]; dsimp [vf1, vf2, projP, avg3]; ring
+      rw [← hproj_sub, ← hvend_fix_p r, projP_add, neg_add]
+      rfl
     have hn_eq : -projP (fun s => forcePair (endExp (-1) a) (endExp 1 a) s (vEndNeg a s) -
           (fp0 (endExp (-1) a) (endExp 1 a) s + fp1 (endExp (-1) a) (endExp 1 a) s * vf1 (endExp (-1) a) (endExp 1 a) s)) r =
         vEndNeg a r - (vf1 (endExp (-1) a) (endExp 1 a) r + vf2 (endExp (-1) a) (endExp 1 a) r) := by
-      rw [← hproj_sub, ← hvend_fix_n r]; dsimp [vf1, vf2, projP, avg3]; ring
+      rw [← hproj_sub, ← hvend_fix_n r, projP_add, neg_add]
+      rfl
     rw [hp_eq, hn_eq] at hop
     refine hcongr hop fun {U} hU t ht => ?_
     have hadd := opB_add_eq P (M := 2 * C_amp + 2 * (2 * C_amp) * C_J) (by positivity)
@@ -558,13 +560,17 @@ theorem vSol_jet3_bootstrap {eps : ℝ} (P : ModifiedKernelPack eps) :
             (fp1 (endExp 1 a) (endExp (-1) a) s * vf2 (endExp 1 a) (endExp (-1) a) s +
               (1 / 2 : ℂ) * (fp2 (endExp 1 a) (endExp (-1) a) s * (vf1 (endExp 1 a) (endExp (-1) a) s * vf1 (endExp 1 a) (endExp (-1) a) s))))) r =
         vEndPos a r - (vf1 (endExp 1 a) (endExp (-1) a) r + vf2 (endExp 1 a) (endExp (-1) a) r + vf3 (endExp 1 a) (endExp (-1) a) r) := by
-      rw [← hproj_sub, ← hvend_fix_p r]; dsimp [vf1, vf2, vf3, projP, avg3]; ring
+      rw [← hproj_sub, ← hvend_fix_p r, projP_add, projP_add, neg_add, neg_add]
+      simp only [vf3, sq, mul_assoc]
+      rfl
     have hn_eq : -projP (fun s => forcePair (endExp (-1) a) (endExp 1 a) s (vEndNeg a s) -
           (fp0 (endExp (-1) a) (endExp 1 a) s + fp1 (endExp (-1) a) (endExp 1 a) s * vf1 (endExp (-1) a) (endExp 1 a) s +
             (fp1 (endExp (-1) a) (endExp 1 a) s * vf2 (endExp (-1) a) (endExp 1 a) s +
               (1 / 2 : ℂ) * (fp2 (endExp (-1) a) (endExp 1 a) s * (vf1 (endExp (-1) a) (endExp 1 a) s * vf1 (endExp (-1) a) (endExp 1 a) s))))) r =
         vEndNeg a r - (vf1 (endExp (-1) a) (endExp 1 a) r + vf2 (endExp (-1) a) (endExp 1 a) r + vf3 (endExp (-1) a) (endExp 1 a) r) := by
-      rw [← hproj_sub, ← hvend_fix_n r]; dsimp [vf1, vf2, vf3, projP, avg3]; ring
+      rw [← hproj_sub, ← hvend_fix_n r, projP_add, projP_add, neg_add, neg_add]
+      simp only [vf3, sq, mul_assoc]
+      rfl
     rw [hp_eq, hn_eq] at hop
     refine hcongr hop fun {U} hU t ht => ?_
     let M1 : ℝ := 2 * C_amp + 2 * (2 * C_amp) * C_J

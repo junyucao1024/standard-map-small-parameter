@@ -458,12 +458,12 @@ private lemma jetCubCoeff_exp_comparison_along_inserted {A : ℝ} {d : SineSched
       have hBk4 : Bk ^ 4 = B₀ ^ 4 * Real.exp (4 * ε * (k : ℝ)) := by
         dsimp only [Bk]; rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; push_cast; ring
       have hKq_gt : 2 * (|A| * scheduleMaxK d) * L ^ 2 * Real.exp ε / (1 - Real.exp (-(2 * η - ε))) ≤ K_q := by
-        dsimp only [K_q]; linarith only []
+        exact le_add_of_nonneg_right zero_le_one
       refine hq.trans ?_
       calc (2 * |A| * scheduleMaxK d * L ^ 2 * Real.exp ε * Bk ^ 4) / (1 - Real.exp (-(2 * η - ε)))
-          = (2 * (|A| * scheduleMaxK d) * L ^ 2 * Real.exp ε / (1 - Real.exp (-(2 * η - ε)))) * Bk ^ 4 := by ring
+          = (2 * (|A| * scheduleMaxK d) * L ^ 2 * Real.exp ε / (1 - Real.exp (-(2 * η - ε)))) * Bk ^ 4 := by simp only [div_eq_mul_inv]; ac_rfl
         _ ≤ K_q * Bk ^ 4 := mul_le_mul_of_nonneg_right hKq_gt (by positivity)
-        _ = K_q * B₀ ^ 4 * Real.exp (4 * ε * (k : ℝ)) := by rw [hBk4]; ring
+        _ = K_q * B₀ ^ 4 * Real.exp (4 * ε * (k : ℝ)) := by rw [hBk4]; ac_rfl
     have hQr_d : norm2 (Qw - Qr) ≤ δ_q := by
       have hwjk_eq : wjk = orbitAt A d w (j + (k : ℤ)) := by dsimp only [wjk, wj]; rw [orbitAt_add]
       have hcmp := hQ_cmp M hM (j + (k : ℤ))
@@ -480,44 +480,19 @@ private lemma jetCubCoeff_exp_comparison_along_inserted {A : ℝ} {d : SineSched
     have hMQ_ge1 : 1 ≤ K_q * B₀ ^ 4 * Real.exp (4 * ε * (k : ℝ)) :=
       one_le_mul_of_one_le_of_one_le (one_le_mul_of_one_le_of_one_le hKq_ge1 (one_le_pow₀ hB0_ge1)) (Real.one_le_exp (by positivity))
     exact (jetCubTerm_head_diff_le hwj_reg hrj_reg hsgn hδd_nn hδv_nn hδq_nn hMQ_ge1 hδv_le
-      (fun l hl => hstep_le l (by omega)) hQw_n hQr_d hQw_col hQr_col).trans_eq (by dsimp only [L]; ring)
+      (fun l hl => hstep_le l (by omega)) hQw_n hQr_d hQw_col hQr_col).trans_eq (by dsimp only [L]; ac_rfl)
   have hhead_bd : 2 * ∑ k ∈ Finset.range N,
       norm2 (jetCubTerm A d wj (unitS A d wj) k - jetCubTerm A d rj (sgn • unitS A d rj) k) ≤
       C_hd * Real.exp (-c_R * (dj : ℝ)) := by
     have hsum_le : ∑ k ∈ Finset.range N,
         norm2 (jetCubTerm A d wj (unitS A d wj) k - jetCubTerm A d rj (sgn • unitS A d rj) k) ≤
         2000 * L ^ 3 * K_q * B₀ ^ 4 * Real.exp (4 * ε * (N : ℝ)) * (δ_d + δ_v + δ_q) * L ^ (6 * N) := by
-      have hterm2 : ∀ k ∈ Finset.range N,
-          norm2 (jetCubTerm A d wj (unitS A d wj) k - jetCubTerm A d rj (sgn • unitS A d rj) k) ≤
-            2000 * L ^ 3 * K_q * B₀ ^ 4 * Real.exp (4 * ε * (N : ℝ)) * (δ_d + δ_v + δ_q) * ((N : ℝ) * L ^ (4 * N)) := fun k hk => by
-        have hkN : k < N := Finset.mem_range.mp hk
-        have h1 := hterm_hd k hk
-        have hk1 : (k : ℝ) + 1 ≤ (N : ℝ) := by exact_mod_cast hkN
-        have hexp : Real.exp (4 * ε * (k : ℝ)) ≤ Real.exp (4 * ε * (N : ℝ)) :=
-          Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (Nat.cast_le.mpr hkN.le) (by positivity))
-        have hp : L ^ (4 * k) ≤ L ^ (4 * N) := pow_le_pow_right₀ (by linarith only [hL_ge4]) (by omega)
-        have hmul := mul_le_mul (mul_le_mul hexp hk1 (by positivity) (Real.exp_nonneg _)) hp (by positivity) (by positivity)
-        refine h1.trans ?_
-        calc 2000 * L ^ 3 * K_q * B₀ ^ 4 * Real.exp (4 * ε * (k : ℝ)) * ((k : ℝ) + 1) * L ^ (4 * k) * (δ_d + δ_v + δ_q)
-            = 2000 * L ^ 3 * K_q * B₀ ^ 4 * (δ_d + δ_v + δ_q) * (Real.exp (4 * ε * (k : ℝ)) * ((k : ℝ) + 1) * L ^ (4 * k)) := by ring
-          _ ≤ 2000 * L ^ 3 * K_q * B₀ ^ 4 * (δ_d + δ_v + δ_q) * (Real.exp (4 * ε * (N : ℝ)) * (N : ℝ) * L ^ (4 * N)) :=
-              mul_le_mul_of_nonneg_left hmul (by positivity)
-          _ = _ := by ring
-      have hsum_const := (Finset.sum_le_sum hterm2).trans (by simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul]; exact le_rfl)
-      have hN2 : ((N : ℝ) ^ 2) ≤ L ^ (2 * N) := by
-        have hN_le : (N : ℝ) ≤ L ^ N := by
-          have : (N : ℝ) ≤ (4 : ℝ) ^ N := by
-            clear * -; induction N with
-            | zero => norm_num
-            | succ n ih => push_cast; rw [pow_succ]; linarith [one_le_pow₀ (by norm_num : (1 : ℝ) ≤ 4) (n := n)]
-          exact this.trans (pow_le_pow_left₀ (by norm_num) hL_ge4 N)
-        exact (pow_le_pow_left₀ (Nat.cast_nonneg N) hN_le 2).trans_eq (by rw [← pow_mul, mul_comm])
-      refine hsum_const.trans ?_
-      calc (N : ℝ) * (2000 * L ^ 3 * K_q * B₀ ^ 4 * Real.exp (4 * ε * (N : ℝ)) * (δ_d + δ_v + δ_q) * ((N : ℝ) * L ^ (4 * N)))
-          = 2000 * L ^ 3 * K_q * B₀ ^ 4 * Real.exp (4 * ε * (N : ℝ)) * (δ_d + δ_v + δ_q) * ((N : ℝ) ^ 2 * L ^ (4 * N)) := by ring
-        _ ≤ 2000 * L ^ 3 * K_q * B₀ ^ 4 * Real.exp (4 * ε * (N : ℝ)) * (δ_d + δ_v + δ_q) * (L ^ (2 * N) * L ^ (4 * N)) :=
-            mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hN2 (by positivity)) (by positivity)
-        _ = _ := by rw [← pow_add]; congr 2; omega
+      refine sum_jet_head (p := 4)
+        (c := fun k => 2000 * L ^ 3 * K_q * B₀ ^ 4 * Real.exp (4 * ε * (k : ℝ)))
+        hL_ge4 (by positivity) (fun _ => by positivity) ?_ hterm_hd
+      intro k l h
+      dsimp only
+      gcongr
     have hL6N : L ^ (6 * N) ≤ Real.exp (β₂ / 2 * (dj : ℝ)) := by
       have hL_pos : 0 < L := by linarith only [hL_ge4]
       rw [show L ^ (6 * N) = Real.exp (((6 * N : ℕ) : ℝ) * Real.log L) by rw [Real.exp_natCast_mul, Real.exp_log hL_pos]]
@@ -529,7 +504,7 @@ private lemma jetCubCoeff_exp_comparison_along_inserted {A : ℝ} {d : SineSched
       push_cast; nlinarith only [h1, hβ2_pos, Nat.cast_nonneg (α := ℝ) dj]
     have hB4_eq : B₀ ^ 4 = K₀ ^ 4 * Real.exp (4 * ε * (dj : ℝ)) := by
       dsimp only [B₀]; rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; push_cast; ring
-    have hdd_sum : δ_d + δ_v + δ_q = D_sh * Real.exp (-β₂ * (dj : ℝ)) := by dsimp only [δ_d, δ_v, δ_q, D_sh]; ring
+    have hdd_sum : δ_d + δ_v + δ_q = D_sh * Real.exp (-β₂ * (dj : ℝ)) := by dsimp only [δ_d, δ_v, δ_q, D_sh]; rw [add_mul, add_mul]
     have hexp_all : Real.exp (4 * ε * (dj : ℝ)) * Real.exp (4 * ε * (N : ℝ)) * Real.exp (-β₂ * (dj : ℝ)) * Real.exp (β₂ / 2 * (dj : ℝ)) ≤
         Real.exp (-c_R * (dj : ℝ)) := by
       rw [← Real.exp_add, ← Real.exp_add, ← Real.exp_add]
@@ -542,7 +517,7 @@ private lemma jetCubCoeff_exp_comparison_along_inserted {A : ℝ} {d : SineSched
         ≤ 2 * (2000 * L ^ 3 * K_q * B₀ ^ 4 * Real.exp (4 * ε * (N : ℝ)) * (δ_d + δ_v + δ_q) * Real.exp (β₂ / 2 * (dj : ℝ))) :=
           mul_le_mul_of_nonneg_left (hsum_le.trans (mul_le_mul_of_nonneg_left hL6N (by positivity))) zero_le_two
       _ = C_hd * (Real.exp (4 * ε * (dj : ℝ)) * Real.exp (4 * ε * (N : ℝ)) * Real.exp (-β₂ * (dj : ℝ)) * Real.exp (β₂ / 2 * (dj : ℝ))) := by
-          dsimp only [C_hd]; rw [hB4_eq, hdd_sum]; ring
+          dsimp only [C_hd]; rw [hB4_eq, hdd_sum]; ac_rfl
       _ ≤ C_hd * Real.exp (-c_R * (dj : ℝ)) := mul_le_mul_of_nonneg_left hexp_all (by positivity)
   -- 2. Tail bound (`k ≥ N`):
   have htail_bd : 2 * ∑' k : ℕ, (norm2 (jetCubTerm A d wj (unitS A d wj) (k + N)) +
@@ -561,7 +536,8 @@ private lemma jetCubCoeff_exp_comparison_along_inserted {A : ℝ} {d : SineSched
       have hr : norm2 (jetCubTerm A d rj (sgn • unitS A d rj) (k + N)) ≤ C_rt * Real.exp (-(4 * η - 5 * ε) * ((k + N : ℕ) : ℝ)) := by
         rw [jetCubTerm_smul, norm2_smul', hsgn_abs, one_mul]
         exact norm2_jetCubTerm_le hrj_reg hB0_ge1 hη_pos hε_pos hεη hang_r hcon_r (k + N)
-      linarith only [hw, hr]
+      rw [two_mul, add_mul]
+      exact add_le_add hw hr
     have hts := (((summable_nat_add_iff N).mpr hsum_w).add ((summable_nat_add_iff N).mpr hsum_rs)).tsum_le_tsum hterm_tl hgeom
     rw [tsum_mul_left, tsum_exp_tail_le hr4_pos N] at hts
     have hexp_comb : B₀ ^ 9 * Real.exp (-(4 * η - 5 * ε) * (N : ℝ)) ≤
@@ -584,12 +560,21 @@ private lemma jetCubCoeff_exp_comparison_along_inserted {A : ℝ} {d : SineSched
           norm2 (jetCubTerm A d rj (sgn • unitS A d rj) (k + N)))
         ≤ 2 * (2 * C_rt * (Real.exp (-(4 * η - 5 * ε) * (N : ℝ)) / (1 - Real.exp (-(4 * η - 5 * ε))))) := hmul
       _ = 4 * (4 * (|A| * scheduleMaxK d) * L ^ 3 * K_q * Real.exp ε) / (1 - Real.exp (-(4 * η - 5 * ε))) *
-          (B₀ ^ 9 * Real.exp (-(4 * η - 5 * ε) * (N : ℝ))) := by dsimp only [C_rt]; ring
+          (B₀ ^ 9 * Real.exp (-(4 * η - 5 * ε) * (N : ℝ))) := by
+            dsimp only [C_rt]
+            rw [show (4 : ℝ) = 2 * 2 by norm_num]
+            simp only [div_eq_mul_inv]
+            ac_rfl
       _ ≤ 4 * (4 * (|A| * scheduleMaxK d) * L ^ 3 * K_q * Real.exp ε) / (1 - Real.exp (-(4 * η - 5 * ε))) *
           (K₀ ^ 9 * Real.exp (4 * η) * Real.exp (-c_R * (dj : ℝ))) :=
           mul_le_mul_of_nonneg_left hexp_comb (by have := one_le_scheduleMaxK d; positivity)
-      _ = C_tl * Real.exp (-c_R * (dj : ℝ)) := by dsimp only [C_tl]; ring
-  exact hsplit.trans (by linarith only [hhead_bd, htail_bd, Real.exp_nonneg (-c_R * (dj : ℝ))])
+      _ = C_tl * Real.exp (-c_R * (dj : ℝ)) := by
+        dsimp only [C_tl]
+        simp only [div_eq_mul_inv]
+        ac_rfl
+  refine hsplit.trans ((add_le_add hhead_bd htail_bd).trans ?_)
+  rw [← add_mul]
+  exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (Real.exp_nonneg _)
 
 /-! ### 4. Main exponential comparison for `shearObs` along inserted orbits -/
 
@@ -665,30 +650,27 @@ lemma shearObs_exp_comparison_along_inserted {A : ℝ} {d : SineSchedule}
       dsimp only [B₀]; rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; push_cast; ring
     have hKq_nn : 0 ≤ K_q := by have := one_le_scheduleMaxK d; dsimp only [K_q]; positivity
     have hle1 : 2 * (|A| * scheduleMaxK d) * L ^ 2 * Real.exp ε / (1 - Real.exp (-(2 * η - ε))) ≤ K_q := by
-      dsimp only [K_q]; linarith only []
+      exact le_add_of_nonneg_right zero_le_one
     constructor
     · calc norm2 (jetQuadCoeff A d x (unitS A d x))
           ≤ (2 * (|A| * scheduleMaxK d) * L ^ 2 * Real.exp ε / (1 - Real.exp (-(2 * η - ε)))) * B₀ ^ 4 := by
-            exact hq.trans_eq (by ring)
+            exact hq.trans_eq (by rw [mul_assoc (2 : ℝ) |A|, div_mul_eq_mul_div])
         _ ≤ K_q * B₀ ^ 9 := mul_le_mul hle1 hB49 (by positivity) hKq_nn
         _ ≤ C_qr * Real.exp (9 * ε * (dj : ℝ)) := by
-            rw [hB9, show K_q * (K₀ ^ 9 * Real.exp (9 * ε * (dj : ℝ))) = (K_q * K₀ ^ 9) * Real.exp (9 * ε * (dj : ℝ)) by ring]
+            rw [hB9, ← mul_assoc]
             refine mul_le_mul_of_nonneg_right ?_ (Real.exp_nonneg _)
             have hmax := mul_le_mul_of_nonneg_right (le_max_left K_q (8 * (|A| * scheduleMaxK d) * L ^ 3 * K_q * Real.exp ε /
               (1 - Real.exp (-(4 * η - 5 * ε))))) (by positivity : 0 ≤ K₀ ^ 9)
-            dsimp only [C_qr]; linarith only [hmax]
+            exact hmax.trans (le_add_of_nonneg_right zero_le_one)
     · calc norm2 (jetCubCoeff A d x (unitS A d x))
           ≤ (8 * (|A| * scheduleMaxK d) * L ^ 3 * K_q * Real.exp ε / (1 - Real.exp (-(4 * η - 5 * ε)))) * B₀ ^ 9 := by
-            exact hr.trans_eq (by ring)
+            exact hr.trans_eq (div_mul_eq_mul_div _ _ _).symm
         _ ≤ C_qr * Real.exp (9 * ε * (dj : ℝ)) := by
-            rw [hB9, show (8 * (|A| * scheduleMaxK d) * L ^ 3 * K_q * Real.exp ε / (1 - Real.exp (-(4 * η - 5 * ε)))) *
-              (K₀ ^ 9 * Real.exp (9 * ε * (dj : ℝ))) =
-              ((8 * (|A| * scheduleMaxK d) * L ^ 3 * K_q * Real.exp ε / (1 - Real.exp (-(4 * η - 5 * ε)))) * K₀ ^ 9) *
-                Real.exp (9 * ε * (dj : ℝ)) by ring]
+            rw [hB9, ← mul_assoc]
             refine mul_le_mul_of_nonneg_right ?_ (Real.exp_nonneg _)
             have hmax := mul_le_mul_of_nonneg_right (le_max_right K_q (8 * (|A| * scheduleMaxK d) * L ^ 3 * K_q * Real.exp ε /
               (1 - Real.exp (-(4 * η - 5 * ε))))) (by positivity : 0 ≤ K₀ ^ 9)
-            dsimp only [C_qr]; linarith only [hmax]
+            exact hmax.trans (le_add_of_nonneg_right zero_le_one)
   have hQRw := hQR_bd hwj_reg hang_w hcon_w
   have hQRr := hQR_bd hrj_reg hang_r hcon_r
   have hvr_n : norm2 (sgn • unitS A d rj) = 1 := by
@@ -712,7 +694,7 @@ lemma shearObs_exp_comparison_along_inserted {A : ℝ} {d : SineSchedule}
       (U.hline M hM j).1.trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (by
         have : c_base ≤ U.β_line := (min_le_left _ _).trans (min_le_right _ _)
         nlinarith only [this, Nat.cast_nonneg (α := ℝ) dj])) U.hC_line.le)
-    exact (hv_diff.trans (mul_le_mul_of_nonneg_left h1 zero_le_two)).trans_eq (by ring)
+    exact (hv_diff.trans (mul_le_mul_of_nonneg_left h1 zero_le_two)).trans_eq (by ac_rfl)
   have hd_Q : norm2 (jetQuadCoeff A d wj (unitS A d wj) - jetQuadCoeff A d rj (sgn • unitS A d rj)) ≤
       C_Q * Real.exp (-c_base * (dj : ℝ)) := by
     rw [jetQuadCoeff_smul, hsgn2, one_smul]
@@ -721,7 +703,7 @@ lemma shearObs_exp_comparison_along_inserted {A : ℝ} {d : SineSchedule}
       nlinarith only [this, Nat.cast_nonneg (α := ℝ) dj])) hCQ_pos.le)
   have hd_R : norm2 (jetCubCoeff A d wj (unitS A d wj) - jetCubCoeff A d rj (sgn • unitS A d rj)) ≤
       C_R * Real.exp (-c_base * (dj : ℝ)) :=
-    (hR_cmp M hM j sgn hsgn ((hv_diff.trans (mul_le_mul_of_nonneg_left (U.hline M hM j).1 zero_le_two)).trans_eq (by ring))).trans
+    (hR_cmp M hM j sgn hsgn ((hv_diff.trans (mul_le_mul_of_nonneg_left (U.hline M hM j).1 zero_le_two)).trans_eq (by ac_rfl))).trans
       (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (by
         have : c_base ≤ c_R := (min_le_right _ _).trans (min_le_right _ _)
         nlinarith only [this, Nat.cast_nonneg (α := ℝ) dj])) hCR_pos.le)
@@ -729,15 +711,13 @@ lemma shearObs_exp_comparison_along_inserted {A : ℝ} {d : SineSchedule}
       norm2 (jetQuadCoeff A d wj (unitS A d wj) - jetQuadCoeff A d rj (sgn • unitS A d rj)) +
       norm2 (jetCubCoeff A d wj (unitS A d wj) - jetCubCoeff A d rj (sgn • unitS A d rj)) ≤
       (S.C_sh + 2 * U.C_line + C_Q + C_R) * Real.exp (-c_base * (dj : ℝ)) := by
-    have heq : (S.C_sh + 2 * U.C_line + C_Q + C_R) * Real.exp (-c_base * (dj : ℝ)) =
-        S.C_sh * Real.exp (-c_base * (dj : ℝ)) + 2 * U.C_line * Real.exp (-c_base * (dj : ℝ)) +
-        C_Q * Real.exp (-c_base * (dj : ℝ)) + C_R * Real.exp (-c_base * (dj : ℝ)) := by ring
-    linarith only [hd_q, hd_v, hd_Q, hd_R, heq]
+    rw [add_mul, add_mul, add_mul]
+    exact add_le_add (add_le_add (add_le_add hd_q hd_v) hd_Q) hd_R
   have hM36 : M_QR ^ 36 = C_qr ^ 36 * Real.exp (324 * ε * (dj : ℝ)) := by
     dsimp only [M_QR]; rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; push_cast; ring
   refine hlip.trans ((mul_le_mul_of_nonneg_left hsum_d (by positivity)).trans ?_)
   rw [hM36, show C_sh * (C_qr ^ 36 * Real.exp (324 * ε * (dj : ℝ))) * ((S.C_sh + 2 * U.C_line + C_Q + C_R) * Real.exp (-c_base * (dj : ℝ))) =
-    C_o * (Real.exp (324 * ε * (dj : ℝ)) * Real.exp (-c_base * (dj : ℝ))) by dsimp only [C_o]; ring, ← Real.exp_add]
+    C_o * (Real.exp (324 * ε * (dj : ℝ)) * Real.exp (-c_base * (dj : ℝ))) by dsimp only [C_o]; ac_rfl, ← Real.exp_add]
   refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) (by have := S.hC_sh; have := U.hC_line; dsimp only [C_o]; positivity)
   have hε_cb : ε ≤ c_base / 700 := min_le_right _ _
   dsimp only [c_o]; nlinarith only [hε_cb, hcbase_pos, Nat.cast_nonneg (α := ℝ) dj]

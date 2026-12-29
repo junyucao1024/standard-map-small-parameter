@@ -135,12 +135,16 @@ theorem anchor_N_Z_regular
   obtain ⟨_,_,n₀,_,_,hlaw⟩ := hω.array_laws
   filter_upwards [anc.hmain_ev,eventually_ge_atTop n₀,
     (goodOmega_x_off_top hω).1.eventually (eventually_gt_atTop 0)] with n hn hn₀ hx
-  have h₀ := (hlaw n hn₀).2.2.2.2.2.2.2.2.2 0 (Nat.zero_le _) 0 (Nat.zero_le _)
-  have he : norm2 (valleyE0 T ω n) = 1 := (h₀.1.2 0).2.2.2.2.1
+  have h₀ := (hlaw n hn₀).cell 0 (Nat.zero_le _) 0 (Nat.zero_le _)
+  have he : norm2 (valleyE0 T ω n) = 1 := (h₀.consistent.2 0).2.2.2.2.1
   have hu : (valleyU T ω n).det ≠ 0 := by
     rw [valleyU,colMat_det]
-    exact h₀.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  obtain ⟨_,ha,_,har,hy,hyr,_,_,_,_,_,_,hp,_⟩ := hn
+    exact h₀.transverse
+  have ha := hn.scalar_diff
+  have har := hn.scalar_real
+  have hy := hn.arc_diff
+  have hyr := hn.arc_real
+  have hp := hn.transfer
   obtain ⟨hz,hzr⟩ := recover_Z hu (anc.hY_def n) hy
     (fun t ht => hyr t (by simpa [mem_ball] using ht))
   obtain ⟨hd,hr⟩ := recover_N he hx hz hzr ha har (anc.hA_def n)

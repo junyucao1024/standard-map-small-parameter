@@ -30,12 +30,47 @@ def angleBlockCutoff (C_B C_T η : ℝ) : ℝ :=
   let P_poly := 2 * C_T + P_step
   max (max 20 (100 / η)) (max (polyExpThresh A_step P_step (η / 25)) (polyExpThresh C_poly P_poly (η / 10)))
 
-lemma inSeg_trans_right {a b c d : ℕ} (h1 : inSeg a b c) (h2 : inSeg c b d) : inSeg a b d := by
-  dsimp only [inSeg] at h1 h2 ⊢; omega
+namespace inSeg
+
+variable {a b c d i : ℕ}
+
+lemma asc (h : inSeg a b i) (hab : a ≤ b) : a ≤ i ∧ i ≤ b := by
+  simpa only [inSeg, min_eq_left hab, max_eq_right hab] using h
+
+lemma desc (h : inSeg a b i) (hba : b ≤ a) : b ≤ i ∧ i ≤ a := by
+  simpa only [inSeg, min_eq_right hba, max_eq_left hba] using h
+
+lemma of_asc (h : a ≤ i) (h' : i ≤ b) : inSeg a b i :=
+  ⟨(min_le_left ..).trans h, h'.trans (le_max_right ..)⟩
+
+lemma of_desc (h : b ≤ i) (h' : i ≤ a) : inSeg a b i :=
+  ⟨(min_le_right ..).trans h, h'.trans (le_max_left ..)⟩
+
+lemma sub (hc : inSeg a b c) (hd : inSeg a b d) (hi : inSeg c d i) : inSeg a b i :=
+  ⟨(le_min hc.1 hd.1).trans hi.1, hi.2.trans (max_le hc.2 hd.2)⟩
+
+lemma between (hc : inSeg a b c) (hd : inSeg c b d) : inSeg a d c := by
+  rcases le_total a b with h | h
+  · exact of_asc (hc.asc h).1 (hd.asc (hc.asc h).2).1
+  · exact of_desc (hd.desc (hc.desc h).1).2 (hc.desc h).2
+
+lemma split_at (hi : inSeg a b i) (c : ℕ) : inSeg a c i ∨ inSeg c b i := by
+  rcases le_total a b with h | h
+  · rcases le_total i c with l | r
+    · exact .inl (of_asc (hi.asc h).1 l)
+    · exact .inr (of_asc r (hi.asc h).2)
+  · rcases le_total c i with r | l
+    · exact .inl (of_desc r (hi.desc h).2)
+    · exact .inr (of_desc (hi.desc h).1 l)
+
+end inSeg
+
+lemma inSeg_trans_right {a b c d : ℕ} (h1 : inSeg a b c) (h2 : inSeg c b d) : inSeg a b d :=
+  h1.sub ⟨min_le_right .., le_max_right ..⟩ h2
 
 lemma inSeg_sub_of_mem_Icc {a b c d : ℕ} (h1 : inSeg a b c) (h2 : min a c ≤ d ∧ d ≤ max a c) :
-    inSeg a b d := by
-  dsimp only [inSeg] at h1 ⊢; omega
+    inSeg a b d :=
+  inSeg.sub ⟨min_le_left .., le_max_left ..⟩ h1 h2
 
 /-- Helper 1: `0 ≤ SL.H q.1 (dir * m)` for every `m < firstLowerDist ... dir`. -/
 lemma side_height_nonneg {d_plus d_minus h_mult b : ℝ → ℝ} {C C₂ k_s : ℝ}
@@ -226,31 +261,59 @@ lemma step_norm_at_r1 {d_plus d_minus h_mult b : ℝ → ℝ} {C M₀ M_area C�
     _ = 2 * C_B * (6 * C_B ^ 2 * (2 + b₀)) ^ P_step := by rw [← Real.rpow_mul (by positivity), ← mul_assoc]
     _ = A_step * (2 + b₀) ^ P_step := by rw [Real.mul_rpow (by positivity) (by positivity), ← mul_assoc]
 
-private lemma natAbs_sub_between_left {l s r k : ℕ} (hr : inSeg (l - s) l r) (hk : inSeg r l k) :
-    min s ((k : ℤ) - (l : ℤ)).natAbs ≤ ((r : ℤ) - (l : ℤ)).natAbs ∧
-    ((r : ℤ) - (l : ℤ)).natAbs ≤ max s ((k : ℤ) - (l : ℤ)).natAbs := by
-  dsimp only [inSeg] at hr hk; omega
+-- On either side of the valley, absolute displacement is monotone
+-- along the segment. This also covers the truncation of l - s at zero.
+private lemma left_dist {k l : ℕ} (h : k ≤ l) :
+    ((k : ℤ) - l).natAbs = l - k := by
+  rw [← Int.natAbs_neg, neg_sub, ← Int.natCast_sub h, Int.natAbs_natCast]
 
-private lemma natAbs_sub_between_right {l s r k : ℕ} (hr : inSeg (l + s) l r) (hk : inSeg r l k) :
-    min s ((k : ℤ) - (l : ℤ)).natAbs ≤ ((r : ℤ) - (l : ℤ)).natAbs ∧
-    ((r : ℤ) - (l : ℤ)).natAbs ≤ max s ((k : ℤ) - (l : ℤ)).natAbs := by
-  dsimp only [inSeg] at hr hk; omega
+private lemma right_dist {k l : ℕ} (h : l ≤ k) :
+    ((k : ℤ) - l).natAbs = k - l := by
+  rw [← Int.natCast_sub h, Int.natAbs_natCast]
+
+lemma left_offset {l s i : ℕ} (hi : inSeg (l - s) l i) :
+    (i : ℤ) - l = (-1 : ℤ) * (((i : ℤ) - l).natAbs : ℤ) ∧ ((i : ℤ) - l).natAbs ≤ s := by
+  obtain ⟨h₁,h₂⟩ := hi.asc (Nat.sub_le ..)
+  constructor
+  · rw [Int.natCast_natAbs, abs_of_nonpos (sub_nonpos.mpr (Int.ofNat_le.mpr h₂)), neg_one_mul, neg_neg]
+  · rw [left_dist h₂]; omega
+
+lemma right_offset {l s i : ℕ} (hi : inSeg (l + s) l i) :
+    (i : ℤ) - l = (1 : ℤ) * (((i : ℤ) - l).natAbs : ℤ) ∧ ((i : ℤ) - l).natAbs ≤ s := by
+  obtain ⟨h₁,h₂⟩ := hi.desc (Nat.le_add_right ..)
+  constructor
+  · rw [Int.natCast_natAbs, abs_of_nonneg (sub_nonneg.mpr (Int.ofNat_le.mpr h₁)), one_mul]
+  · rw [right_dist h₁]; omega
 
 private lemma natAbs_sub_Icc_left {l s k t : ℕ} (hk : inSeg (l - s) l k)
     (ht : min (l - s) k ≤ t ∧ t ≤ max (l - s) k) :
     min s ((k : ℤ) - (l : ℤ)).natAbs ≤ ((t : ℤ) - (l : ℤ)).natAbs ∧
     ((t : ℤ) - (l : ℤ)).natAbs ≤ max s ((k : ℤ) - (l : ℤ)).natAbs := by
-  dsimp only [inSeg] at hk; omega
+  obtain ⟨hk₁,hk₂⟩ := hk.asc (Nat.sub_le ..)
+  obtain ⟨ht₁,ht₂⟩ := inSeg.asc ht hk₁
+  exact inSeg.of_desc (by
+    rw [left_dist hk₂, left_dist (ht₂.trans hk₂)]; exact Nat.sub_le_sub_left ht₂ _)
+    (left_offset (inSeg_sub_of_mem_Icc hk ht)).2
 
 private lemma natAbs_sub_Icc_right {l s k t : ℕ} (hk : inSeg (l + s) l k)
     (ht : min (l + s) k ≤ t ∧ t ≤ max (l + s) k) :
     min s ((k : ℤ) - (l : ℤ)).natAbs ≤ ((t : ℤ) - (l : ℤ)).natAbs ∧
     ((t : ℤ) - (l : ℤ)).natAbs ≤ max s ((k : ℤ) - (l : ℤ)).natAbs := by
-  dsimp only [inSeg] at hk; omega
+  obtain ⟨hk₁,hk₂⟩ := hk.desc (Nat.le_add_right ..)
+  obtain ⟨ht₁,ht₂⟩ := inSeg.desc ht hk₂
+  exact inSeg.of_desc (by
+    rw [right_dist hk₁, right_dist (hk₁.trans ht₁)]; exact Nat.sub_le_sub_right ht₁ _)
+    (right_offset (inSeg_sub_of_mem_Icc hk ht)).2
 
-private lemma mem_Icc_of_inSeg_right {a b r k : ℕ} (hr : inSeg a b r) (hk : inSeg r b k) :
-    min a k ≤ r ∧ r ≤ max a k := by
-  dsimp only [inSeg] at hr hk; omega
+private lemma natAbs_sub_between_left {l s r k : ℕ} (hr : inSeg (l - s) l r) (hk : inSeg r l k) :
+    min s ((k : ℤ) - (l : ℤ)).natAbs ≤ ((r : ℤ) - (l : ℤ)).natAbs ∧
+    ((r : ℤ) - (l : ℤ)).natAbs ≤ max s ((k : ℤ) - (l : ℤ)).natAbs :=
+  natAbs_sub_Icc_left (inSeg_trans_right hr hk) (hr.between hk)
+
+private lemma natAbs_sub_between_right {l s r k : ℕ} (hr : inSeg (l + s) l r) (hk : inSeg r l k) :
+    min s ((k : ℤ) - (l : ℤ)).natAbs ≤ ((r : ℤ) - (l : ℤ)).natAbs ∧
+    ((r : ℤ) - (l : ℤ)).natAbs ≤ max s ((k : ℤ) - (l : ℤ)).natAbs :=
+  natAbs_sub_Icc_right (inSeg_trans_right hr hk) (hr.between hk)
 
 private lemma natAbs_sub_Q_Icc_left {l s d k t : ℕ} (hsd : s < d) (hdl : d ≤ l)
     (hk : inSeg l (l - d) k) (hkn : k ≠ l - d)
@@ -258,7 +321,18 @@ private lemma natAbs_sub_Q_Icc_left {l s d k t : ℕ} (hsd : s < d) (hdl : d ≤
     (inSeg l (l - d) t ∧ t ≠ l - d) ∧
     min s ((k : ℤ) - (l : ℤ)).natAbs ≤ ((t : ℤ) - (l : ℤ)).natAbs ∧
     ((t : ℤ) - (l : ℤ)).natAbs ≤ max s ((k : ℤ) - (l : ℤ)).natAbs := by
-  dsimp only [inSeg] at hk ⊢; omega
+  obtain ⟨hk₁,hk₂⟩ := hk.desc (Nat.sub_le ..)
+  have hs : l - d < l - s := by omega
+  have ht₁ := (lt_min hs (lt_of_le_of_ne hk₁ (Ne.symm hkn))).trans_le ht.1
+  have ht₂ := ht.2.trans (max_le (Nat.sub_le ..) hk₂)
+  refine ⟨⟨inSeg.of_desc ht₁.le ht₂, ht₁.ne'⟩, ?_⟩
+  rw [left_dist hk₂, left_dist ht₂]
+  have hseg : inSeg (l - s) k t := ht
+  rcases le_total (l - s) k with h | h
+  · obtain ⟨h₁,h₂⟩ := hseg.asc h
+    exact inSeg.of_desc (Nat.sub_le_sub_left h₂ _) (by omega)
+  · obtain ⟨h₁,h₂⟩ := hseg.desc h
+    exact inSeg.of_asc (by omega) (Nat.sub_le_sub_left h₁ _)
 
 private lemma natAbs_sub_Q_Icc_right {l s d k t : ℕ} (hsd : s < d)
     (hk : inSeg l (l + d) k) (hkn : k ≠ l + d)
@@ -266,17 +340,31 @@ private lemma natAbs_sub_Q_Icc_right {l s d k t : ℕ} (hsd : s < d)
     (inSeg l (l + d) t ∧ t ≠ l + d) ∧
     min s ((k : ℤ) - (l : ℤ)).natAbs ≤ ((t : ℤ) - (l : ℤ)).natAbs ∧
     ((t : ℤ) - (l : ℤ)).natAbs ≤ max s ((k : ℤ) - (l : ℤ)).natAbs := by
-  dsimp only [inSeg] at hk ⊢; omega
+  obtain ⟨hk₁,hk₂⟩ := hk.asc (Nat.le_add_right ..)
+  have ht₁ := (le_min (Nat.le_add_right ..) hk₁).trans ht.1
+  have ht₂ := ht.2.trans_lt (max_lt (Nat.add_lt_add_left hsd _) (lt_of_le_of_ne hk₂ hkn))
+  refine ⟨⟨inSeg.of_asc ht₁ ht₂.le, ht₂.ne⟩, ?_⟩
+  rw [right_dist hk₁, right_dist ht₁]
+  have hseg : inSeg (l + s) k t := ht
+  rcases le_total (l + s) k with h | h
+  · obtain ⟨h₁,h₂⟩ := hseg.asc h
+    exact inSeg.of_asc (by omega) (Nat.sub_le_sub_right h₂ _)
+  · obtain ⟨h₁,h₂⟩ := hseg.desc h
+    exact inSeg.of_desc (Nat.sub_le_sub_right h₁ _) (by omega)
 
-private lemma natAbs_sub_Q_left {l d t : ℕ} (ht : inSeg l (l - d) t) (htn : t ≠ l - d) :
+lemma natAbs_sub_Q_left {l d t : ℕ} (ht : inSeg l (l - d) t) (htn : t ≠ l - d) :
     (t : ℤ) - (l : ℤ) = (-1 : ℤ) * (((t : ℤ) - (l : ℤ)).natAbs : ℤ) ∧
     ((t : ℤ) - (l : ℤ)).natAbs < d := by
-  dsimp only [inSeg] at ht; omega
+  obtain ⟨h₁,h₂⟩ := ht.desc (Nat.sub_le ..)
+  refine ⟨(left_offset (inSeg.of_asc h₁ h₂)).1, ?_⟩
+  rw [left_dist h₂]; omega
 
-private lemma natAbs_sub_Q_right {l d t : ℕ} (ht : inSeg l (l + d) t) (htn : t ≠ l + d) :
+lemma natAbs_sub_Q_right {l d t : ℕ} (ht : inSeg l (l + d) t) (htn : t ≠ l + d) :
     (t : ℤ) - (l : ℤ) = (1 : ℤ) * (((t : ℤ) - (l : ℤ)).natAbs : ℤ) ∧
     ((t : ℤ) - (l : ℤ)).natAbs < d := by
-  dsimp only [inSeg] at ht; omega
+  obtain ⟨h₁,h₂⟩ := ht.asc (Nat.le_add_right ..)
+  refine ⟨(right_offset (inSeg.of_desc h₁ h₂)).1, ?_⟩
+  rw [right_dist h₁]; omega
 
 /-- Helper 5a: column norm bounds for Case A (`k ∈ inSeg r0 l`, `P`-side). -/
 lemma exceptional_cols_P_side {d_plus d_minus h_mult b : ℝ → ℝ} {C C₂ k_s : ℝ}
@@ -361,7 +449,7 @@ lemma exceptional_cols_P_side {d_plus d_minus h_mult b : ℝ → ℝ} {C C₂ k_
   rw [← hk_Pinfo.1, ← hs_Pinfo.1] at h7a_k
   have hm_nn : 0 ≤ SL.H q.1 ((s_min : ℤ) - (l : ℤ)) := by rw [hs_Pinfo.1]; exact side_height_nonneg SL hdP2 hs_Pinfo.2.2
   have hm_le_r0 : SL.H q.1 ((s_min : ℤ) - (l : ℤ)) ≤ SL.H q.1 z_r0 :=
-    hs_le r0 (Finset.mem_Icc.mpr (mem_Icc_of_inSeg_right hr0_in' hk_P))
+    hs_le r0 (Finset.mem_Icc.mpr (inSeg.between hr0_in' hk_P))
   have hW_bd := hW_tri (SL.H q.1 ((s_min : ℤ) - (l : ℤ))) (fun t hlo hhi => hs_le t (Finset.mem_Icc.mpr ⟨hlo, hhi⟩))
   have hc1 : norm2 (matApp M (0, 1)) ≤
       (1 + Real.sqrt 2 * C_T * 2 ^ C_T) * (2 + b₀) ^ C_T * Real.exp (SL.H q.1 z_r0 + (1 - η) * b₀) := by

@@ -181,10 +181,10 @@ private theorem valley_bounds (hω : GoodTwoPeakOmega T D_exc M_idx ω) (hi : id
     eventually_sparse_z_bounds hω hi anc,(goodOmega_x_off_top hω).1.eventually_ge_atTop 0]
     with n hn hanc hreg hz hx
   let x := T.x_off n ω
-  have hR : (4:ℝ) ≤ Real.exp (deg.c_disk*x) := by linarith only [hanc.1]
+  have hR : (4:ℝ) ≤ Real.exp (deg.c_disk*x) := by linarith only [hanc.radius]
   have hsub := ball_subset_ball (x := (0:ℂ)) hR
   have he : norm2 (valleyE0 T ω n) = 1 :=
-    (((hlaw n hn).2.2.2.2.2.2.2.2.2 0 (Nat.zero_le _) 0 (Nat.zero_le _)).1.2 0).2.2.2.2.1
+    (((hlaw n hn).cell 0 (Nat.zero_le _) 0 (Nat.zero_le _)).consistent.2 0).2.2.2.2.1
   refine ⟨⟨(hreg.2.1.mono hsub).const_smul (Real.exp (-x):ℂ),?_,?_⟩,
     ⟨((hz.diff.mono (ball_subset_ball (by norm_num : (4:ℝ) ≤ 6))).deriv isOpen_ball).const_smul (Real.exp (-x):ℂ),?_,?_⟩⟩
   · intro s hs
@@ -192,7 +192,7 @@ private theorem valley_bounds (hω : GoodTwoPeakOmega T D_exc M_idx ω) (hi : id
     exact real_smul (hreg.2.2 s (hsub hs')).2 _
   · intro t ht
     have hc : norm2C (scaledN anc n t - ofReal2 (valleyE0 T ω n)) ≤ 1 :=
-      (hanc.2.2.2.2.2.2.2.2.2.2.2.2.1 t (hsub ht)).2.2.2.2.2.1.trans (Real.exp_le_one_iff.mpr (by linarith only [hx]))
+      (hanc.transfer t (hsub ht)).2.2.2.2.2.1.trans (Real.exp_le_one_iff.mpr (by linarith only [hx]))
     have hb := norm2C_add_le (scaledN anc n t - ofReal2 (valleyE0 T ω n)) (ofReal2 (valleyE0 T ω n))
     rw [sub_add_cancel,norm2C_ofReal2,he] at hb
     linarith only [hc,hb]
@@ -212,7 +212,9 @@ private theorem normalized_eq (anc : AnchorArcData T deg M_idx ω idx true) :
       normalized anc n t w = push (exteriorD anc n t) (velocity anc n t)
         (scaledN anc n t) (scaledY anc n t) w := by
   filter_upwards [anc.hmain_ev] with n hn t ht w
-  obtain ⟨hR,_,_,_,_,_,_,_,_,_,_,hl,hz,_⟩ := hn
+  have hR := hn.radius
+  have hl := hn.chain
+  have hz := hn.transfer
   have ht' : t ∈ ball (0:ℂ) (Real.exp (deg.c_disk*T.x_off n ω)) :=
     ball_subset_ball (by linarith only [hR]) (openBox_subset_ball anc.hr₀_le2 ht)
   obtain ⟨hD,hX,_⟩ := hl t ht

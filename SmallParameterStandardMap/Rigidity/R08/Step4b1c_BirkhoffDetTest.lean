@@ -48,9 +48,9 @@ theorem birkhoff_jet3_det_eq_or_flat (H Φ : Jet3) {lam : ℝ}
     have h2 := congrArg (fun J : Jet3 => J.p1.c01) hTTi
     have h3 := congrArg (fun J : Jet3 => J.p2.c10) hTTi
     have h4 := congrArg (fun J : Jet3 => J.p2.c01) hTTi
-    simp only [Jet3.comp3, Jet3.substPoly3, Jet3.id, Poly3.coord1, Poly3.coord2,
-      Poly3.add, Poly3.smul, Poly3.mul3, hT10, hT01, hT20, hT21] at h1 h2 h3 h4
-    exact ⟨by linarith, by linarith, by linarith, by linarith⟩
+    simp only [Jet3.comp3, Jet3.subst_c10, Jet3.subst_c01, Jet3.id, Poly3.coord1, Poly3.coord2,
+      hT10, hT01, hT20, hT21, zero_mul, one_mul, zero_add, add_zero] at h1 h2 h3 h4
+    exact ⟨h1, h2, h3, h4⟩
   by_cases hc1 : c1 = 0
   · right
     have hc2 : c2 = 0 := by
@@ -258,9 +258,9 @@ theorem birkhoff_jet3_det_eq_or_flat (H Φ : Jet3) {lam : ℝ}
       rw [show Q = (T.comp3 Φ).comp3 Tinv from rfl, jac_comp3_zero, jac_comp3_zero,
         Matrix.det_mul, Matrix.det_mul]
       have hTd : (T.jac 0).det = 1 := by
-        simp [Jet3.jac, Matrix.det_fin_two, Poly3.dx, Poly3.dy, hT10, hT01, hT20, hT21]
+        simp [Jet3.jac_zero, Matrix.det_fin_two_of, hT10, hT01, hT20, hT21]
       have hTid : (Tinv.jac 0).det = 1 := by
-        simp [Jet3.jac, Matrix.det_fin_two, Poly3.dx, Poly3.dy, hTi_lin.1, hTi_lin.2.1, hTi_lin.2.2.1, hTi_lin.2.2.2]
+        simp [Jet3.jac_zero, Matrix.det_fin_two_of, hTi_lin.1, hTi_lin.2.1, hTi_lin.2.2.1, hTi_lin.2.2.2]
       rw [hTd, hTid, one_mul, mul_one]
     have hT_H_Ti : (T.comp3 H).comp3 Tinv = Hnf := by
       rw [hconj, Jet3.comp3_assoc, hTTi, Jet3.comp3_id_right]

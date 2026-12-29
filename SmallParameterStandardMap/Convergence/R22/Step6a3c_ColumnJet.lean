@@ -90,7 +90,9 @@ private lemma frame_ev (hω : GoodTwoPeakOmega T D_exc M_idx ω) (hidx : idx < M
     anchor_N_Z_regular T hω deg hidx anc,anc.hmain_ev] with n hd hax hzn hmain
   obtain ⟨d⟩ := hd
   have h := hax d
-  obtain ⟨_,_,_,_,_,_,_,hU,hUr,_,_,_,hf,_⟩ := hmain
+  have hU := hmain.shear_diff
+  have hUr := hmain.shear_real
+  have hf := hmain.transfer
   obtain ⟨_,_,_,_,_,_,_,hΦ,_⟩ := d.data
   let Ω := ball (0 : ℂ) (exp (deg.c_disk * T.x_off n ω))
   let a := T.extQ_X n 0 (idx+1) ω
@@ -147,7 +149,7 @@ private lemma jet_ev (hω : GoodTwoPeakOmega T D_exc M_idx ω) (hidx : idx < M_i
   let d := Classical.choice hd
   have h := hax d
   obtain ⟨hx,hg,_,_,_,hr,hp₄,hΦ,hb,_⟩ := d.data
-  obtain ⟨_,_,_,_,_,_,_,_,_,hD,_⟩ := hmain
+  have hD := hmain.column_bound
   obtain ⟨_,_,hd',_,hL,hreal,_⟩ := hf
   let x := T.x_off n ω
   let a := T.extQ_X n 0 (idx+1) ω

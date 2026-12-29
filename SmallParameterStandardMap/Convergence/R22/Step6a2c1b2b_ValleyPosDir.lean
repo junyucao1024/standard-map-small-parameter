@@ -531,14 +531,14 @@ theorem row_col_valley_match_at_anchor {d_plus d_minus h_mult b : ℝ → ℝ} {
     cases isP
     · by_cases hr0 : r = 0
       · subst hr0; filter_upwards [eventually_ge_atTop n₀] with n hn
-        simp only [Bool.false_eq_true, ↓reduceIte, R_mv, (hlaw n hn).2.2.2.2.2.2.2.2.1 c hc, abs_zero]; norm_num
+        simp only [Bool.false_eq_true, ↓reduceIte, R_mv, (hlaw n hn).s_zero c hc, abs_zero]; norm_num
       · have hlim := hmoves.1 (Nat.pos_of_ne_zero hr0)
         filter_upwards [hlim.eventually (Metric.ball_mem_nhds _ zero_lt_one)] with n hn
         rw [Real.dist_eq] at hn; simp only [Bool.false_eq_true, ↓reduceIte, R_mv, hr0]
         have := abs_sub_abs_le_abs_sub (T.s_move n r c ω) (T.s_pos (r - 1) ω); linarith
     · by_cases hc0 : c = 0
       · subst hc0; filter_upwards [eventually_ge_atTop n₀] with n hn
-        simp only [↓reduceIte, R_mv, (hlaw n hn).2.2.2.2.2.2.2.1 r hr, abs_zero]; norm_num
+        simp only [↓reduceIte, R_mv, (hlaw n hn).t_zero r hr, abs_zero]; norm_num
       · have hlim := hmoves.2.1 (Nat.pos_of_ne_zero hc0)
         filter_upwards [hlim.eventually (Metric.ball_mem_nhds _ zero_lt_one)] with n hn
         rw [Real.dist_eq] at hn; simp only [↓reduceIte, R_mv, hc0]
@@ -585,16 +585,37 @@ theorem row_col_valley_match_at_anchor {d_plus d_minus h_mult b : ℝ → ℝ} {
   have hCB_le : C_B ≤ C_B_eff := by linarith only [hCB1_le]
   have hCD0_le : C_D0 ≤ C_B_eff := le_trans (by linarith) (le_max_right _ _)
   have hD_ge_halfx : T.x_off n ω / 2 ≤ T.D_band n ω := by
-    have hb2 : T.b_edge n ω < 2 * T.D_band n ω := hL.2.2.2.1
-    linarith only [hb2, min_le_right (T.x_off n ω) (T.b_edge n ω - T.x_off n ω), hL.2.2.2.2.1, hD_b.1]
-  rcases hL.2.2.2.2.2.2.2.2.2 r₀ hr₀ c₀ hc₀ with
-    ⟨hcons, htQ_anc, hord_anc_raw, hhtQ_anc, _, _, _, _, _, _, _, _, _, he00_anc, _, _, _, _,
-     _, _, hhaP_anc, hhaQ_anc, _, _, _, _, _, _, _, _, hsb_anc_raw, hshP_anc, hshQ_anc, _, _, _, _,
-     hend_anc_raw, _, _, _, _, _, _, _, _, _, _, _⟩
-  rcases hL.2.2.2.2.2.2.2.2.2 r hr c hc with
-    ⟨hcons', htQ_rc, hord_rc, hhtQ_rc, _, _, _, _, _, _, _, _, _, he00_rc, _, _, _, _,
-     _, _, hhaP_rc, hhaQ_rc, _, _, _, _, _, hoQ_diff_rc, haP_diff_rc, haQ_diff_rc, hsb_rc_raw,
-     _, hshQ_rc, _, _, _, _, hend_rc_raw, _, _, hdisk_oQ_rc, _, _, hP_mv, hQ_mv, _, _, _, _⟩
+    have hb2 : T.b_edge n ω < 2 * T.D_band n ω := hL.edge_upper
+    linarith only [hb2, min_le_right (T.x_off n ω) (T.b_edge n ω - T.x_off n ω), hL.width, hD_b.1]
+  have hanchor := hL.cell r₀ hr₀ c₀ hc₀
+  have hcons := hanchor.consistent
+  have htQ_anc := hanchor.dateQ_eq
+  have hord_anc_raw := hanchor.order
+  have hhtQ_anc := hanchor.heightQ
+  have he00_anc := hanchor.vector_close
+  have hhaP_anc := hanchor.innerP_height
+  have hhaQ_anc := hanchor.innerQ_height
+  have hsb_anc_raw := hanchor.step_bounds
+  have hshP_anc := hanchor.outerP_shape
+  have hshQ_anc := hanchor.outerQ_shape
+  have hend_anc_raw := hanchor.outer_ends
+  have hcell := hL.cell r hr c hc
+  have hcons' := hcell.consistent
+  have htQ_rc := hcell.dateQ_eq
+  have hord_rc := hcell.order
+  have hhtQ_rc := hcell.heightQ
+  have he00_rc := hcell.vector_close
+  have hhaP_rc := hcell.innerP_height
+  have hhaQ_rc := hcell.innerQ_height
+  have hoQ_diff_rc := hcell.outerQ_index
+  have haP_diff_rc := hcell.innerP_index
+  have haQ_diff_rc := hcell.innerQ_index
+  have hsb_rc_raw := hcell.step_bounds
+  have hshQ_rc := hcell.outerQ_shape
+  have hend_rc_raw := hcell.outer_ends
+  have hdisk_oQ_rc := hcell.outerQ_disks
+  have hP_mv := hcell.moveP
+  have hQ_mv := hcell.moveQ
   obtain ⟨_, _, _, _, _, hgc_emb, _, _, _⟩ := hfc
   obtain ⟨hsb_gc, _, _⟩ := hsb_m
   obtain ⟨_, _, hper_cyl, hinj_cyl, _, hgerm_raw⟩ := hgerm_m
@@ -774,12 +795,12 @@ theorem row_col_valley_match_at_anchor {d_plus d_minus h_mult b : ℝ → ℝ} {
           have hsh := (hshQ_anc s (by rcases Bool.eq_false_or_eq_true T.pOnLeft with hpo | hpo <;> simp only [hpo, Bool.false_eq_true, ↓reduceIte] at hord_anc_raw <;> omega)
             (by rcases Bool.eq_false_or_eq_true T.pOnLeft with hpo | hpo <;> simp only [hpo, Bool.false_eq_true, ↓reduceIte] at hord_anc_raw <;> omega)).1
           have hDinv : (T.D_band n ω)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith only [hD_b.1])
-          linarith only [hsh, (abs_le.mp hhtQ_anc).2, hL.2.2.2.1, hD_ge_halfx, hDinv, hCB1_le, hD_b.1]
+          linarith only [hsh, (abs_le.mp hhtQ_anc).2, hL.edge_upper, hD_ge_halfx, hDinv, hCB1_le, hD_b.1]
         · intro s hs1 hs2
           have hsh := (hshQ_rc s (by rcases Bool.eq_false_or_eq_true T.pOnLeft with hpo | hpo <;> simp only [hpo, Bool.false_eq_true, ↓reduceIte] at hord_rc <;> omega)
             (by rcases Bool.eq_false_or_eq_true T.pOnLeft with hpo | hpo <;> simp only [hpo, Bool.false_eq_true, ↓reduceIte] at hord_rc <;> omega)).1
           have hDinv : (T.D_band n ω)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith only [hD_b.1])
-          linarith only [hsh, (abs_le.mp hhtQ_rc).2, hL.2.2.2.1, hD_ge_halfx, hDinv, hCB1_le, hD_b.1]
+          linarith only [hsh, (abs_le.mp hhtQ_rc).2, hL.edge_upper, hD_ge_halfx, hDinv, hCB1_le, hD_b.1]
         · intro t
           have hnn : 0 ≤ min ((t - T.extP_x n r c ω).natAbs : ℝ) ((t - T.extQ_x n r c ω).natAbs : ℝ) :=
             le_min (Nat.cast_nonneg _) (Nat.cast_nonneg _)

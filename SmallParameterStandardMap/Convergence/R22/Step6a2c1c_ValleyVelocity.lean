@@ -133,33 +133,123 @@ private lemma exists_height_stop {h : ℤ → ℝ} {J : ℤ} {x : ℝ}
     have : s ≤ a_s := by rw [max_eq_left haI.1] at hs2; exact hs2
     omega
 
+namespace Dates
+
+variable {a b t p q J J' : ℤ} {l : Bool}
+
+lemma zero_between (h : (p < 0 ∧ 0 < q) ∨ (q < 0 ∧ 0 < p)) :
+    min p q ≤ 0 ∧ 0 ≤ max p q := by
+  rcases h with ⟨hp, hq⟩ | ⟨hq, hp⟩
+  · exact ⟨(min_le_left ..).trans hp.le, hq.le.trans (le_max_right ..)⟩
+  · exact ⟨(min_le_right ..).trans hq.le, hp.le.trans (le_max_left ..)⟩
+
+lemma via_stop (ha : min 0 J ≤ a ∧ a ≤ max 0 J) (ht : min 0 a ≤ t ∧ t ≤ max 0 a) :
+    min J t ≤ a ∧ a ≤ max J t := by
+  rcases le_total 0 J with h | h
+  · rw [min_eq_left h, max_eq_right h] at ha
+    exact ⟨(min_le_right ..).trans (ht.2.trans (max_le ha.1 le_rfl)), ha.2.trans (le_max_left ..)⟩
+  · rw [min_eq_right h, max_eq_left h] at ha
+    exact ⟨(min_le_left ..).trans ha.1, ((le_min ha.2 le_rfl).trans ht.1).trans (le_max_right ..)⟩
+
+lemma peaks {aP aQ : ℤ} (isP : Bool)
+    (h : if l then p < aP ∧ aP < J ∧ J < 0 ∧ 0 < J' ∧ J' < aQ ∧ aQ < q
+      else q < aQ ∧ aQ < J' ∧ J' < 0 ∧ 0 < J ∧ J < aP ∧ aP < p) :
+    let z := if isP then J else J'
+    (if (if isP then l else !l) then z < 0 else 0 < z) ∧
+      min p q ≤ z ∧ z ≤ max p q := by
+  have hs := ArmDate.order isP h
+  have hi := hs.inside
+  rw [ArmDate.pair_min, ArmDate.pair_max] at hi
+  refine ⟨?_, hi.1.trans (min_le_left ..), (le_max_left ..).trans hi.2⟩
+  have ht := hs.inward_sign
+  cases isP <;> cases l <;> exact ht
+
+lemma opposite {aP aQ : ℤ}
+    (h : if l then p < aP ∧ aP < J ∧ J < 0 ∧ 0 < J' ∧ J' < aQ ∧ aQ < q
+      else q < aQ ∧ aQ < J' ∧ J' < 0 ∧ 0 < J ∧ J < aP ∧ aP < p) :
+    (p < 0 ∧ 0 < q) ∨ (q < 0 ∧ 0 < p) := by
+  split at h
+  · obtain ⟨h₁, h₂, h₃, h₄, h₅, h₆⟩ := h
+    exact .inl ⟨h₁.trans (h₂.trans h₃), h₄.trans (h₅.trans h₆)⟩
+  · obtain ⟨h₁, h₂, h₃, h₄, h₅, h₆⟩ := h
+    exact .inr ⟨h₁.trans (h₂.trans h₃), h₄.trans (h₅.trans h₆)⟩
+
+lemma same_sign (h : if l then J < 0 else 0 < J) (h' : if l then J' < 0 else 0 < J') :
+    (if l then J < 0 ∧ J' < 0 else 0 < J ∧ 0 < J') ∧ J ≠ 0 ∧ J' ≠ 0 := by
+  cases l
+  · exact ⟨⟨h, h'⟩, (show 0 < J from h).ne', (show 0 < J' from h').ne'⟩
+  · exact ⟨⟨h, h'⟩, (show J < 0 from h).ne, (show J' < 0 from h').ne⟩
+
+lemma exceeds (hs : if l then J < 0 ∧ J' < 0 else 0 < J ∧ 0 < J')
+    (ha : min 0 J ≤ a ∧ a ≤ max 0 J) (hn : ¬(min 0 J' ≤ a ∧ a ≤ max 0 J')) :
+    min 0 a ≤ J' ∧ J' ≤ max 0 a := by
+  split at hs
+  · rw [max_eq_left hs.1.le] at ha
+    rw [min_eq_right ha.2, max_eq_left ha.2]
+    rw [min_eq_right hs.2.le, max_eq_left hs.2.le] at hn
+    exact ⟨le_of_not_ge fun he => hn ⟨he, ha.2⟩, hs.2.le⟩
+  · rw [min_eq_left hs.1.le] at ha
+    rw [min_eq_left ha.1, max_eq_right ha.1]
+    rw [min_eq_left hs.2.le, max_eq_right hs.2.le] at hn
+    exact ⟨hs.2.le, le_of_not_ge fun he => hn ⟨ha.1, he⟩⟩
+
+lemma next_stop (hs : if l then J < 0 ∧ J' < 0 else 0 < J ∧ 0 < J')
+    (ha : min 0 J ≤ a ∧ a ≤ max 0 J) (hne : a ≠ J) :
+    let u := if l then a - 1 else a + 1
+    min a J ≤ u ∧ u ≤ max a J ∧ u ≠ a := by
+  dsimp only
+  split at hs
+  · rename_i hl
+    rw [min_eq_right hs.1.le] at ha
+    rw [ite_eq_left hl, min_eq_right ha.1, max_eq_left ha.1]
+    have hlt : a - 1 < a := sub_lt_self _ one_pos
+    exact ⟨Int.le_sub_one_of_lt (lt_of_le_of_ne ha.1 (Ne.symm hne)), hlt.le, hlt.ne⟩
+  · rename_i hl
+    rw [max_eq_right hs.1.le] at ha
+    rw [ite_eq_right hl, min_eq_left ha.2, max_eq_right ha.2]
+    have hlt : a < a + 1 := lt_add_one _
+    exact ⟨hlt.le, Int.add_one_le_of_lt (lt_of_le_of_ne ha.2 hne), hlt.ne'⟩
+
+lemma beyond (hs : if l then J < 0 ∧ J' < 0 else 0 < J ∧ 0 < J')
+    (ha : min 0 J' ≤ a ∧ a ≤ max 0 J') (hf : if l then a ≤ b else b ≤ a)
+    (ht : min a J' ≤ t ∧ t ≤ max a J') (hne : t ≠ a) :
+    min b J' ≤ t ∧ t ≤ max b J' ∧ t ≠ b := by
+  split at hs
+  · rename_i hl
+    rw [ite_eq_left hl] at hf
+    rw [min_eq_right hs.2.le] at ha
+    rw [min_eq_right ha.1, max_eq_left ha.1] at ht
+    rw [min_eq_right (ha.1.trans hf), max_eq_left (ha.1.trans hf)]
+    exact ⟨ht.1, ht.2.trans hf, ((lt_of_le_of_ne ht.2 hne).trans_le hf).ne⟩
+  · rename_i hl
+    rw [ite_eq_right hl] at hf
+    rw [max_eq_right hs.2.le] at ha
+    rw [min_eq_left ha.2, max_eq_right ha.2] at ht
+    rw [min_eq_left (hf.trans ha.2), max_eq_right (hf.trans ha.2)]
+    exact ⟨hf.trans ht.1, ht.2, (hf.trans_lt (lt_of_le_of_ne ht.1 (Ne.symm hne))).ne'⟩
+
+lemma one_step (h : |b - a| ≤ (1 : ℤ)) (ht : min b a ≤ t ∧ t < max b a) :
+    (t - q).natAbs ≤ (a - q).natAbs + 1 := by
+  have ha := shorter (t := t) (p := b) (q := a) ⟨ht.1, ht.2.le⟩
+  have h1 : (b - a).natAbs ≤ 1 := by
+    have hba := abs_le.mp h
+    omega
+  rw [← sub_add_sub_cancel t a q, add_comm]
+  exact (Int.natAbs_add_le ..).trans (Nat.add_le_add_left (ha.trans h1) _)
+
+end Dates
+
 private lemma dist_to_oQ_on_stop_seg {oP oQ a_s : ℤ} {K_Q K_seg : ℕ}
     (hord : (oP < 0 ∧ 0 < oQ) ∨ (oQ < 0 ∧ 0 < oP))
     (ha_btwn : min oP oQ ≤ a_s ∧ a_s ≤ max oP oQ)
     (h0Q : (0 - oQ).natAbs ≤ K_Q)
     (hseg : ∀ s : ℤ, min 0 a_s ≤ s → s ≤ max 0 a_s → min (s - oP).natAbs (s - oQ).natAbs ≤ K_seg) :
     ∀ s : ℤ, min 0 a_s ≤ s → s ≤ max 0 a_s → (s - oQ).natAbs ≤ K_Q + 2 * K_seg + 1 := by
-  have ha_bd : (a_s - oQ).natAbs ≤ K_Q + 2 * K_seg + 1 := by
-    by_cases hsame : (0 ≤ a_s ∧ 0 < oQ) ∨ (a_s ≤ 0 ∧ oQ < 0)
-    · rcases hsame with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rcases hord with ⟨_, _⟩ | ⟨_, _⟩ <;> omega
-    · by_cases hsmall : (a_s - 0).natAbs ≤ K_seg
-      · omega
-      · rcases hord with ⟨hoP, hoQ⟩ | ⟨hoQ, hoP⟩
-        · have ha_neg : a_s < 0 := by omega
-          let u : ℤ := -((K_seg + 1 : ℕ) : ℤ)
-          have hu_in : min 0 a_s ≤ u ∧ u ≤ max 0 a_s := by dsimp [u]; omega
-          have hm := hseg u hu_in.1 hu_in.2
-          have huQ : K_seg < (u - oQ).natAbs := by dsimp [u]; omega
-          have huP : (u - oP).natAbs ≤ K_seg := by omega
-          dsimp [u] at huP; omega
-        · have ha_pos : 0 < a_s := by omega
-          let u : ℤ := ((K_seg + 1 : ℕ) : ℤ)
-          have hu_in : min 0 a_s ≤ u ∧ u ≤ max 0 a_s := by dsimp [u]; omega
-          have hm := hseg u hu_in.1 hu_in.2
-          have huQ : K_seg < (u - oQ).natAbs := by dsimp [u]; omega
-          have huP : (u - oP).natAbs ≤ K_seg := by omega
-          dsimp [u] at huP; omega
-  intro s hs1 hs2; omega
+  have h₀ := Dates.zero_between hord
+  intro s hs ht
+  rw [show K_Q + 2 * K_seg + 1 = K_seg + (K_Q + K_seg + 1) by omega]
+  exact Dates.covered (by omega) (h0Q.trans (by omega)) hseg ⟨hs, ht⟩
+    (Dates.between h₀ ha_btwn ⟨hs, ht⟩)
 
 private lemma transferMat_vel_det2_eq_one {d_plus d_minus h_mult b : ℝ → ℝ} {C : ℝ}
     {F : ReturnGeomFamily d_plus d_minus h_mult b C} {k : ℝ}
@@ -244,7 +334,7 @@ private lemma valley_vel_poly_norm_bound {d_plus d_minus h_mult b : ℝ → ℝ}
       exact h1.trans (mul_le_mul_of_nonneg_left hp (by linarith only [hCB1])))
     (fun s hs => by
       simp only [Set.mem_Icc] at hs
-      have hs' : min oP0 oQ0 ≤ s ∧ s ≤ max oP0 oQ0 := by rcases hord0 with ⟨_, _⟩ | ⟨_, _⟩ <;> omega
+      have hs' := Dates.between (Dates.zero_between hord0) (y := J0) ⟨hJ01, hJ02⟩ hs
       linarith only [hend0 s hs'.1 hs'.2])
     (fun s hs => by linarith only [hnn0 s hs.1 hs.2])
     J0 ⟨min_le_right _ _, le_max_right _ _⟩ 0 ⟨min_le_left _ _, le_max_left _ _⟩
@@ -385,12 +475,13 @@ private lemma valley_vel_one_side_of_stop_ge {d_plus d_minus h_mult b : ℝ → 
   intro Wz W'z
   rcases hx_th with ⟨hCB_x, hK_x43, hCtr1_exp, hx_910, hp0_rad, hΦ_q, hDΦ_12, hht_half, hlog1, hWa_exp, hfinal_x⟩
   have hM_ge1 : 1 ≤ Real.exp ((43 / 100 : ℝ) * x) := Real.one_le_exp (by linarith only [hx_pos])
+  have hzero := Dates.zero_between hord
+  have ha : min 0 J ≤ a₁ ∧ a₁ ≤ max 0 J := ⟨ha₁_in.1, ha₁_in.2.1⟩
+  have h₁ := Dates.between hzero hJ_btwn ha
   -- Step 1: Height bound `0 ≤ h t ≤ (5/12)*x + C_B` on `[min 0 a₁, max 0 a₁]` and transfer bound
   have hh_seg : ∀ t : ℤ, min 0 a₁ ≤ t → t ≤ max 0 a₁ → 0 ≤ h t ∧ h t ≤ (5 / 12 : ℝ) * x + C_B := fun t ht1 ht2 => by
-    have htJ : min 0 J ≤ t ∧ t ≤ max 0 J := by rcases ha₁_in with ⟨h1, h2, _⟩; omega
-    have ha_btwn : min J t ≤ a₁ ∧ a₁ ≤ max J t := by
-      rcases ha₁_in with ⟨h1, h2, _⟩
-      rcases Bool.eq_false_or_eq_true goNeg with hg | hg <;> simp only [hg, Bool.false_eq_true, ↓reduceIte] at hJ_sign <;> omega
+    have htJ := Dates.between (x := 0) ⟨min_le_left .., le_max_left ..⟩ ha (t := t) ⟨ht1, ht2⟩
+    have ha_btwn := Dates.via_stop ha (t := t) ⟨ht1, ht2⟩
     have hi := hinner t htJ.1 htJ.2
     exact ⟨hi.1, (hi.2 a₁ ha_btwn.1 ha_btwn.2).trans (by linarith only [ha₁_in.2.2.2.1])⟩
   have htr_seg : ∀ t : ℤ, min 0 a₁ ≤ t → t ≤ max 0 a₁ →
@@ -404,7 +495,7 @@ private lemma valley_vel_one_side_of_stop_ge {d_plus d_minus h_mult b : ℝ → 
         have h1 := (eucOpNorm_returnDeriv_le_two_mul_stepBound hcons s).trans (mul_le_mul_of_nonneg_left (hsb s) zero_le_two)
         rw [← mul_assoc] at h1; exact h1.trans (mul_le_mul_of_nonneg_left hp (by linarith only [hCB1])))
       (fun s hs => by
-        have hs' : min oP oQ ≤ s ∧ s ≤ max oP oQ := by rcases ha₁_in with ⟨h1, h2, _⟩; simp only [Set.mem_Icc] at hs; omega
+        have hs' := Dates.between hzero h₁ hs
         linarith only [hend s hs'.1 hs'.2])
       (fun s hs => by simp only [Set.mem_Icc] at hs; linarith only [(hh_seg s hs.1 hs.2).1])
       0 ⟨min_le_left _ _, le_max_left _ _⟩ t ⟨ht1, ht2⟩
@@ -425,28 +516,15 @@ private lemma valley_vel_one_side_of_stop_ge {d_plus d_minus h_mult b : ℝ → 
     refine qSide_dist_le_two_K (oP' := oP) (oQ' := oQ) (t := 0) (K := ⌈(C_B * (66 * x + 3 * C_B)) ^ (5 / 4 : ℝ)⌉₊)
       (by rcases hord with ⟨h1, h2⟩ | ⟨h1, h2⟩; exact Or.inl ⟨h1, h2, le_rfl, h2.le⟩; exact Or.inr ⟨h1, h2, h1.le, le_rfl⟩)
       fun s hs1 hs2 => ?_
-    set dm : ℕ := min (s - oP).natAbs (s - oQ).natAbs
-    have hcast : (dm : ℝ) = min ((s - oP).natAbs : ℝ) ((s - oQ).natAbs : ℝ) := by exact_mod_cast Nat.cast_min _ _
-    have h1 : (dm : ℝ) ^ (4 / 5 : ℝ) / C_B ≤ 66 * x + 3 * C_B := by
-      rw [hcast]; linarith only [hend s (by rcases hord with ⟨_, _⟩ | ⟨_, _⟩ <;> omega) (by rcases hord with ⟨_, _⟩ | ⟨_, _⟩ <;> omega), hQ_hi s hs1 hs2]
-    have hrp : (dm : ℝ) ^ (4 / 5 : ℝ) ≤ C_B * (66 * x + 3 * C_B) := ((div_le_iff₀ (by linarith only [hCB1])).mp h1).trans_eq (by ring)
-    have hle : (dm : ℝ) ≤ (C_B * (66 * x + 3 * C_B)) ^ (5 / 4 : ℝ) := by
-      have h2 := Real.rpow_le_rpow (Real.rpow_nonneg (Nat.cast_nonneg dm) _) hrp (by norm_num : (0 : ℝ) ≤ 5 / 4)
-      rwa [← Real.rpow_mul (Nat.cast_nonneg dm), show (4 / 5 : ℝ) * (5 / 4) = 1 by norm_num, Real.rpow_one] at h2
-    exact (Nat.cast_le (α := ℝ)).mp (hle.trans (Nat.le_ceil _))
+    have hs := Dates.between (x := oQ) ⟨min_le_right .., le_max_right ..⟩ hzero (t := s) ⟨hs1, hs2⟩
+    refine Dates.radius hCB1 ?_
+    linarith only [hend s hs.1 hs.2, hQ_hi s hs1 hs2]
   have hseg_K : ∀ s : ℤ, min 0 a₁ ≤ s → s ≤ max 0 a₁ → min (s - oP).natAbs (s - oQ).natAbs ≤ K_seg := fun s hs1 hs2 => by
-    set dm : ℕ := min (s - oP).natAbs (s - oQ).natAbs
-    have hcast : (dm : ℝ) = min ((s - oP).natAbs : ℝ) ((s - oQ).natAbs : ℝ) := by exact_mod_cast Nat.cast_min _ _
-    have hs_btwn : min oP oQ ≤ s ∧ s ≤ max oP oQ := by rcases ha₁_in with ⟨_, _, _⟩; omega
-    have h1 : (dm : ℝ) ^ (4 / 5 : ℝ) / C_B ≤ 2 * x + 2 * C_B := by
-      rw [hcast]; linarith only [hend s hs_btwn.1 hs_btwn.2, (hh_seg s hs1 hs2).2, hx_pos]
-    have hrp : (dm : ℝ) ^ (4 / 5 : ℝ) ≤ C_B * (2 * x + 2 * C_B) := ((div_le_iff₀ (by linarith only [hCB1])).mp h1).trans_eq (by ring)
-    have hle : (dm : ℝ) ≤ (C_B * (2 * x + 2 * C_B)) ^ (5 / 4 : ℝ) := by
-      have h2 := Real.rpow_le_rpow (Real.rpow_nonneg (Nat.cast_nonneg dm) _) hrp (by norm_num : (0 : ℝ) ≤ 5 / 4)
-      rwa [← Real.rpow_mul (Nat.cast_nonneg dm), show (4 / 5 : ℝ) * (5 / 4) = 1 by norm_num, Real.rpow_one] at h2
-    exact (Nat.cast_le (α := ℝ)).mp (hle.trans (Nat.le_ceil _))
+    have hs := Dates.between hzero h₁ (t := s) ⟨hs1, hs2⟩
+    refine Dates.radius hCB1 ?_
+    linarith only [hend s hs.1 hs.2, (hh_seg s hs1 hs2).2, hx_pos]
   have hdist_oQ : ∀ s : ℤ, min 0 a₁ ≤ s → s ≤ max 0 a₁ → ((s - oQ).natAbs : ℝ) ≤ x ^ (4 / 3 : ℝ) := fun s hs1 hs2 => by
-    have hn := dist_to_oQ_on_stop_seg hord (by rcases ha₁_in with ⟨_, _, _⟩; omega) h0Q hseg_K s hs1 hs2
+    have hn := dist_to_oQ_on_stop_seg hord h₁ h0Q hseg_K s hs1 hs2
     have hc : ((s - oQ).natAbs : ℝ) ≤ (K_Q : ℝ) + 2 * (K_seg : ℝ) + 1 := by exact_mod_cast hn
     have hKQc : (K_Q : ℝ) ≤ 2 * ((C_B * (66 * x + 3 * C_B)) ^ (5 / 4 : ℝ) + 1) + 1 := by
       have h1 : (⌈(C_B * (66 * x + 3 * C_B)) ^ (5 / 4 : ℝ)⌉₊ : ℝ) ≤ (C_B * (66 * x + 3 * C_B)) ^ (5 / 4 : ℝ) + 1 :=
@@ -548,12 +626,12 @@ private lemma valley_vel_one_side_of_stop_ge {d_plus d_minus h_mult b : ℝ → 
         inv_anti₀ (by positivity) (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hB1.le (hsb_seg i (Finset.mem_Icc.mpr ⟨hi1, hi2.le⟩)) 2) (by norm_num))
       simp only [h0, add_zero]
       exact ⟨((hΦ_bd i (Finset.mem_Icc.mpr ⟨hi1, hi2.le⟩)).1.trans_lt hΦ_q).trans_le hinv,
-        ((hΦ_bd (i + 1) (Finset.mem_Icc.mpr ⟨by omega, hi2⟩)).1.trans_lt hΦ_q).trans_le hinv, by positivity, by positivity⟩)
+        ((hΦ_bd (i + 1) (Finset.mem_Icc.mpr ⟨hi1.trans (lt_add_one i).le, hi2⟩)).1.trans_lt hΦ_q).trans_le hinv, by positivity, by positivity⟩)
     hsh_0.symm ⟨m_z, by rw [hΦ_0 _ (hU_sub hp0_U)]; simp [ofReal2, p₀], by rw [hΦ_0 _ (hU_sub hp0_U)]; simp [ofReal2, p₀]⟩
   have hD_step : ∀ i : ℤ, min 0 a₁ ≤ i → i < max 0 a₁ → D_re (i + 1) = (F.sec k).returnDeriv (orb' i) * D_re i := by
     intro i hi1 hi2
     have hiI : i ∈ I_s := Finset.mem_Icc.mpr ⟨hi1, hi2.le⟩
-    have hi1I : i + 1 ∈ I_s := Finset.mem_Icc.mpr ⟨by omega, hi2⟩
+    have hi1I : i + 1 ∈ I_s := Finset.mem_Icc.mpr ⟨hi1.trans (lt_add_one i).le, hi2⟩
     have hfd_eq : fderiv ℂ (Φ (i + 1)) (ofReal2 p₀) =
         (fderiv ℂ (centeredSectionLiftStep F k (orb i)) (Φ i (ofReal2 p₀))).comp (fderiv ℂ (Φ i) (ofReal2 p₀)) := by
       have hda_Φi : DifferentiableAt ℂ (Φ i) (ofReal2 p₀) :=
@@ -636,27 +714,28 @@ private lemma valley_vel_one_side_of_stop_ge {d_plus d_minus h_mult b : ℝ → 
   have ha₁_in_J' : min 0 J' ≤ a₁ ∧ a₁ ≤ max 0 J' := by
     by_contra hnot
     have hJ'_in : min 0 a₁ ≤ J' ∧ J' ≤ max 0 a₁ := by
-      rcases Bool.eq_false_or_eq_true goNeg with hg | hg <;> simp only [hg, Bool.false_eq_true, ↓reduceIte] at hJ_sign <;> omega
+      exact Dates.exceeds hJ_sign ha hnot
     linarith only [(abs_le.mp (hh_close J' hJ'_in.1 hJ'_in.2)).2, (hh_seg J' hJ'_in.1 hJ'_in.2).2, hJ'_hi, hCB_x, hx_pos, hlog2_lt]
   -- Step 5: Stopping-date height bounds & `transferMat_height_bound` on `[a₁, J]`, `[a₁, J']`
   have ha₁_lo : x / 6 - (1 / 1000 : ℝ) * x ≤ h a₁ := by
     let a_next : ℤ := if goNeg then a₁ - 1 else a₁ + 1
     have han_in : min a₁ J ≤ a_next ∧ a_next ≤ max a₁ J ∧ a_next ≠ a₁ := by
-      rcases ha₁_in with ⟨h1, h2, h3, _⟩
-      rcases Bool.eq_false_or_eq_true goNeg with hg | hg <;> simp only [a_next, hg, Bool.false_eq_true, ↓reduceIte] at hJ_sign ⊢ <;> omega
+      exact Dates.next_stop hJ_sign ha ha₁_in.2.2.1
     have hgt := ha₁_in.2.2.2.2 a_next han_in.1 han_in.2.1 han_in.2.2
     have hB_ge1 : 1 ≤ C_B * (3 + x ^ (4 / 3 : ℝ)) ^ C_B := by
       have h1 : (1 : ℝ) ≤ (3 + x ^ (4 / 3 : ℝ)) ^ C_B :=
         Real.one_le_rpow (by linarith [Real.rpow_nonneg (by linarith only [hx_pos] : (0 : ℝ) ≤ x) (4 / 3 : ℝ)]) (by linarith only [hCB1])
       nlinarith only [hCB1, h1]
+    have hnext : |a_next - a₁| ≤ (1 : ℤ) := by
+      dsimp only [a_next]
+      rcases Bool.eq_false_or_eq_true goNeg with hg | hg <;> simp [hg]
     have hhd := height_shift_bounded_steps hcons hB_ge1 (K := 1) (a₁ := a_next) (a₂ := a₁)
-      (by dsimp only [a_next]; rcases Bool.eq_false_or_eq_true goNeg with hg | hg <;> simp [hg])
+      hnext
       fun t ht1 ht2 => by
         have ht_d : ((t - oQ).natAbs : ℝ) ≤ x ^ (4 / 3 : ℝ) + 1 := by
           have ha_d := hdist_oQ a₁ (min_le_right _ _) (le_max_right _ _)
           have htd : (t - oQ).natAbs ≤ (a₁ - oQ).natAbs + 1 := by
-            dsimp only [a_next] at ht1 ht2
-            rcases Bool.eq_false_or_eq_true goNeg with hg | hg <;> simp only [hg, Bool.false_eq_true, ↓reduceIte] at ht1 ht2 <;> omega
+            exact Dates.one_step hnext (t := t) ⟨ht1, ht2⟩
           have hc : ((t - oQ).natAbs : ℝ) ≤ ((a₁ - oQ).natAbs : ℝ) + 1 := by exact_mod_cast htd
           linarith only [hc, ha_d]
         have hmn : 0 ≤ min ((t - oP).natAbs : ℝ) ((t - oQ).natAbs : ℝ) := le_min (Nat.cast_nonneg _) (Nat.cast_nonneg _)
@@ -687,7 +766,9 @@ private lemma valley_vel_one_side_of_stop_ge {d_plus d_minus h_mult b : ℝ → 
         rw [← mul_assoc] at h1; exact h1.trans (mul_le_mul_of_nonneg_left hp (by linarith only [hCB1])))
       (fun s hs => by
         simp only [Set.mem_Icc] at hs
-        have hs' : min oP0 oQ0 ≤ s ∧ s ≤ max oP0 oQ0 := by rcases hord0 with ⟨_, _⟩ | ⟨_, _⟩ <;> omega
+        have hj : min oP0 oQ0 ≤ J0 ∧ J0 ≤ max oP0 oQ0 := ⟨hJ01, hJ02⟩
+        have ha' := Dates.between (Dates.zero_between hord0) hj (t := a₁) ⟨ha01, ha02⟩
+        have hs' := Dates.between ha' hj hs
         have hlo := hseg_lo s hs.1 hs.2
         linarith only [hend0 s hs'.1 hs'.2, hlo, hx_pos])
       (fun s hs => hseg_lo s hs.1 hs.2)
@@ -728,7 +809,7 @@ private lemma valley_vel_one_side_of_stop_ge {d_plus d_minus h_mult b : ℝ → 
       by_cases hsa : s = a₁
       · rw [hsa]; linarith only [(abs_le.mp (hh_close a₁ (min_le_right _ _) (le_max_right _ _))).1, ha₁_lo, hlog2_x]
       · have hs_in2 : min a₂ J' ≤ s ∧ s ≤ max a₂ J' ∧ s ≠ a₂ := by
-          rcases Bool.eq_false_or_eq_true goNeg with hg | hg <;> simp only [hg, Bool.false_eq_true, ↓reduceIte] at hJ_sign hfar <;> omega
+          exact Dates.beyond hJ_sign ha₁_in_J' hfar ⟨hs1, hs2⟩ hsa
         linarith only [ha₂_in.2.2.2.2 s hs_in2.1 hs_in2.2.1 hs_in2.2.2, hx_pos]
   have hWz_le := valley_vel_poly_norm_bound hCB1 (by linarith only [hx_pos]) hcons hv1 hdv hJ_btwn.1 hJ_btwn.2 hord
     (fun t ht1 ht2 => (hinner t ht1 ht2).1) hsb hend htr1
@@ -1052,30 +1133,43 @@ theorem all_entries_valley_comparison {d_plus d_minus h_mult b : ℝ → ℝ} {C
       rcases hgerm_raw z hz with ⟨_, _, _, _, _, _, hBz2, _, _, _, germFwd, _, hg_d, _, hg_eq, _, _, _, _, _, hg_fd, _⟩
       exact ⟨hBz2, germFwd, hg_d, hg_eq, hg_fd⟩)
   have hD_le_32x : T.D_band n ω ≤ 32 * T.x_off n ω := by
-    have := hL.2.2.2.2.1; linarith only [this, min_le_left (T.x_off n ω) (T.b_edge n ω - T.x_off n ω)]
+    have := hL.width; linarith only [this, min_le_left (T.x_off n ω) (T.b_edge n ω - T.x_off n ω)]
   have hb_ge_x : T.x_off n ω + (T.D_band n ω)⁻¹ ≤ T.b_edge n ω := by
     have hD_ge : T.x_off n ω / 2 ≤ T.D_band n ω := by
-      have := hL.2.2.2.1; linarith only [this, min_le_right (T.x_off n ω) (T.b_edge n ω - T.x_off n ω), hL.2.2.2.2.1, hL.2.1]
-    have hDinv : (T.D_band n ω)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hL.2.1
-    linarith only [hL.2.2.2.2.1, min_le_right (T.x_off n ω) (T.b_edge n ω - T.x_off n ω), hD_ge, hDinv, hx1000]
+      have := hL.edge_upper; linarith only [this, min_le_right (T.x_off n ω) (T.b_edge n ω - T.x_off n ω), hL.width, hL.band_lower]
+    have hDinv : (T.D_band n ω)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hL.band_lower
+    linarith only [hL.width, min_le_right (T.x_off n ω) (T.b_edge n ω - T.x_off n ω), hD_ge, hDinv, hx1000]
   have hW1 : (1 : ℝ) ≤ ((M_idx + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos M_idx
-  have h00_law := hL.2.2.2.2.2.2.2.2.2 0 (Nat.zero_le _) 0 (Nat.zero_le _)
-  rcases h00_law with
-    ⟨hcons0, _, hord0_raw, hhtQ0, hPQ0, hdvP0, hdvQ0, _, _, _, _, _, _, _, _, _, _, _, _, _,
-     _, _, _, _, _, _, _, _, _, _, hsb0_raw, _, hshQ0, _, _, hinP0, hinQ0, hend0_raw, _, _, hdisk0Q, _, _, _, _, _, _, _, _⟩
+  have h00_law := hL.cell 0 (Nat.zero_le _) 0 (Nat.zero_le _)
+  have hcons0 := h00_law.consistent
+  have hord0_raw := h00_law.order
+  have hhtQ0 := h00_law.heightQ
+  have hPQ0 := h00_law.heightQP
+  have hdvP0 := h00_law.detP
+  have hdvQ0 := h00_law.detQ
+  have hsb0_raw := h00_law.step_bounds
+  have hshQ0 := h00_law.outerQ_shape
+  have hinP0 := h00_law.inwardP
+  have hinQ0 := h00_law.inwardQ
+  have hend0_raw := h00_law.outer_ends
+  have hdisk0Q := h00_law.outerQ_disks
   dsimp only; intro r hr c hc
   have hpd_rc := hpd r hr c hc
-  rcases hL.2.2.2.2.2.2.2.2.2 r hr c hc with
-    ⟨hcons, _, hord_raw, hhtQ, hPQ, hdvP, hdvQ, _, _, _, _, _, _, _, _, _, _, _, _, _,
-     _, _, _, _, _, _, _, _, _, _, hsb_raw, _, hshQ, _, _, hinP, hinQ, hend_raw, _, _, hdiskQ, _, _, _, _, _, _, _, _⟩
-  have hord0 : (T.extP_x n 0 0 ω < 0 ∧ 0 < T.extQ_x n 0 0 ω) ∨ (T.extQ_x n 0 0 ω < 0 ∧ 0 < T.extP_x n 0 0 ω) := by
-    rcases Bool.eq_false_or_eq_true T.pOnLeft with hpo | hpo <;> simp only [hpo, Bool.false_eq_true, ↓reduceIte] at hord0_raw
-    · exact Or.inl (by omega)
-    · exact Or.inr (by omega)
-  have hord : (T.extP_x n r c ω < 0 ∧ 0 < T.extQ_x n r c ω) ∨ (T.extQ_x n r c ω < 0 ∧ 0 < T.extP_x n r c ω) := by
-    rcases Bool.eq_false_or_eq_true T.pOnLeft with hpo | hpo <;> simp only [hpo, Bool.false_eq_true, ↓reduceIte] at hord_raw
-    · exact Or.inl (by omega)
-    · exact Or.inr (by omega)
+  have hcell := hL.cell r hr c hc
+  have hcons := hcell.consistent
+  have hord_raw := hcell.order
+  have hhtQ := hcell.heightQ
+  have hPQ := hcell.heightQP
+  have hdvP := hcell.detP
+  have hdvQ := hcell.detQ
+  have hsb_raw := hcell.step_bounds
+  have hshQ := hcell.outerQ_shape
+  have hinP := hcell.inwardP
+  have hinQ := hcell.inwardQ
+  have hend_raw := hcell.outer_ends
+  have hdiskQ := hcell.outerQ_disks
+  have hord0 := Dates.opposite hord0_raw
+  have hord := Dates.opposite hord_raw
   have hside : ∀ (isP : Bool),
       let k := ks (T.sub n); let v := if isP then T.axisP n ω else T.axisQ n ω
       let J0 := if isP then T.dateP n 0 0 ω else T.dateQ n 0 0 ω
@@ -1091,8 +1185,8 @@ theorem all_entries_valley_comparison {d_plus d_minus h_mult b : ℝ → ℝ} {C
     let v := if isP then T.axisP n ω else T.axisQ n ω
     have hv1 : norm2 v = 1 := by
       dsimp only [v]; rcases Bool.eq_false_or_eq_true isP with hp | hp <;> simp only [hp, Bool.false_eq_true, ↓reduceIte]
-      · exact hL.2.2.2.2.2.1
-      · exact hL.2.2.2.2.2.2.1
+      · exact hL.axisP_unit
+      · exact hL.axisQ_unit
     have hJ0_hi : T.x_off n ω ≤ T.mainH n 0 0 ω J0 := by
       dsimp only [J0]; rcases Bool.eq_false_or_eq_true isP with hp | hp <;> simp only [hp, Bool.false_eq_true, ↓reduceIte]
       · linarith only [(abs_le.mp hhtQ0).1, hPQ0, hb_ge_x]
@@ -1101,20 +1195,12 @@ theorem all_entries_valley_comparison {d_plus d_minus h_mult b : ℝ → ℝ} {C
       dsimp only [J]; rcases Bool.eq_false_or_eq_true isP with hp | hp <;> simp only [hp, Bool.false_eq_true, ↓reduceIte]
       · linarith only [(abs_le.mp hhtQ).1, hPQ, hb_ge_x]
       · linarith only [(abs_le.mp hhtQ).1, hb_ge_x]
-    have hJ_sign : if goNeg then J0 < 0 ∧ J < 0 else 0 < J0 ∧ 0 < J := by
-      dsimp only [goNeg, J0, J]
-      rcases Bool.eq_false_or_eq_true isP with hp | hp <;> rcases Bool.eq_false_or_eq_true T.pOnLeft with hpo | hpo <;>
-        simp only [hp, hpo, Bool.not_true, Bool.not_false, Bool.false_eq_true, ↓reduceIte] at hord0_raw hord_raw ⊢ <;> omega
-    have hJ0_ne : J0 ≠ 0 := by rcases Bool.eq_false_or_eq_true goNeg with hg | hg <;> simp only [hg, Bool.false_eq_true, ↓reduceIte] at hJ_sign <;> omega
-    have hJ_ne : J ≠ 0 := by rcases Bool.eq_false_or_eq_true goNeg with hg | hg <;> simp only [hg, Bool.false_eq_true, ↓reduceIte] at hJ_sign <;> omega
+    obtain ⟨hs0, hJ0_bt⟩ := Dates.peaks isP hord0_raw
+    obtain ⟨hs1, hJ_bt⟩ := Dates.peaks isP hord_raw
+    obtain ⟨hJ_sign, hJ0_ne, hJ_ne⟩ := Dates.same_sign hs0 hs1
+    change if goNeg then J0 < 0 ∧ J < 0 else 0 < J0 ∧ 0 < J at hJ_sign
     obtain ⟨a0, ha0⟩ := exists_height_stop (by linarith only [hx1000]) hJ0_ne hcons0.1 (by linarith only [hJ0_hi, hx1000])
     obtain ⟨a1, ha1⟩ := exists_height_stop (by linarith only [hx1000]) hJ_ne hcons.1 (by linarith only [hJ_hi, hx1000])
-    have hJ0_bt : min (T.extP_x n 0 0 ω) (T.extQ_x n 0 0 ω) ≤ J0 ∧ J0 ≤ max (T.extP_x n 0 0 ω) (T.extQ_x n 0 0 ω) := by
-      dsimp only [J0]; rcases Bool.eq_false_or_eq_true isP with hp | hp <;> rcases Bool.eq_false_or_eq_true T.pOnLeft with hpo | hpo <;>
-        simp only [hp, hpo, Bool.false_eq_true, ↓reduceIte] at hord0_raw ⊢ <;> omega
-    have hJ_bt : min (T.extP_x n r c ω) (T.extQ_x n r c ω) ≤ J ∧ J ≤ max (T.extP_x n r c ω) (T.extQ_x n r c ω) := by
-      dsimp only [J]; rcases Bool.eq_false_or_eq_true isP with hp | hp <;> rcases Bool.eq_false_or_eq_true T.pOnLeft with hpo | hpo <;>
-        simp only [hp, hpo, Bool.false_eq_true, ↓reduceIte] at hord_raw ⊢ <;> omega
     have hdv0 : 1 / Real.sqrt 2 ≤ det2 (T.mainVec n 0 0 ω J0) v := by
       dsimp only [J0, v]; rcases Bool.eq_false_or_eq_true isP with hp | hp <;> simp only [hp, Bool.false_eq_true, ↓reduceIte]; exact hdvP0; exact hdvQ0
     have hdv1 : 1 / Real.sqrt 2 ≤ det2 (T.mainVec n r c ω J) v := by
@@ -1125,17 +1211,17 @@ theorem all_entries_valley_comparison {d_plus d_minus h_mult b : ℝ → ℝ} {C
     have hin1 : ∀ t : ℤ, min 0 J ≤ t → t ≤ max 0 J → 0 ≤ T.mainH n r c ω t ∧
         ∀ s : ℤ, min J t ≤ s → s ≤ max J t → T.mainH n r c ω t ≤ 2 * T.mainH n r c ω s + T.x_off n ω / 12 + C_B := by
       dsimp only [J]; rcases Bool.eq_false_or_eq_true isP with hp | hp <;> simp only [hp, Bool.false_eq_true, ↓reduceIte]; exact hinP; exact hinQ
-    have hDinv : (T.D_band n ω)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hL.2.1
+    have hDinv : (T.D_band n ω)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hL.band_lower
     have hQ0_hi : ∀ s : ℤ, min (T.extQ_x n 0 0 ω) 0 ≤ s → s ≤ max (T.extQ_x n 0 0 ω) 0 →
         T.mainH n 0 0 ω s + T.x_off n ω ≤ 66 * T.x_off n ω + 2 * C_B := fun s hs1 hs2 => by
-      have hsh := (hshQ0 s (by rcases Bool.eq_false_or_eq_true T.pOnLeft with hpo | hpo <;> simp only [hpo, Bool.false_eq_true, ↓reduceIte] at hord0_raw <;> omega)
-        (by rcases Bool.eq_false_or_eq_true T.pOnLeft with hpo | hpo <;> simp only [hpo, Bool.false_eq_true, ↓reduceIte] at hord0_raw <;> omega)).1
-      linarith only [hsh, (abs_le.mp hhtQ0).2, hL.2.2.2.1, hD_le_32x, hDinv, hCB1, hx1000]
+      have hs := Dates.widen (T.dateQ n 0 0 ω) (q := T.extQ_x n 0 0 ω) (t := s) ⟨hs1, hs2⟩
+      have hsh := (hshQ0 s hs.1 hs.2).1
+      linarith only [hsh, (abs_le.mp hhtQ0).2, hL.edge_upper, hD_le_32x, hDinv, hCB1, hx1000]
     have hQ1_hi : ∀ s : ℤ, min (T.extQ_x n r c ω) 0 ≤ s → s ≤ max (T.extQ_x n r c ω) 0 →
         T.mainH n r c ω s + T.x_off n ω ≤ 66 * T.x_off n ω + 2 * C_B := fun s hs1 hs2 => by
-      have hsh := (hshQ s (by rcases Bool.eq_false_or_eq_true T.pOnLeft with hpo | hpo <;> simp only [hpo, Bool.false_eq_true, ↓reduceIte] at hord_raw <;> omega)
-        (by rcases Bool.eq_false_or_eq_true T.pOnLeft with hpo | hpo <;> simp only [hpo, Bool.false_eq_true, ↓reduceIte] at hord_raw <;> omega)).1
-      linarith only [hsh, (abs_le.mp hhtQ).2, hL.2.2.2.1, hD_le_32x, hDinv, hCB1, hx1000]
+      have hs := Dates.widen (T.dateQ n r c ω) (q := T.extQ_x n r c ω) (t := s) ⟨hs1, hs2⟩
+      have hsh := (hshQ s hs.1 hs.2).1
+      linarith only [hsh, (abs_le.mp hhtQ).2, hL.edge_upper, hD_le_32x, hDinv, hCB1, hx1000]
     by_cases hfar : if goNeg then a0 ≤ a1 else a1 ≤ a0
     · exact valley_vel_one_side_of_stop_ge F (x := T.x_off n ω) (C_B := C_B) (W_const := ((M_idx + 1 : ℕ) : ℝ))
         (C_tr1 := C_tr1) (C_tr8 := C_tr8) (goNeg := goNeg) hC hh.1 hh.2.1 hh.2.2 hC₁ hCB1 hW1 hCtr1 hCtr8 hx1000
@@ -1168,14 +1254,14 @@ theorem all_entries_valley_comparison {d_plus d_minus h_mult b : ℝ → ℝ} {C
       dsimp only at hres ⊢; rwa [norm2_sub_comm]
   have hWP_diff := hside true; have hWQ_diff := hside false
   simp only [Bool.false_eq_true, ↓reduceIte] at hWP_diff hWQ_diff
-  have hWQ_bd := valley_vel_poly_norm_bound hCB1 (by linarith only [hx1000]) hcons hL.2.2.2.2.2.2.1 hdvQ
-    (by rcases Bool.eq_false_or_eq_true T.pOnLeft with hpo | hpo <;> simp only [hpo, Bool.false_eq_true, ↓reduceIte] at hord_raw <;> omega)
-    (by rcases Bool.eq_false_or_eq_true T.pOnLeft with hpo | hpo <;> simp only [hpo, Bool.false_eq_true, ↓reduceIte] at hord_raw <;> omega)
+  have hQ := (Dates.peaks false hord_raw).2
+  have hP0 := (Dates.peaks true hord0_raw).2
+  have hWQ_bd := valley_vel_poly_norm_bound hCB1 (by linarith only [hx1000]) hcons hL.axisQ_unit hdvQ
+    hQ.1 hQ.2
     hord (fun t ht1 ht2 => (hinQ t ht1 ht2).1) (fun t => (hsb_raw t).1) hend_raw
     (fun orb0 H0 e0 o1 o2 u1 u2 m hu => htr1_all _ orb0 H0 e0 o1 o2 u1 u2 m hu)
-  have hW0P_bd := valley_vel_poly_norm_bound hCB1 (by linarith only [hx1000]) hcons0 hL.2.2.2.2.2.1 hdvP0
-    (by rcases Bool.eq_false_or_eq_true T.pOnLeft with hpo | hpo <;> simp only [hpo, Bool.false_eq_true, ↓reduceIte] at hord0_raw <;> omega)
-    (by rcases Bool.eq_false_or_eq_true T.pOnLeft with hpo | hpo <;> simp only [hpo, Bool.false_eq_true, ↓reduceIte] at hord0_raw <;> omega)
+  have hW0P_bd := valley_vel_poly_norm_bound hCB1 (by linarith only [hx1000]) hcons0 hL.axisP_unit hdvP0
+    hP0.1 hP0.2
     hord0 (fun t ht1 ht2 => (hinP0 t ht1 ht2).1) (fun t => (hsb0_raw t).1) hend0_raw
     (fun orb0 H0 e0 o1 o2 u1 u2 m hu => htr1_all _ orb0 H0 e0 o1 o2 u1 u2 m hu)
   refine ⟨hpd_rc.1, hpd_rc.2.1, hpd_rc.2.2, hWP_diff, hWQ_diff, ?_⟩

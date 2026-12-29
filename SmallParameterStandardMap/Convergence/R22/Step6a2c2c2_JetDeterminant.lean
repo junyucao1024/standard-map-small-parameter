@@ -122,12 +122,15 @@ lemma jet_row_det (hω : GoodTwoPeakOmega T D_exc M_idx ω) (hidx : idx < M_idx)
   let o := T.extP_x n r 0 ω
   let o' := T.extP_x n r m ω
   let M := transferMat (F.sec k).returnDeriv (T.mainOrb n r m ω)
-  have hl := (hlaw n hn).2.2.2.2.2.2.2.2.2
+  have hl := (hlaw n hn).cell
   have hrc := hl r hidx m hmM
   have hU : (valleyU T ω n).det ≠ 0 := by
     rw [valleyU,colMat_det]
-    exact (hl 0 (Nat.zero_le _) 0 (Nat.zero_le _)).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  obtain ⟨hR,_,_,_,_,_,_,_,_,_,_,hL,hT,_,hgrid⟩ := hanc
+    exact (hl 0 (Nat.zero_le _) 0 (Nat.zero_le _)).transverse
+  have hR := hanc.radius
+  have hL := hanc.chain
+  have hT := hanc.transfer
+  have hgrid := hanc.sample
   obtain ⟨_,_,hspeed,M_T,hMT,h₀⟩ := hgrid m hm1 hmM
   have hs : |s| < 4 := lt_trans ht (by norm_num)
   have hsbox : (s : ℂ) ∈ openBox 4 anc.r₀_box :=
@@ -147,8 +150,8 @@ lemma jet_row_det (hω : GoodTwoPeakOmega T D_exc M_idx ω) (hidx : idx < M_idx)
     simp [Step3.det2C] at hdet
   let w := rePair (deriv (anc.u_a n) (s : ℂ))
   have hd : det2 (T.mainVec n r m ω (T.dateP n r m ω)) (T.axisP n ω) ≠ 0 :=
-    (lt_of_lt_of_le (by positivity : (0 : ℝ) < 1 / Real.sqrt 2) hrc.2.2.2.2.2.1).ne'
-  refine jet_row_transport hrc.1 o' o a (T.dateP n r m ω) (T.x_off n ω) _ (T.axisP n ω) w _ hd ?_ ?_
+    (lt_of_lt_of_le (by positivity : (0 : ℝ) < 1 / Real.sqrt 2) hrc.detP).ne'
+  refine jet_row_transport hrc.consistent o' o a (T.dateP n r m ω) (T.x_off n ω) _ (T.axisP n ω) w _ hd ?_ ?_
   · have hv := hreg.2.2.2
     have heM : extZ.M_tr_Z n (jetShift em n) s = M o' o := he.1
     change matApp (extZ.M_tr_Z n (jetShift em n) s) _ = _ at hv
@@ -177,9 +180,9 @@ private lemma jet_row_det_limit (hω : GoodTwoPeakOmega T D_exc M_idx ω) (hidx 
     refine jet_scale_ratio hω.D_top ?_
     obtain ⟨_,n₀,_,_,hlaw⟩ := hω.array_laws.choose_spec
     filter_upwards [eventually_ge_atTop n₀] with n hn
-    have h := (hlaw n hn).2.2.2.2.2.2.2.2.2 (idx+1) hidx
+    have h := (hlaw n hn).cell (idx+1) hidx
     have hr := h m hmM
-    exact ⟨hr.2.2.2.2.2.2.2.2.1, hr.2.2.2.2.2.2.2.1, (h 0 (Nat.zero_le _)).2.2.2.2.2.1⟩
+    exact ⟨hr.heightP_close, hr.detP_close, (h 0 (Nat.zero_le _)).detP⟩
   exact hα.congr' ((jet_row_det hω hidx hm1 hmM hK em).mono fun _ h => h.symm)
 
 end Row
@@ -292,22 +295,22 @@ private lemma jetQInput_bound (hω : GoodTwoPeakOmega T D_exc M_idx ω)
   obtain ⟨_,n₀,_,_,hlaw⟩ := hω.array_laws.choose_spec
   filter_upwards [eventually_ge_atTop n₀, (goodOmega_x_off_top hω).1.eventually (eventually_ge_atTop 0)]
       with n hn hx
-  have hl := (hlaw n hn).2.2.2.2.2.2.2.2.2
+  have hl := (hlaw n hn).cell
   have h0 := hl 0 (Nat.zero_le _) (idx+1) hidx
   have hJ : T.dateQ n m (idx+1) ω = T.dateQ n 0 (idx+1) ω :=
-    (hl m hmM (idx+1) hidx).2.1.trans h0.2.1.symm
+    (hl m hmM (idx+1) hidx).dateQ_eq.trans h0.dateQ_eq.symm
   let J := T.dateQ n 0 (idx+1) ω
   let d := det2 (T.mainVec n 0 (idx+1) ω J) (T.axisQ n ω)
-  have hd : 1 / Real.sqrt 2 ≤ d := h0.2.2.2.2.2.2.1
+  have hd : 1 / Real.sqrt 2 ≤ d := h0.detQ
   have hd0 : 0 < d := lt_of_lt_of_le (by positivity) hd
   have hdinv : d⁻¹ ≤ Real.sqrt 2 := by simpa only [one_div,inv_inv] using inv_anti₀ (by positivity) hd
   have hh : 0 ≤ T.mainH n 0 (idx + 1) ω J :=
-    (h0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+    (h0.inwardQ
       J (min_le_right _ _) (le_max_right _ _)).1
   have hl' : Real.exp (-(T.mainH n 0 (idx + 1) ω J + T.x_off n ω)) ≤ 1 :=
     Real.exp_le_one_iff.mpr (neg_nonpos.mpr (add_nonneg hh hx))
   dsimp only [jetQInput,centralVel]
-  rw [hJ, transferMat_self, matApp_one, norm2_smul, (hlaw n hn).2.2.2.2.2.2.1, mul_one,
+  rw [hJ, transferMat_self, matApp_one, norm2_smul, (hlaw n hn).axisQ_unit, mul_one,
     abs_of_pos (div_pos (Real.exp_pos _) hd0), div_eq_mul_inv]
   exact (mul_le_mul hl' hdinv (inv_nonneg.mpr hd0.le) zero_le_one).trans
     (by rw [one_mul,Real.sqrt_le_left (by norm_num)]; norm_num)
@@ -329,13 +332,13 @@ private lemma jet_column_det_limit (hω : GoodTwoPeakOmega T D_exc M_idx ω) (hi
     refine jet_scale_ratio hω.D_top ?_
     obtain ⟨_,n₀,_,_,hlaw⟩ := hω.array_laws.choose_spec
     filter_upwards [eventually_ge_atTop n₀] with n hn
-    have hl := (hlaw n hn).2.2.2.2.2.2.2.2.2
+    have hl := (hlaw n hn).cell
     have hr := hl m hmM c hidx
     have h0 := hl 0 (Nat.zero_le _) c hidx
-    refine ⟨hr.2.2.2.2.2.2.2.2.2.2.1,hr.2.2.2.2.2.2.2.2.2.1,?_⟩
+    refine ⟨hr.heightQ_close,hr.detQ_close,?_⟩
     dsimp only [d₀,J]
-    rw [hr.2.1.trans h0.2.1.symm]
-    exact h0.2.2.2.2.2.2.1
+    rw [hr.dateQ_eq.trans h0.dateQ_eq.symm]
+    exact h0.detQ
   let B := hω.array_laws.choose
   have herr : Tendsto (fun n => Real.exp B * (Real.exp (-178 * T.D_band n ω) * 2)) atTop (𝓝 0) := by
     have ht := Real.tendsto_exp_atBot.comp (hω.D_top.const_mul_atTop_of_neg (show (-178 : ℝ) < 0 by norm_num))

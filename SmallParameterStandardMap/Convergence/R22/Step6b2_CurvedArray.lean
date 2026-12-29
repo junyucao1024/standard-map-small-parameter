@@ -71,7 +71,12 @@ private lemma arc_estimates {side : Bool} (hω : GoodTwoPeakOmega T D_exc M_idx 
       (T.s_move n (i+1) 0 ω) (T.t_move n 0 (i+1) ω) := by
   filter_upwards [A.hmain_ev, A.hanchor_coord, (goodOmega_x_off_top hω).1.eventually_ge_atTop 0]
     with n hmain hcoord hx
-  obtain ⟨_, hA, hAb, hAr, hY, hYr, hlin, _⟩ := hmain
+  have hA := hmain.scalar_diff
+  have hAb := hmain.scalar_bound
+  have hAr := hmain.scalar_real
+  have hY := hmain.arc_diff
+  have hYr := hmain.arc_real
+  have hlin := hmain.arc_close
   let x := T.x_off n ω
   have hlt : diskR deg.c_disk x < Real.exp (deg.c_disk * x) := half_lt_self (Real.exp_pos _)
   refine ⟨hY, hA, fun u hu => hYr u (hu.trans_lt hlt), fun u hu => hAr u (hu.trans_lt hlt),
@@ -120,7 +125,9 @@ private lemma row_samples (hω : GoodTwoPeakOmega T D_exc M_idx ω)
     (by norm_num : (0 : ℝ) < 2))
   filter_upwards [P.hmain_ev, hlim.eventually (gt_mem_nhds (lt_add_one _)),
     htop.eventually_ge_atTop (_ + 1)] with n hn hlim' hg
-  obtain ⟨hr, _, hAb, _, _, _, _, _, _, _, _, _, _, _, hsample⟩ := hn
+  have hr := hn.radius
+  have hAb := hn.scalar_bound
+  have hsample := hn.sample
   obtain ⟨ht, hpos, hspeed, _⟩ := hsample (j+1) (Nat.succ_pos _) hj
   let t := T.t_move n (i+1) (j+1) ω
   have heq : P.Y_arc n t = ofReal2 (valleyCoord T ω n (i+1) (j+1)) :=

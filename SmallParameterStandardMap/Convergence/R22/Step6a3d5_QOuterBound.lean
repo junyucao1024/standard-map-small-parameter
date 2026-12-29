@@ -175,9 +175,10 @@ theorem qOuter_bound (hks_pos : ∀ n, 0 < ks n) (hks_lim : Tendsto ks atTop (�
   have hdD : d ≤ T.D_band n ω := by
     have ht' := hlaw n hn
     unfold d x
-    linarith only [ht'.2.2.2.1, ht'.2.2.2.2.1.trans (min_le_right _ _), hD]
+    linarith only [ht'.edge_upper, ht'.width.trans (min_le_right _ _), hD]
   have hw : ‖anc.D_1 n s‖ ≤ Real.exp (5*d) := by
-    obtain ⟨_,_,_,_,_,_,_,_,_,hD1,_,_,_,_,hparams⟩ := hanc
+    have hD1 := hanc.column_bound
+    have hparams := hanc.sample
     have hm' : (s : ℂ) ∈ closedBall (0 : ℂ) (Real.exp (deg.c_col*x)) := by
       rw [mem_closedBall_zero_iff, Complex.norm_real, Real.norm_eq_abs]
       exact (hparams m hm1 hm).1.trans hball

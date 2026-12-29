@@ -6,8 +6,7 @@ module
 
 public import OAI.Dynamics.StandardMap.BridgeNonlinear
 public import OAI.Dynamics.StandardMap.LogDerivativeCore
-public import Mathlib.RingTheory.Etale.Weakly
-public import Mathlib.RingTheory.Flat.TorsionFree
+public import Mathlib.Algebra.Module.Torsion.Field
 
 @[expose] public section
 

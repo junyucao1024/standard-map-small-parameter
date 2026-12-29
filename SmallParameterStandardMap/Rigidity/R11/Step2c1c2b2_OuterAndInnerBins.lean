@@ -440,40 +440,35 @@ structure OuterBinBounds {γ : ℝ} (L₁ L₂ : RigidityLabel γ) (idx : OuterI
           ‖D'.Γ_C 0 (projParam b' ζ) - D.Γ_C 0 (projParam b ζ)‖ ≤ L_γ₂ * Δ_scale ∧
           ‖projShearSeriesC (B_orth L₂.multiplier) D' b' ζ - projShearSeriesC (B_orth L₂.multiplier) D b ζ‖ ≤ L_G₂ * Δ_scale
 
-def mkOuterBinBounds {γ : ℝ} (L₁ L₂ : RigidityLabel γ) (idx : OuterIdx L₁.schedule L₂.schedule) :
-    OuterBinBounds L₁ L₂ idx :=
-  let hχ₁ : (0 : ℝ) < (idx.2.2.2.2.1.1 : ℝ) := Rat.cast_pos.mpr idx.2.2.2.2.1.2
-  let hKf1 : (1 : ℝ) ≤ (idx.2.2.2.2.2.1 : ℝ) + 1 := by linarith [Nat.cast_nonneg (α := ℝ) idx.2.2.2.2.2.1]
-  let hχ₂ : (0 : ℝ) < (idx.2.2.2.2.2.2.1.1 : ℝ) := Rat.cast_pos.mpr idx.2.2.2.2.2.2.1.2
-  let hKf2 : (1 : ℝ) ≤ (idx.2.2.2.2.2.2.2 : ℝ) + 1 := by linarith [Nat.cast_nonneg (α := ℝ) idx.2.2.2.2.2.2.2]
-  let hsrc := source_proj_vel_and_w2_lip_of_bin (A_hi := max 1 L₁.scale) (a := L₁.multiplier) idx.1 idx.2.2.1
-    L₁.scale_pos (le_max_right _ _) (le_max_left _ _) L₁.multiplier_ne_zero hχ₁ hKf1
-  let B_max := hsrc.choose
-  let C_Y1 := hsrc.choose_spec.choose
-  let C_w01 := hsrc.choose_spec.choose_spec.choose
-  let hBmax := hsrc.choose_spec.choose_spec.choose_spec.1
-  let hCY1 := hsrc.choose_spec.choose_spec.choose_spec.2.1
-  let hCw01 := hsrc.choose_spec.choose_spec.choose_spec.2.2.1
-  let hh1 := proj_curve_and_shear_holo_lip (A_hi := max 1 L₁.scale) (a := L₁.multiplier) idx.1
-    L₁.scale_pos (le_max_right _ _) (le_max_left _ _) L₁.multiplier_ne_zero hχ₁ hKf1 hBmax hCY1 hCw01
-  let hh1_p := hh1.choose_spec.choose_spec.choose_spec.choose_spec.choose_spec
-  let hh2 := proj_curve_and_shear_holo_lip (A_hi := max 1 L₂.scale) (a := L₂.multiplier) idx.2.2.2.1
-    L₂.scale_pos (le_max_right _ _) (le_max_left _ _) L₂.multiplier_ne_zero hχ₂ hKf2 hBmax
-    zero_le_one (by linarith only [hBmax] : (0 : ℝ) ≤ 1 / 2 + B_max)
-  let hh2_p := hh2.choose_spec.choose_spec.choose_spec.choose_spec.choose_spec
-  { B_max := B_max, C_Y1 := C_Y1, C_w01 := C_w01
-    hBmax := hBmax, hCY1 := hCY1, hCw01 := hCw01
-    r_0 := min hh1.choose hh2.choose
-    L_γ₁ := hh1.choose_spec.choose_spec.choose_spec.choose
-    L_G₁ := hh1.choose_spec.choose_spec.choose_spec.choose_spec.choose
-    L_γ₂ := hh2.choose_spec.choose_spec.choose_spec.choose
-    L_G₂ := hh2.choose_spec.choose_spec.choose_spec.choose_spec.choose
+-- We need a single compatible collection of constants. Keep the
+-- witnesses opaque in the proof of the bounds for the smaller disk.
+theorem outerBinBounds_nonempty {γ : ℝ} (L₁ L₂ : RigidityLabel γ)
+    (idx : OuterIdx L₁.schedule L₂.schedule) : Nonempty (OuterBinBounds L₁ L₂ idx) := by
+  have hχ₁ : (0 : ℝ) < (idx.2.2.2.2.1.1 : ℝ) := Rat.cast_pos.mpr idx.2.2.2.2.1.2
+  have hKf1 : (1 : ℝ) ≤ (idx.2.2.2.2.2.1 : ℝ) + 1 := le_add_of_nonneg_left (Nat.cast_nonneg _)
+  have hχ₂ : (0 : ℝ) < (idx.2.2.2.2.2.2.1.1 : ℝ) := Rat.cast_pos.mpr idx.2.2.2.2.2.2.1.2
+  have hKf2 : (1 : ℝ) ≤ (idx.2.2.2.2.2.2.2 : ℝ) + 1 := le_add_of_nonneg_left (Nat.cast_nonneg _)
+  obtain ⟨B_max, C_Y1, C_w01, hBmax, hCY1, hCw01, hsrc⟩ :=
+    source_proj_vel_and_w2_lip_of_bin (A_hi := max 1 L₁.scale) (a := L₁.multiplier) idx.1 idx.2.2.1
+      L₁.scale_pos (le_max_right _ _) (le_max_left _ _) L₁.multiplier_ne_zero hχ₁ hKf1
+  obtain ⟨r₁, _, _, L_γ₁, L_G₁, hh1_p⟩ :=
+    proj_curve_and_shear_holo_lip (A_hi := max 1 L₁.scale) (a := L₁.multiplier) idx.1
+      L₁.scale_pos (le_max_right _ _) (le_max_left _ _) L₁.multiplier_ne_zero hχ₁ hKf1 hBmax hCY1 hCw01
+  obtain ⟨r₂, _, _, L_γ₂, L_G₂, hh2_p⟩ :=
+    proj_curve_and_shear_holo_lip (A_hi := max 1 L₂.scale) (a := L₂.multiplier) idx.2.2.2.1
+      L₂.scale_pos (le_max_right _ _) (le_max_left _ _) L₂.multiplier_ne_zero hχ₂ hKf2 hBmax
+      zero_le_one (by linarith only [hBmax] : (0 : ℝ) ≤ 1 / 2 + B_max)
+  exact ⟨{
+    B_max, C_Y1, C_w01
+    hBmax, hCY1, hCw01
+    r_0 := min r₁ r₂
+    L_γ₁, L_G₁, L_γ₂, L_G₂
     hr0_pos := lt_min hh1_p.1 hh2_p.1
     hr0_half := (min_le_left _ _).trans hh1_p.2.1
     h4Br0 := (mul_le_mul_of_nonneg_left (min_le_left _ _) (by linarith only [hBmax])).trans hh1_p.2.2.1
     hLγ₁ := hh1_p.2.2.2.2.2.1, hLG₁ := hh1_p.2.2.2.2.2.2.1
     hLγ₂ := hh2_p.2.2.2.2.2.1, hLG₂ := hh2_p.2.2.2.2.2.2.1
-    hsrc_bin := hsrc.choose_spec.choose_spec.choose_spec.2.2.2
+    hsrc_bin := hsrc
     hholo₁ := fun z E Y χ hreg hbr C₁ hEY b hb => by
       have h := hh1_p.2.2.2.2.2.2.2.1 z E Y χ hreg hbr C₁ hEY b hb
       exact ⟨h.1.mono (ball_subset_ball (min_le_left _ _)), h.2.1.mono (ball_subset_ball (min_le_left _ _)),
@@ -487,7 +482,11 @@ def mkOuterBinBounds {γ : ℝ} (L₁ L₂ : RigidityLabel γ) (idx : OuterIdx L
         fun s hs => h.2.2.2 s (Ioo_subset_Ioo (neg_le_neg (min_le_right _ _)) (min_le_right _ _) hs)⟩
     hholo₂_lip := fun z E Y χ hreg hbr C₂ hEY b hb z' E' Y' χ' hreg' hbr' C₂' hEY' b' hb' Δ hΔ hz hY hw ζ hζ =>
       hh2_p.2.2.2.2.2.2.2.2 z E Y χ hreg hbr C₂ hEY b hb z' E' Y' χ' hreg' hbr' C₂' hEY' b' hb' Δ hΔ hz hY hw ζ
-        (ball_subset_ball (min_le_right _ _) hζ) }
+        (ball_subset_ball (min_le_right _ _) hζ) }⟩
+
+def mkOuterBinBounds {γ : ℝ} (L₁ L₂ : RigidityLabel γ) (idx : OuterIdx L₁.schedule L₂.schedule) :
+    OuterBinBounds L₁ L₂ idx :=
+  Classical.choice (outerBinBounds_nonempty L₁ L₂ idx)
 
 /-! ### 3. Inner bin definition, measurability (Carathéodory + Tonelli), and coverage -/
 

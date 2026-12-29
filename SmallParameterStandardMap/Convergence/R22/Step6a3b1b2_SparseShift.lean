@@ -209,18 +209,18 @@ theorem eventually_sparse_shift
   let k := ks (T.sub n)
   let J := T.dateP n r 0 ω
   let J' := T.dateP n r c ω
-  have hr := (hlaw n hn).2.2.2.2.2.2.2.2.2 r hi
+  have hr := (hlaw n hn).cell r hi
   have hrc := hr c hc
   have hα : 0 < valleyAlpha T ω n r c := lt_trans (by norm_num : (0 : ℝ) < 1/2) ha
   have hα' : |(valleyAlpha T ω n r c)⁻¹| ≤ 2 := by
     rw [abs_of_pos (inv_pos.mpr hα)]
     exact (inv_le_comm₀ hα (by norm_num)).mpr (by rw [← one_div]; exact ha.le)
-  obtain ⟨hJ,hsh,hpos⟩ := hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  obtain ⟨hJ,hsh,hpos⟩ := hrc.moveP
   have hJ' : J = J' := hJ
   have hd : det2 (T.mainVec n r c ω J') (T.axisP n ω) ≠ 0 :=
-    (lt_of_lt_of_le (by positivity : (0 : ℝ) < 1 / Real.sqrt 2) hrc.2.2.2.2.2.1).ne'
+    (lt_of_lt_of_le (by positivity : (0 : ℝ) < 1 / Real.sqrt 2) hrc.detP).ne'
   have hd₀ : det2 (T.mainVec n r 0 ω J) (T.axisP n ω) ≠ 0 :=
-    (lt_of_lt_of_le (by positivity : (0 : ℝ) < 1 / Real.sqrt 2) (hr 0 (Nat.zero_le _)).2.2.2.2.2.1).ne'
+    (lt_of_lt_of_le (by positivity : (0 : ℝ) < 1 / Real.sqrt 2) (hr 0 (Nat.zero_le _)).detP).ne'
   have hbase : LiftMatch F k (T.mainOrb n r 0 ω J) (T.mainOrb n r c ω J)
       ((T.t_move n r c ω : ℂ) • ofReal2 (sparsePeakVelocity T ω n r)) 0 := by
     simp only [sparsePeakVelocity,centralVel,transferMat_self,matApp_one]
@@ -228,12 +228,12 @@ theorem eventually_sparse_shift
     exact sparse_lift_peak hsh hpos
   refine ⟨ht,hα.ne',hα',hbase,?_⟩
   intro l
-  have hl := hrc.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 l
-  refine ⟨lt_of_le_of_lt hl.2.2.1 hs,?_⟩
+  have hl := hrc.tiny l
+  refine ⟨lt_of_le_of_lt hl.param_upper hs,?_⟩
   have hlift : LiftMatch F k (T.mainOrb n r c ω J') (T.tinyOrbP n r c l ω J')
       ((T.tinyParam n r c l ω : ℂ) • ofReal2 ((Real.exp (-(T.mainH n r c ω J' + T.x_off n ω)) /
         det2 (T.mainVec n r c ω J') (T.axisP n ω)) • T.axisP n ω)) 0 :=
-    sparse_lift_peak hl.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 hl.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+    sparse_lift_peak hl.sheetP hl.moveP
   have hbase' := hbase
   rw [hJ'] at hbase'
   have he := sparse_lift_add hbase' hlift
