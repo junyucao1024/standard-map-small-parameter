@@ -60,7 +60,12 @@ such a set by giving positivity on an entire half-line.
   proves measurability of H, compares the limiting slices and derives
   the positivity implications.
 * [Splitting](SmallParameterStandardMap/Splitting/) supplies the two limiting
-  strengths. [ReturnGeom](SmallParameterStandardMap/ReturnGeom/) constructs
+  strengths. Using the [exact rational Bernstein certificate](SmallParameterStandardMap/Splitting/BernsteinTables.lean)
+  (`product_bound_991`), the [Volterra comparison](SmallParameterStandardMap/Splitting/VolterraComparison.lean)
+  proves 0 < D₊ ≤ (991/1000)D₋, which implies the strict ordering D₊ < D₋
+  needed for convergence of the mean return exponent (R28) and hence for
+  the entropy lower bound (R29).
+  [ReturnGeom](SmallParameterStandardMap/ReturnGeom/) constructs
   the return section. [Tower](SmallParameterStandardMap/Tower/R02.lean)
   relates the return dynamics to the entropy of the original map.
 * [Convergence](SmallParameterStandardMap/Convergence/R28.lean) proves the
