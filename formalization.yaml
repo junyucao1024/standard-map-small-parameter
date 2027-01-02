@@ -1,6 +1,6 @@
 version: "v0.4"
 project:
-  name: "SmallParameterStandardMap"
+  name: "Positive metric entropy for the standard map at small parameters"
   description: >-
     For the sine standard map on the unit two-torus, the metric entropy of
     normalized Lebesgue area is strictly positive for every sufficiently
