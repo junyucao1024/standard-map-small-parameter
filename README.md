@@ -1,6 +1,6 @@
 # Positive metric entropy for the standard map at small parameters
 
-For the sine standard map on the unit two-torus, normalized Lebesgue area has
+For the standard map on the unit two-torus, normalized Lebesgue area has
 **strictly positive metric entropy at every sufficiently small positive kick**.
 This follows from
 [Junyu Cao’s entropy transfer theorem](SmallParameterStandardMap/Top/R29.lean) and
@@ -125,7 +125,7 @@ chaotic layer*](https://doi.org/10.1134/1.1787098), *JETP Letters* **79**
 the substitution y = λ/K gives the weight dK/K² in a numerical
 estimate of a Lyapunov exponent for a chaotic layer of the separatrix map.
 In [R29](SmallParameterStandardMap/Top/R29.lean), the weight dt/t² occurs
-in a lower bound for the rescaled metric entropy of the sine standard map.
+in a lower bound for the rescaled metric entropy of the standard map.
 The Lean proof is independent of Shevchenko’s calculation.
 
 ## Sources and licence
